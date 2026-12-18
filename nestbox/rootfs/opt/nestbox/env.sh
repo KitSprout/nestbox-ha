@@ -1,0 +1,39 @@
+# Shared environment of the add-on's programs (sourced, not run).
+# Only TZ is taken from the container environment; SUPERVISOR_TOKEN and the rest stay out.
+# NESTBOX_SYSTEM_SERVICE=s6: nestbox runs as the Home Assistant add-on (data /data/nestbox, Claude Code's
+# config /data/claude-config, no self-update). CLAUDE_CONFIG_DIR: the panel's Claude shares that sign-in.
+export HOME=/data/home NESTBOX_SYSTEM_SERVICE=s6 CLAUDE_CONFIG_DIR=/data/claude-config USE_BUILTIN_RIPGREP=0 LANG=C.UTF-8
+[ -r /run/s6/container_environment/TZ ] && export TZ="$(cat /run/s6/container_environment/TZ)"
+export PATH="/opt/nestbox/bin:/data/nestbox/bin:/data/home/.local/bin:/command:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+NB_DATA=/data/nestbox
+NB_IMAGE_VERSION=$(cat /opt/nestbox/VERSION)
+NB_OPTIONS=/data/options.json
+NB_DEFAULT_FOLDER=/share/nestbox/terminal
+NB_ADDON_STATE=/data/addon
+# Read one add-on option; prints the fallback when the option is unset or the file is missing.
+nb_option() {
+  v=$(jq -r --arg k "$1" 'if has($k) and .[$k] != null then .[$k] else empty end' "$NB_OPTIONS" 2>/dev/null)
+  [ -n "$v" ] && printf '%s\n' "$v" || printf '%s\n' "$2"
+}
+# The nestbox version install placed (bin/nestbox links to versions/nestbox/<version>/nestbox); empty before install.
+nb_installed_version() {
+  link=$(readlink "$NB_DATA/bin/nestbox" 2>/dev/null) || return 0
+  basename "$(dirname "$link")"
+}
+nb_installed() { [ -f "$NB_DATA/state/s6-keeper.env" ] && [ -x "$NB_DATA/bin/nestbox" ]; }
+# Option values last applied to nestbox (applied.json): an option is applied again only when it changed.
+NB_APPLIED=$NB_ADDON_STATE/applied.json
+nb_applied() { jq -r --arg k "$1" '.[$k] // empty' "$NB_APPLIED" 2>/dev/null; }
+nb_set_applied() {
+  mkdir -p "$NB_ADDON_STATE"
+  { cat "$NB_APPLIED" 2>/dev/null || echo '{}'; } | jq --arg k "$1" --arg v "$2" '.[$k] = $v' > "$NB_APPLIED.new" \
+    && mv "$NB_APPLIED.new" "$NB_APPLIED"
+}
+# Claude Code's update channel in its user settings, written directly (nestbox's claude-set asks every time).
+# Only the one key is changed; the rest of the file stays.
+nb_write_channel() {
+  f=/data/claude-config/settings.json
+  mkdir -p /data/claude-config
+  { cat "$f" 2>/dev/null || echo '{}'; } | jq --arg c "$1" '.autoUpdatesChannel = $c' > "$f.new" && mv "$f.new" "$f" \
+    && nb_set_applied claude_channel "$1"
+}

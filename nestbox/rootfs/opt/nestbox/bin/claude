@@ -1,0 +1,27 @@
+#!/bin/sh
+# Runs the Claude Code version nestbox verified and its folders use (no second copy, no self-update).
+# The path <data>/versions/claude/<version>/claude is nestbox's layout (layout.ClaudeExe), not a public
+# interface: checked at each upgrade (UPGRADE.md). nestbox 0.2.2 plans `nestbox claude` for this.
+# Hand sessions do not load nestbox's plugin: no NESTBOX_* variables, no CLAUDE_CODE_PLUGIN_DIRS.
+. /opt/nestbox/env.sh
+cc=$(nestbox status --json 2>/dev/null | jq -c '[.. | objects | .claude_code? | objects | select(has("version"))] | first // empty' 2>/dev/null)
+state=$(printf '%s' "$cc" | jq -r '.state // empty' 2>/dev/null)
+v=$(printf '%s' "$cc" | jq -r '.version // empty' 2>/dev/null)
+if [ -z "$cc" ]; then
+  echo "nestbox is not answering, so the verified Claude Code version is not known; Claude is not started." >&2
+  echo "Check 'nestbox status' (the add-on log says more), then type 'claude' again." >&2
+  exit 1
+fi
+if [ "$state" != "ok" ]; then
+  echo "nestbox reports Claude Code as '$state'$( [ -n "$v" ] && printf ' (version %s)' "$v"); Claude is not started." >&2
+  echo "'nestbox status' and 'nestbox events' say why." >&2
+  exit 1
+fi
+exe="$NB_DATA/versions/claude/$v/claude"
+if [ ! -x "$exe" ]; then
+  echo "Claude Code $v is not at $exe; Claude is not started (nestbox's layout may have changed)." >&2
+  exit 1
+fi
+unset NESTBOX_SYSTEM_SERVICE
+export DISABLE_UPDATES=1 DISABLE_AUTOUPDATER=1 CLAUDE_CONFIG_DIR=/data/claude-config
+exec "$exe" "$@"

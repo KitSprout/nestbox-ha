@@ -1,0 +1,36 @@
+{
+  "_comment": "nestbox add-on managed settings: deny reading HA secrets and credentials (adapted from Steward's list, HA config at /config). Binds Claude's Read/Edit/Write tools and listed Bash patterns only; other shell commands can still read these files.",
+  "disableBypassPermissionsMode": "disable",
+  "permissions": {
+    "deny": [
+      "Read(//config/secrets.yaml)",
+      "Read(//config/.storage/auth)",
+      "Read(//config/.storage/auth_provider.*)",
+      "Read(//config/.storage/auth_module.*)",
+      "Read(//config/.storage/http.auth)",
+      "Read(//config/.storage/onboarding)",
+      "Read(//config/.storage/cloud)",
+      "Read(//config/.cloud/**)",
+      "Read(//**/.git/config)",
+      "Read(//**/.git-credentials)",
+      "Read(//**/.config/gh/hosts.yml)",
+      "Read(//**/.credentials.json)",
+      "Read(//proc/**/environ)",
+      "Read(//run/s6/container_environment/**)",
+      "Edit(//**/.git/config)",
+      "Edit(//**/.git/hooks/**)",
+      "Write(//**/.git/config)",
+      "Write(//**/.git/hooks/**)",
+      "Bash(env)",
+      "Bash(env *)",
+      "Bash(printenv*)",
+      "Bash(git credential*)",
+      "Bash(gh auth token*)",
+      "Bash(git config -l*)",
+      "Bash(git config --list*)",
+      "Bash(git config --get-all*)",
+      "Bash(cat /proc/*/environ*)",
+      "Bash(cat /run/s6/container_environment/*)"
+    ]
+  }
+}

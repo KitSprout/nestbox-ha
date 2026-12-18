@@ -1,0 +1,6 @@
+#!/bin/sh
+# ttyd on a unix socket only (no TCP), writable, behind nginx; tmux keeps conversations alive across browser disconnects.
+. /opt/nestbox/env.sh
+mkdir -p /run/nestbox
+rm -f /run/nestbox/ttyd.sock
+exec ttyd -i /run/nestbox/ttyd.sock -W -b /terminal -t titleFixed="nestbox" /opt/nestbox/tmux-session.sh

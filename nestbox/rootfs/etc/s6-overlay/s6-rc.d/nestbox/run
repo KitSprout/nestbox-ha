@@ -1,0 +1,12 @@
+#!/bin/sh
+# The keeper's s6 longrun (/run/service/nestbox, nestbox's s6 service row): starts nothing until
+# nestbox install has written the keeper file, then runs the keeper it names.
+. /opt/nestbox/env.sh
+f=$NB_DATA/state/s6-keeper.env
+if [ ! -f "$f" ]; then
+  echo "[nestbox] not set up yet: open the nestbox panel in the sidebar"
+  exec s6-svc -d .
+fi
+. "$f"
+echo "[nestbox] starting keeper: $NESTBOX_KEEPER_EXE"
+exec "$NESTBOX_KEEPER_EXE" keeper
