@@ -23,8 +23,8 @@ shell() {
   exec bash -l
 }
 
-# Apply the add-on's options that changed since they were last applied, from this terminal (nestbox takes
-# setting changes only from a person at a terminal). Fixed once: nestbox never updates itself here (the add-on
+# Apply the app's options that changed since they were last applied, from this terminal (nestbox takes
+# setting changes only from a person at a terminal). Fixed once: Nestbox never updates itself here (the app
 # version brings it; HA mode already does nothing, this also holds if that mode were ever lost).
 apply_options() {
   set_if_needed nestbox_updates update.nestbox off
@@ -46,12 +46,12 @@ set_if_needed() {
   if [ "$(setting_now "$2")" = "$3" ]; then
     nb_set_applied "$1" "$3"
   else
-    echo; echo "Setting $2 to $3 (add-on option)."
+    echo; echo "Setting $2 to $3 (app option)."
     nestbox settings set "$2" "$3" && nb_set_applied "$1" "$3"
   fi
 }
 
-# install from the image's binary: the first setup, and after an add-on update the new version takes over
+# install from the image's binary: the first setup, and after an app update the new version takes over
 # (install places it, relinks bin/nestbox and restarts the keeper; steps already done are skipped).
 run_install() {
   e=$(nb_option entry_folder '')
@@ -76,13 +76,13 @@ setup() {
   rc=0
   if ! nb_installed; then
     clear
-    printf '%s\n\n%s\n%s\n\n' "Welcome to nestbox. This is the first start, so nestbox will set itself up now." \
+    printf '%s\n\n%s\n%s\n\n' "Welcome to Nestbox. This is the first start, so Nestbox will set itself up now." \
       "It downloads and verifies Claude Code, then shows a sign-in link: open it, sign in," \
       "and paste the code back here. Follow the steps below."
     run_install_msg="Setup"; run_install || rc=1
   elif [ "$(nb_installed_version)" != "$NB_IMAGE_VERSION" ]; then
     clear
-    printf '%s\n\n' "The add-on was updated: nestbox $(nb_installed_version) -> $NB_IMAGE_VERSION. Finishing the update now."
+    printf '%s\n\n' "The app was updated: Nestbox $(nb_installed_version) -> $NB_IMAGE_VERSION. Finishing the update now."
     run_install_msg="The update"; run_install || rc=1
   elif ! logged_in; then
     clear

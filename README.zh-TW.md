@@ -42,7 +42,7 @@
 2. 安裝 **Nestbox**，啟動它，再開啟側邊欄的 **Nestbox**。
 3. 面板要求時登入。主機入口（Nestbox 自己的資料夾）接著會出現在 Claude App 裡，列在你的 Home Assistant 主機名稱底下。
 
-需要 amd64 或 aarch64 上的 Home Assistant OS 或 Supervised 安裝，以及能使用 Remote Control 的 Claude 帳號。
+需要 amd64 或 aarch64 上的 Home Assistant OS，以及能使用 Remote Control 的 Claude 帳號。
 
 ## 這個儲存庫裡的 app
 

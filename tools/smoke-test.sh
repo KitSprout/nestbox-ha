@@ -18,7 +18,13 @@ esac
 image=nestbox-app-smoke-$arch
 name=nestbox-smoke-$arch
 data=$(mktemp -d)
-cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; }
+cleanup() {
+  docker rm -f "$name" >/dev/null 2>&1 || true
+  # The app wrote its data as root: removed from a container, then the empty folder.
+  docker run --rm --entrypoint sh -v "$data:/d" "$image" -c 'rm -rf /d/* /d/.[!.]*' >/dev/null 2>&1 || true
+  rmdir "$data" 2>/dev/null || true
+  docker rmi -f "$image" >/dev/null 2>&1 || true
+}
 trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; echo "--- app log" >&2; docker logs "$name" >&2 2>&1 || true; exit 1; }
 step() { echo; echo "== $*"; }
@@ -28,7 +34,11 @@ docker build --build-arg BUILD_ARCH="$arch" -t "$image" "$(dirname "$0")/../nest
 
 step "start"
 printf '{"claude_channel":"stable"}\n' > "$data/options.json"
-docker run -d --name "$name" --uts host -v "$data:/data" -e TZ=UTC "$image" >/dev/null
+# The Supervisor gives the container the host's name when the app's config asks for it (host_uts).
+uts=
+grep -qx 'host_uts: true' "$(dirname "$0")/../nestbox/config.yaml" && uts='--uts host'
+# shellcheck disable=SC2086
+docker run -d --name "$name" $uts -v "$data:/data" -e TZ=UTC "$image" >/dev/null
 i=0
 until docker logs "$name" 2>&1 | grep -q 'not set up yet'; do
   i=$((i + 1)); [ $i -le 60 ] || fail "the keeper's service did not report within 60 s"

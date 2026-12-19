@@ -30,14 +30,15 @@ its sign-in and Claude Code in the browser. Nestbox itself is described at
 - **Mouse and clipboard.** The mouse is on, so hold `Shift` to select text. A right click opens the browser's menu,
   with **Paste**; `Ctrl+V` pastes too. Claude Code can copy to the clipboard; programs in the panel cannot read it.
 - **Your own tmux settings** go in `/data/home/.tmux.local.conf`.
-- **Sign-in.** When the Claude sign-in has expired, the panel renews it the next time it is opened. Nestbox also
-  reminds you in its last week, in `nestbox status` and in the entry.
+- **Sign-in.** When the Claude sign-in has expired, the next panel window that starts renews it. Nestbox also reminds
+  you in its last week, in `nestbox status` and in the entry.
 
 ## Configuration
 
-A changed option takes effect the next time the panel is opened, since Nestbox takes setting changes only from a
-person at a terminal; the app's log says when one is waiting. An option is applied only when it changed, so a value
-you set inside Nestbox, in the Claude app or the panel, stays until you change that option again.
+The app reads its options when it starts, so a changed option needs a restart of the app; the next panel window then
+applies it, since Nestbox takes setting changes only from a person at a terminal. The app's log says when one is
+waiting. An option is applied only when it changed, so a value you set inside Nestbox, in the Claude app or the panel,
+stays until you change that option again.
 
 ```yaml
 entry_folder: ""
@@ -63,14 +64,20 @@ here rather than in Home Assistant's configuration.
 
 ### Option: `extra_folders`
 
-More folders Claude Code in the panel works in, given to it as `--add-dir`: it reads and edits files there as in the
-terminal folder, without asking for each file outside it. The default, `/config`, is Home Assistant's configuration;
-remove it to have Claude Code ask before each file there. Listing a folder here trusts it: the app saves Claude
-Code's workspace trust for it, so the skills, commands and agents a folder's `.claude/` holds load without the
-question Claude Code would otherwise ask in each new window. Absolute paths only; a folder that does not exist is left
-out with a note. Applies to each conversation started in the panel, including `claude` typed in a shell, not to commands
-such as `claude mcp`. Claude Code
-reads most of its `.claude/` settings only from the folder it starts in, not from these.
+More folders Claude Code in the panel works in, given to it as `--add-dir`: it reads files there without asking, as
+in the terminal folder, and edits them as the permission mode allows. The default, `/config`, is Home Assistant's
+configuration; remove it to have Claude Code ask before reading each file there.
+
+Listing a folder trusts it: the app saves Claude Code's workspace trust for it, which Claude Code would otherwise ask
+for in every new window. From a trusted added folder Claude Code loads the skills, commands and agents in its
+`.claude/`, and the `enabledPlugins` and `extraKnownMarketplaces` of its `.claude/settings.json`, so a plugin enabled
+there runs with its hooks. Its other settings (hooks, permission rules), its `.mcp.json` and its `CLAUDE.md` are not
+loaded; they are when Claude Code starts in a folder. The trust stays saved when a folder is taken off the list.
+
+Folders are absolute paths, taken by their real path. Left out with a note: a folder that does not exist, the root,
+and the app's own `/data`. The folders are added to each conversation started in the panel, including `claude` or
+`claude -c` typed in a shell, but not to `claude` followed by a command or a one-word prompt (`claude mcp list`,
+`claude hello`), nor to `-p`, `--version`, `--help` or arguments after `--`.
 
 ### Option: `start_claude`
 
@@ -95,16 +102,18 @@ going back when one fails. `off`: Claude Code changes only when you run `nestbox
 - The app version is the Nestbox version it ships; a fourth number is a change of the app only. Nestbox never updates
   itself in this app, so it changes only when you update the app.
 - After an app update, the app runs the new Nestbox's install by itself and Nestbox restarts on it; the log ends with
-  `now on nestbox <version>`. If the Claude sign-in has expired, open the panel to finish. `nestbox status` shows the
+  `now on Nestbox <version>`. If the Claude sign-in has expired, open the panel to finish. `nestbox status` shows the
   version in use.
 - Each update restarts the app, so every folder is briefly offline together.
 
 ## The host's name
 
 The app uses Home Assistant's host name, set in **Settings → System → Network → Host name**: the Claude app lists this
-computer under it, and Nestbox takes it at the first setup as the first part of its addresses `<host>/<folder>` (in
-`nestbox status` and the entry). Nestbox keeps that name when the host is renamed later; to follow, run
-`nestbox settings set host_name <name>` in the panel, which restarts every folder once it is idle.
+computer under it. Nestbox takes it at the first setup, in lowercase letters, digits and hyphens and at most 32 of
+them, as the first part of its addresses `<host>/<folder>` (in `nestbox status` and the entry), and keeps it. After
+renaming the host, or on an install set up by an app version that had the `host_name` option, run
+`nestbox settings set host_name <name>` and then `nestbox restart --all` in the panel; the folders restart once they
+are idle.
 
 ## Folders and backups
 
@@ -124,8 +133,8 @@ computer under it, and Nestbox takes it at the first setup as the first part of 
 
 ## Known issues and limitations
 
-- amd64 and aarch64. aarch64 is checked on arm64 machines in the repository's checks (the image built, the
-  services started, Claude Code downloaded, verified and run), not yet on a Home Assistant host.
+- amd64 and aarch64. The repository's checks build and run the app on arm64 machines (the services, and Claude Code
+  downloaded, verified and run); it has not been tried on an aarch64 Home Assistant host.
 - A panel window's Claude Code is not one of Nestbox's services: it does not restart by itself, and it ends with its
   window.
 - The terminal size is set once the page has loaded; if a gap remains at the right, resize the window or collapse

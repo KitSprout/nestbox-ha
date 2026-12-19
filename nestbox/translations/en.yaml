@@ -2,7 +2,7 @@ configuration:
   entry_folder:
     name: Entry folder
     description: >-
-      nestbox's own folder, where you ask nestbox for changes in the Claude app. Empty keeps it private
+      Nestbox's own folder, where you ask Nestbox for changes in the Claude app. Empty keeps it private
       in the app's data (/data/nestbox-entry). Used at the first setup only.
   terminal_folder:
     name: Terminal folder
@@ -26,7 +26,7 @@ configuration:
   claude_updates:
     name: Claude Code updates
     description: >-
-      auto: nestbox checks, verifies and switches to new Claude Code versions. off: nothing changes
+      auto: Nestbox checks, verifies and switches to new Claude Code versions. off: nothing changes
       until asked. Applied the next time the panel is opened.
   claude_channel:
     name: Claude Code update channel

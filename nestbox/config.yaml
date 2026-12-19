@@ -1,5 +1,5 @@
-# nestbox on Home Assistant.
-# The add-on version is the nestbox version it ships (0.2.1); a packaging-only fix adds a fourth
+# Nestbox on Home Assistant.
+# The app version is the Nestbox version it ships (0.2.1); a packaging-only fix adds a fourth
 # number (0.2.1.1), which the Supervisor orders after 0.2.1 and before 0.2.2.
 # Changing it: docs/development.md, "Moving to a new Nestbox release".
 name: Nestbox
@@ -20,8 +20,8 @@ stdin: false
 # The host's name instead of the container's (the slug): the Claude app lists this computer under it. Changing
 # it needs SYS_ADMIN, which the app does not have.
 host_uts: true
-# Options. A changed option is applied the next time the nestbox panel is opened (nestbox changes its
-# settings only from a terminal), and only when the option itself changed: a value set inside nestbox
+# Options. The app reads them when it starts; a changed one is applied in the next panel window (Nestbox changes its
+# settings only from a terminal), and only when the option itself changed: a value set inside Nestbox
 # (in the Claude app or the terminal) stays until this option is changed again.
 # entry_folder: nestbox's own folder in the app; empty = private /data/nestbox-entry. First setup only
 #   (moving it later needs nestbox uninstall and a new setup).
@@ -48,7 +48,7 @@ schema:
   remote_control: bool
   claude_updates: list(auto|off)
   claude_channel: list(stable|latest)
-# Home Assistant's configuration at /config, as in other terminal add-ons. The add-on's own config
+# Home Assistant's configuration at /config, as in other terminal apps. The app's own config
 # folder is not mapped (unused).
 map:
   - type: homeassistant_config

@@ -11,12 +11,12 @@ if [ -z "$(nb_applied claude_channel)" ] && ! jq -e 'has("autoUpdatesChannel")' 
 fi
 v=$(nb_installed_version)
 if [ -n "$v" ] && [ "$v" != "$NB_IMAGE_VERSION" ]; then
-  echo "[nestbox] this add-on brings nestbox $NB_IMAGE_VERSION; $v is installed: updating once the keeper runs"
+  echo "[nestbox] this app brings Nestbox $NB_IMAGE_VERSION; $v is installed: updating once the keeper runs"
 fi
 if nb_installed; then
   for k in claude_updates claude_channel; do
     if [ "$(nb_option $k '')" != "$(nb_applied $k)" ]; then
-      echo "[nestbox] option $k changed: open the nestbox panel to apply it"; break
+      echo "[nestbox] option $k changed: open a new Nestbox panel window to apply it"; break
     fi
   done
 fi

@@ -11,15 +11,28 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 ### Changed
 
-- Documentation: installation, the panel, every option, updates, folders, security and limits.
-- In the Claude app the folders are listed under Home Assistant's host name, not the app's container name, and Nestbox
-  takes the same name at the first setup.
-- The app's name in the store, its option names and descriptions, icon and logo; the sidebar icon is a bird, as in
-  Nestbox's logo.
+- The Claude app lists the app under Home Assistant's host name instead of its container name, and a new install
+  of Nestbox takes the same name; an install set up before keeps its name (see "The host's name" in the
+  documentation).
+- The sidebar icon is a bird, as in Nestbox's logo.
+- The documentation: one section per option, updates, the host's name, folders, security and limits.
 
 ### Removed
 
-- The `host_name` option: the name is Home Assistant's host name.
+- The `host_name` option. On an install that had it saved, the Supervisor's log says the option is not in the
+  schema; the warning does no harm.
+
+### Security
+
+- After this update Claude Code in the panel also works in `/config`, which the app trusts for it: Claude Code reads
+  files there without asking and loads the skills, commands, agents and enabled plugins of `/config/.claude/`. Take
+  `/config` off `extra_folders` to keep the earlier behaviour.
+
+## 0.2.1.7
+
+### Added
+
+- The app's own repository: its name in the store, option names and descriptions, documentation, icon and logo.
 
 ## 0.2.1.6
 

@@ -4,7 +4,7 @@
 . /opt/nestbox/env.sh
 f=$NB_DATA/state/s6-keeper.env
 if [ ! -f "$f" ]; then
-  echo "[nestbox] not set up yet: open the nestbox panel in the sidebar"
+  echo "[nestbox] not set up yet: open the Nestbox panel in the sidebar"
   exec s6-svc -d .
 fi
 . "$f"

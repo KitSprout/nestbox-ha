@@ -32,7 +32,7 @@ pull request what was tried.
 
 - **The version** in `nestbox/config.yaml`, and its entry in `nestbox/CHANGELOG.md` under Added, Changed, Fixed,
   Removed or Security.
-- **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`translations/en.yaml`** when
+- **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`nestbox/translations/en.yaml`** when
   an option changes.
 - **`README.md` and `README.zh-TW.md`** together, at the same place, with the same steps, options and paths. If you
   cannot write Chinese, change the English and say so in the pull request.

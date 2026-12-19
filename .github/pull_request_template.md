@@ -11,7 +11,11 @@
 ## Documents
 
 - [ ] The version in `nestbox/config.yaml` and its `nestbox/CHANGELOG.md` entry
-- [ ] `README.md` with `README.zh-TW.md`, `nestbox/DOCS.md`, `translations/en.yaml` and `docs/development.md` changed where the change reaches them, or not reached
+- [ ] `README.md` with `README.zh-TW.md`, `nestbox/DOCS.md`, `nestbox/translations/en.yaml` and `docs/development.md` changed where the change reaches them, or not reached
+
+## For the changelog
+
+<!-- The entry for nestbox/CHANGELOG.md, as the app's users should read it. -->
 
 ## Public text
 

@@ -50,7 +50,7 @@ as `<host>/<folder>`, under your own Claude account, and comes back by itself af
 3. Sign in when the panel asks. The entry, Nestbox's own folder, then appears in the Claude app under your Home Assistant
    host's name.
 
-Needs Home Assistant OS or a Supervised install on amd64 or aarch64, and a Claude account that can use Remote Control.
+Needs Home Assistant OS on amd64 or aarch64, and a Claude account that can use Remote Control.
 
 ## Apps in this repository
 

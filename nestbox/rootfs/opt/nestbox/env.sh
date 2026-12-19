@@ -1,6 +1,6 @@
-# Shared environment of the add-on's programs (sourced, not run).
+# Shared environment of the app's programs (sourced, not run).
 # Only TZ is taken from the container environment; SUPERVISOR_TOKEN and the rest stay out.
-# NESTBOX_SYSTEM_SERVICE=s6: nestbox runs as the Home Assistant add-on (data /data/nestbox, Claude Code's
+# NESTBOX_SYSTEM_SERVICE=s6: Nestbox runs as the Home Assistant app (data /data/nestbox, Claude Code's
 # config /data/claude-config, no self-update). CLAUDE_CONFIG_DIR: the panel's Claude shares that sign-in.
 export HOME=/data/home NESTBOX_SYSTEM_SERVICE=s6 CLAUDE_CONFIG_DIR=/data/claude-config USE_BUILTIN_RIPGREP=0 LANG=C.UTF-8
 [ -r /run/s6/container_environment/TZ ] && export TZ="$(cat /run/s6/container_environment/TZ)"
@@ -10,7 +10,7 @@ NB_IMAGE_VERSION=$(cat /opt/nestbox/VERSION)
 NB_OPTIONS=/data/options.json
 NB_DEFAULT_FOLDER=/share/nestbox/terminal
 NB_ADDON_STATE=/data/addon
-# Read one add-on option; prints the fallback when the option is unset or the file is missing.
+# Read one app option; prints the fallback when the option is unset or the file is missing.
 nb_option() {
   v=$(jq -r --arg k "$1" 'if has($k) and .[$k] != null then .[$k] else empty end' "$NB_OPTIONS" 2>/dev/null)
   [ -n "$v" ] && printf '%s\n' "$v" || printf '%s\n' "$2"

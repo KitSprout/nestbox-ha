@@ -11,8 +11,9 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 | `nestbox/config.yaml` | The app: version, panel, options, mapped folders |
 | `nestbox/Dockerfile` | Fetches the Nestbox release binary, checks its signature and SHA-256, adds the panel's programs |
 | `nestbox/rootfs/etc/s6-overlay/s6-rc.d/` | The services: `init-nestbox` (first-setup seed), `nestbox` (the keeper, Nestbox's s6 service), `nestbox-update` (moves an install to the image's Nestbox), `terminal` (ttyd and tmux), `ingress` (nginx, accepting only the Supervisor) |
-| `nestbox/rootfs/opt/nestbox/` | The panel's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `env.sh` (shared environment) |
-| `nestbox/DOCS.md`, `README.md`, `CHANGELOG.md`, `translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
+| `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `update.sh` (after an app update), `env.sh` (shared environment) |
+| `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux), `nginx/nestbox.conf` (the ingress front), `claude-code/managed-settings.json` (what Claude Code may not read) |
+| `nestbox/DOCS.md`, `nestbox/README.md`, `nestbox/CHANGELOG.md`, `nestbox/translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
 | `tools/sync-local.sh` | Copies the app into the host's local apps folder |
 | `tools/check-public.sh` | Guards the public text, as in Nestbox |
 | `tools/smoke-test.sh` | Builds and runs the app's image for one architecture (see [Checks](#checks)) |
@@ -22,6 +23,10 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 On a Home Assistant host with this repository cloned:
 
     tools/sync-local.sh --trial    # a separate trial app, slug nestbox_fresh, with its own data
+
+The trial takes the host's name at its first setup, as the app does; to keep the two apart in Nestbox's addresses,
+run `nestbox settings set host_name <host>-fresh` and then `nestbox restart --all` in the trial's panel after that
+setup.
 
 Raise the version in `nestbox/config.yaml` (a fourth number) so the Supervisor offers the update, reload the app
 store, and update the trial app. Without `--trial` the script replaces the local app `nestbox`.
@@ -67,11 +72,12 @@ through a new app version, made with these steps.
      `--remote-control` launch in `window.sh` give way to it, keeping the `remote_control` option's meaning.
    - `docs/limits.md`: the rows for `ha-addon`.
 2. In `nestbox/Dockerfile` set `NESTBOX_VERSION`, `NESTBOX_SHA256_AMD64` and `NESTBOX_SHA256_AARCH64` (the
-   `nestbox-linux-amd64` and `nestbox-linux-arm64` lines of the release's `SHA256SUMS`) and, only when the release changed its keys, `NESTBOX_RELEASE_KEY`. Set the same version in
-   `nestbox/config.yaml` and add it to `nestbox/CHANGELOG.md`.
+   `nestbox-linux-amd64` and `nestbox-linux-arm64` lines of the release's `SHA256SUMS`) and, only when the release
+   changed its keys, `NESTBOX_RELEASE_KEY`. Set the same version in `nestbox/config.yaml` and add it to
+   `nestbox/CHANGELOG.md`.
 3. Try it on the trial app: a clean first setup in the panel shows the host online and "updates come from the
    platform" in `nestbox status`, and the entry online in the Claude app. Then update a trial app that runs the
-   previous version: its log ends with `now on nestbox <version>` without the panel being opened.
+   previous version: its log ends with `now on Nestbox <version>` without the panel being opened.
 4. Only then merge the version into `main`; the previous version's three values stay in the history, so a rollback
    is the same edit back. The trial covers the host's own architecture; the other one is covered by the checks
    (see [Checks](#checks)).

@@ -1,9 +1,9 @@
-# nestbox add-on: the released nestbox binary, checked against the release's signed SHA256SUMS, on the HA base image.
+# Nestbox app: the released Nestbox binary, checked against the release's signed SHA256SUMS, on the HA base image.
 # ARGs used in FROM lines must come before the first FROM.
 ARG BUILD_ARCH=amd64
 
 FROM ghcr.io/home-assistant/${BUILD_ARCH}-base:3.24 AS fetch
-# The release this add-on version ships, its Linux binaries' SHA-256 (one per architecture) and the release
+# The release this app version ships, its Linux binaries' SHA-256 (one per architecture) and the release
 # public key (base64 of the 32-byte ed25519 key; nestbox's builtinKeys). They change only as
 # docs/development.md says.
 ARG NESTBOX_VERSION=0.2.1
@@ -41,7 +41,7 @@ RUN set -eu; \
 
 FROM ghcr.io/home-assistant/${BUILD_ARCH}-base:3.24
 # ttyd + tmux: the panel terminal (setup, Claude conversations as tmux windows, a shell); nginx: the ingress
-# front (accepts only 172.30.32.2). jq: add-on options and status; bash: the shell after Claude exits.
+# front (accepts only 172.30.32.2). jq: app options and status; bash: the shell after Claude exits.
 # ripgrep libgcc libstdc++: Claude Code (musl) on Alpine; git: sessions.
 RUN apk add --no-cache ttyd tmux nginx jq bash ripgrep libgcc libstdc++ git \
  && ttyd --version && tmux -V && nginx -v && nginx -V 2>&1 | grep -q http_sub_module
@@ -51,6 +51,6 @@ COPY rootfs /
 RUN chmod 755 /etc/s6-overlay/s6-rc.d/*/run /opt/nestbox/*.sh /opt/nestbox/bin/* \
  && chmod 644 /etc/nestbox/tmux.conf /opt/nestbox/env.sh /etc/claude-code/managed-settings.json \
  && /usr/local/bin/nestbox version | grep -F "$(cat /opt/nestbox/VERSION)"
-# NESTBOX_SYSTEM_SERVICE=s6 makes nestbox run as the Home Assistant add-on: data in /data/nestbox,
-# Claude Code's config in /data/claude-config, no self-update (the add-on version brings nestbox's).
+# NESTBOX_SYSTEM_SERVICE=s6 makes Nestbox run as the Home Assistant app: data in /data/nestbox,
+# Claude Code's config in /data/claude-config, no self-update (the app version brings Nestbox's).
 ENV HOME=/data/home USE_BUILTIN_RIPGREP=0 NESTBOX_SYSTEM_SERVICE=s6
