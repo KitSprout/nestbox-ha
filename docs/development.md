@@ -21,7 +21,7 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 
 On a Home Assistant host with this repository cloned:
 
-    tools/sync-local.sh --trial    # a separate trial app, slug nestbox_fresh, with its own data and host name
+    tools/sync-local.sh --trial    # a separate trial app, slug nestbox_fresh, with its own data
 
 Raise the version in `nestbox/config.yaml` (a fourth number) so the Supervisor offers the update, reload the app
 store, and update the trial app. Without `--trial` the script replaces the local app `nestbox`.
@@ -58,10 +58,10 @@ through a new app version, made with these steps.
    - `go/internal/setup/`: install's steps; that install still needs no terminal while the sign-in is valid
      (`update.sh` runs the image's `nestbox install </dev/null` after an app update, the panel runs it for the first
      setup and as the fallback); `restartIfChanged` (the keeper restarts on the new program); `host.go` (the host
-     name kept from `host.toml`).
+     name taken from the hostname at the first setup, which the app gives from Home Assistant through `host_uts`,
+     and kept in `host.toml`).
    - `go/internal/decl/decl.go` `MayCall`: setting changes need a person at a real terminal, which is why changed
      options are applied in the panel (`window.sh`), not at start.
-   - `go/internal/settings/keys.go`: `FormatVersion` (`seed.sh` writes `schema = 1`).
    - `go/internal/releases/sign.go`: the signed message, the signature line and `builtinKeys`.
    - `docs/commands.md`: whether Nestbox runs its verified Claude Code itself; then `bin/claude` and the
      `--remote-control` launch in `window.sh` give way to it, keeping the `remote_control` option's meaning.

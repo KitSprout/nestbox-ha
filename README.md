@@ -47,7 +47,8 @@ as `<host>/<folder>`, under your own Claude account, and comes back by itself af
    [![Open your Home Assistant instance and show the add app repository dialog with this repository pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
 
 2. Install **Nestbox**, start it, and open **Nestbox** in the sidebar.
-3. Sign in when the panel asks. The entry, Nestbox's own folder, then appears in the Claude app as `ha/entry`.
+3. Sign in when the panel asks. The entry, Nestbox's own folder, then appears in the Claude app under your Home Assistant
+   host's name.
 
 Needs Home Assistant OS or a Supervised install on amd64 or aarch64, and a Claude account that can use Remote Control.
 

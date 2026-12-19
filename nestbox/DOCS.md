@@ -16,7 +16,7 @@ its sign-in and Claude Code in the browser. Nestbox itself is described at
 3. Open **Nestbox** in the sidebar. If it is not there, turn on **Show in sidebar** on the app's page.
 4. The panel sets Nestbox up: it downloads and verifies Claude Code, then shows a sign-in link. Open it, sign in with
    a Claude account that can use Remote Control, and paste the code back into the panel.
-5. The entry, Nestbox's own folder, appears in the Claude app as `ha/entry` (the host name is an option). Ask the
+5. The entry, Nestbox's own folder, appears in the Claude app under your Home Assistant host's name. Ask the
    entry there to add folders, or run `nestbox add <path>` in the panel.
 
 ## The panel
@@ -40,7 +40,6 @@ person at a terminal; the app's log says when one is waiting. An option is appli
 you set inside Nestbox, in the Claude app or the panel, stays until you change that option again.
 
 ```yaml
-host_name: ha
 entry_folder: ""
 terminal_folder: /share/nestbox/terminal
 start_claude: true
@@ -48,11 +47,6 @@ remote_control: true
 claude_updates: auto
 claude_channel: stable
 ```
-
-### Option: `host_name`
-
-This host's name in the Claude app, the first part of `<host>/<folder>`: lowercase letters, digits and hyphens, at
-most 32. Changing it renames the host and restarts every folder once it is idle.
 
 ### Option: `entry_folder`
 
@@ -90,6 +84,13 @@ going back when one fails. `off`: Claude Code changes only when you run `nestbox
   `now on nestbox <version>`. If the Claude sign-in has expired, open the panel to finish. `nestbox status` shows the
   version in use.
 - Each update restarts the app, so every folder is briefly offline together.
+
+## The host's name
+
+The app uses Home Assistant's host name, set in **Settings → System → Network → Host name**: the Claude app lists this
+computer under it, and Nestbox takes it at the first setup as the first part of its addresses `<host>/<folder>` (in
+`nestbox status` and the entry). Nestbox keeps that name when the host is renamed later; to follow, run
+`nestbox settings set host_name <name>` in the panel, which restarts every folder once it is idle.
 
 ## Folders and backups
 

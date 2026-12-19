@@ -27,17 +27,18 @@ step "build ($arch)"
 docker build --build-arg BUILD_ARCH="$arch" -t "$image" "$(dirname "$0")/../nestbox"
 
 step "start"
-printf '{"host_name":"smoke","claude_channel":"stable"}\n' > "$data/options.json"
-docker run -d --name "$name" -v "$data:/data" -e TZ=UTC "$image" >/dev/null
+printf '{"claude_channel":"stable"}\n' > "$data/options.json"
+docker run -d --name "$name" --uts host -v "$data:/data" -e TZ=UTC "$image" >/dev/null
 i=0
 until docker logs "$name" 2>&1 | grep -q 'not set up yet'; do
   i=$((i + 1)); [ $i -le 60 ] || fail "the keeper's service did not report within 60 s"
   sleep 1
 done
-docker logs "$name" 2>&1 | grep -q 'host name for the first setup: smoke' || fail "the first-setup host name was not written"
+docker logs "$name" 2>&1 | grep -q 'Claude Code update channel: stable' || fail "the first-setup channel was not written"
 
 step "services"
 docker exec "$name" uname -m | grep -qx "$machine" || fail "the container is not $machine"
+[ "$(docker exec "$name" hostname)" = "$(hostname)" ] || fail "the container does not have the host's name (host_uts)"
 docker exec "$name" sh -c 'test -S /run/nestbox/ttyd.sock' || fail "ttyd's socket is missing"
 # nginx admits only the Supervisor's address: from inside the container it must answer, with 403.
 docker exec "$name" sh -c 'wget -S -O /dev/null http://127.0.0.1:8099/terminal/ 2>&1' | grep -q ' 403 ' \

@@ -11,7 +11,14 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 ### Changed
 
 - Documentation: installation, the panel, every option, updates, folders, security and limits.
-- The app's name in the store, its option names and descriptions, icon and logo.
+- In the Claude app the folders are listed under Home Assistant's host name, not the app's container name, and Nestbox
+  takes the same name at the first setup.
+- The app's name in the store, its option names and descriptions, icon and logo; the sidebar icon is a bird, as in
+  Nestbox's logo.
+
+### Removed
+
+- The `host_name` option: the name is Home Assistant's host name.
 
 ## 0.2.1.6
 

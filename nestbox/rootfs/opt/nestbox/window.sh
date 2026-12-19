@@ -28,15 +28,6 @@ shell() {
 # version brings it; HA mode already does nothing, this also holds if that mode were ever lost).
 apply_options() {
   set_if_needed nestbox_updates update.nestbox off
-  h=$(nb_option host_name ha)
-  if [ "$h" != "$(nb_applied host_name)" ]; then
-    if [ "$(setting_now host_name)" = "$h" ]; then
-      nb_set_applied host_name "$h"
-    else
-      echo; echo "Option host_name changed: renaming this host to $h and restarting its folders once they are idle."
-      nestbox settings set host_name "$h" && nestbox restart --all && nb_set_applied host_name "$h"
-    fi
-  fi
   set_if_needed claude_updates update.claude "$(nb_option claude_updates auto)"
   c=$(nb_option claude_channel stable)
   if [ "$c" != "$(nb_applied claude_channel)" ]; then

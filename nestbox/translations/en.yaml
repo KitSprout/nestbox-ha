@@ -1,10 +1,4 @@
 configuration:
-  host_name:
-    name: Host name
-    description: >-
-      This host's name in the Claude app, shown as <host name>/<folder>. Lowercase letters, digits
-      and hyphens, at most 32. A new name is applied the next time the panel is opened and restarts
-      every folder once it is idle.
   entry_folder:
     name: Entry folder
     description: >-

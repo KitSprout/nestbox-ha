@@ -13,14 +13,16 @@ startup: application
 boot: auto
 ingress: true
 ingress_port: 8099
-panel_icon: mdi:console
+panel_icon: mdi:bird
 panel_title: Nestbox
 panel_admin: true
 stdin: false
+# The host's name instead of the container's (the slug): the Claude app lists this computer under it. Changing
+# it needs SYS_ADMIN, which the app does not have.
+host_uts: true
 # Options. A changed option is applied the next time the nestbox panel is opened (nestbox changes its
 # settings only from a terminal), and only when the option itself changed: a value set inside nestbox
 # (in the Claude app or the terminal) stays until this option is changed again.
-# host_name: this host's name in the Claude app (<host_name>/<folder>); a new name restarts every folder.
 # entry_folder: nestbox's own folder in the app; empty = private /data/nestbox-entry. First setup only
 #   (moving it later needs nestbox uninstall and a new setup).
 # terminal_folder: where the panel's Claude starts, e.g. /config (created when it is the default).
@@ -28,7 +30,6 @@ stdin: false
 # remote_control: the Claude a panel window starts also appears in the Claude app (--remote-control).
 # claude_updates / claude_channel: Claude Code updates (auto or off) and the channel they come from.
 options:
-  host_name: ha
   entry_folder: ""
   terminal_folder: /share/nestbox/terminal
   start_claude: true
@@ -36,7 +37,6 @@ options:
   claude_updates: auto
   claude_channel: stable
 schema:
-  host_name: match(^[a-z0-9-]{1,32}$)
   entry_folder: str
   terminal_folder: str
   start_claude: bool
