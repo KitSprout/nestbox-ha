@@ -2,6 +2,13 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
+## 0.2.1.11
+
+### Added
+
+- The local apps folder is mapped at `/addons`, writable, to develop Home Assistant apps from the panel. A session
+  can write local apps there; the Supervisor runs one only after you install it from the app store.
+
 ## 0.2.1.10
 
 ### Fixed

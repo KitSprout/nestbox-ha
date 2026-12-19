@@ -41,7 +41,7 @@ as `<host>/<folder>`, under your own Claude account, and comes back by itself af
   After you update the app, the install moves to the new Nestbox by itself.
 - **Checked downloads**: the app is built on your host from the Nestbox release binary, checked against the release's
   signed `SHA256SUMS` before it is used.
-- **Home Assistant's configuration at `/config`**, as in other terminal apps, with `/share` and `/media`.
+- **Home Assistant's configuration at `/config`**, as in other terminal apps, with `/share`, `/media` and the local apps folder `/addons`.
 
 ## Install
 

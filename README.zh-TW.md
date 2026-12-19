@@ -35,7 +35,7 @@
 - **在瀏覽器裡使用 Claude Code**：面板的每個視窗都在 tmux 裡執行 Claude Code，開啟 Remote Control 時也會出現在 Claude App；關掉網頁後視窗繼續執行。
 - **由你決定何時更新**：app 版本就是它內含的 Nestbox 版本，Nestbox 在這裡不會自行更新。你更新 app 之後，安裝會自動換到新的 Nestbox。
 - **檢查過的下載**：app 在你的主機上用 Nestbox 發行版的執行檔建置，使用前先對照發行版簽署過的 `SHA256SUMS` 檢查。
-- **Home Assistant 的設定在 `/config`**，和其他終端機 app 一樣，另外還有 `/share` 和 `/media`。
+- **Home Assistant 的設定在 `/config`**，和其他終端機 app 一樣，另外還有 `/share`、`/media` 和本機 app 資料夾 `/addons`。
 
 ## 安裝
 
