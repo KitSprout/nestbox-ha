@@ -70,9 +70,9 @@ configuration. To develop local apps from the panel, add `/addons`, the local ap
 
 What leaving a folder off the list changes depends on the permission mode. In the default mode Claude Code asks
 before reading each file outside its folders. In auto mode it reads them without asking, so the list decides only the
-trust and what is loaded, below; to have such reads refused in auto mode too, set
+trust and what is loaded, below; to have Claude Code's file tools refuse such reads in auto mode too, set
 `permissions.blockReadsOutsideWorkingDirectories` to `true` in Claude Code's user settings,
-`/data/claude-config/settings.json`.
+`/data/claude-config/settings.json`; shell commands can still read those files.
 
 Listing a folder trusts it: the app saves Claude Code's workspace trust for it, which Claude Code would otherwise ask
 for in every new window. From a trusted added folder Claude Code loads the skills, commands and agents in its
