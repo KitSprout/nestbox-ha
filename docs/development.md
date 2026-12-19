@@ -14,22 +14,15 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 | `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `update.sh` (after an app update), `env.sh` (shared environment) |
 | `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux), `profile.d/nestbox.sh` (the app's folders on `PATH` in the panel's login shell), `nginx/nestbox.conf` (the ingress front), `claude-code/managed-settings.json` (what Claude Code may not read) |
 | `nestbox/DOCS.md`, `nestbox/README.md`, `nestbox/CHANGELOG.md`, `nestbox/translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
-| `tools/sync-local.sh` | Copies the app into the host's local apps folder |
 | `tools/check-public.sh` | Guards the public text, as in Nestbox |
 | `tools/smoke-test.sh` | Builds and runs the app's image for one architecture (see [Checks](#checks)) |
 
 ## Trying a change
 
-On a Home Assistant host with this repository cloned:
-
-    tools/sync-local.sh --trial    # a separate trial app, slug nestbox_fresh, with its own data
-
-The trial takes the host's name at its first setup, as the app does; to keep the two apart in Nestbox's addresses,
-run `nestbox settings set host_name <host>-fresh` and then `nestbox restart --all` in the trial's panel after that
-setup.
-
-Raise the version in `nestbox/config.yaml` (a fourth number) so the Supervisor offers the update, reload the app
-store, and update the trial app. Without `--trial` the script replaces the local app `nestbox`.
+Copy the `nestbox/` folder into the host's local apps folder and install it from the app store's Local apps, as
+Home Assistant's [Your first app](https://contributors.home-assistant.io/apps/first-app/) describes. Give the copy its
+own `slug` and `name` in its `config.yaml` to keep it apart from an installed Nestbox app, and raise the version (a
+fourth number) for the Supervisor to offer it an update.
 
 ## Checks
 
@@ -75,11 +68,12 @@ through a new app version, made with these steps.
    `nestbox-linux-amd64` and `nestbox-linux-arm64` lines of the release's `SHA256SUMS`) and, only when the release
    changed its keys, `NESTBOX_RELEASE_KEY`. Set the same version in `nestbox/config.yaml` and add it to
    `nestbox/CHANGELOG.md`.
-3. Try it on the trial app: a clean first setup in the panel shows the host online and "updates come from the
-   platform" in `nestbox status`, and the entry online in the Claude app. Then update a trial app that runs the
-   previous version: its log ends with `now on Nestbox <version>` without the panel being opened.
+3. Try it on a local copy of the app (see [Trying a change](#trying-a-change)): a clean first setup in the panel
+   shows the host online and "updates come from the platform" in `nestbox status`, and the entry online in the
+   Claude app. Then update a local copy that runs the previous version: its log ends with `now on Nestbox <version>`
+   without the panel being opened.
 4. Only then merge the version into `main`; the previous version's three values stay in the history, so a rollback
-   is the same edit back. The trial covers the host's own architecture; the other one is covered by the checks
+   is the same edit back. The local copy covers the host's own architecture; the other one is covered by the checks
    (see [Checks](#checks)).
 
 The build checks the signature with `openssl` against `NESTBOX_RELEASE_KEY` and both SHA-256 values, and fails on any
