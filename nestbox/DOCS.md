@@ -50,6 +50,8 @@ remote_control: true
 claude_updates: auto
 claude_channel: stable
 supervisor_api: true
+apk_packages: []
+init_commands: []
 ```
 
 ### Option: `entry_folder`
@@ -118,6 +120,20 @@ Off, no session gets the token, and the app also removes the container's own cop
 
 The app applies the option when it starts: after a change, restart the app. The restart ends every session, so the
 sessions that start after it follow the new value.
+
+### Option: `apk_packages`
+
+Alpine packages installed with `apk` at every start of the app, for tools the sessions need that the app does not
+bring, such as `perl`. A package installed by hand in the panel is gone after an app update, since the container is
+new; one listed here comes back at the next start. A package that cannot be installed is named in the app's log, and
+the app starts anyway. A long list makes the start slower, and the packages need the network at each start.
+
+### Option: `init_commands`
+
+Shell commands run as root at every start of the app, one after the other, after `apk_packages` and before Nestbox and
+the panel start, in the app's home folder (`/data/home`). Each one is stopped after 60 seconds, so one that does not
+finish cannot keep the app from starting; run a longer job in the background. The commands' output, and an exit
+other than 0, are in the app's log.
 
 ## Updates
 

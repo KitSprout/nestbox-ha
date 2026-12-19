@@ -37,6 +37,8 @@ homeassistant_api: true
 # remote_control: the Claude a panel window starts also appears in the Claude app (--remote-control).
 # claude_updates / claude_channel: Claude Code updates (auto or off) and the channel they come from.
 # supervisor_api: the panel's and Nestbox's sessions get the Supervisor's token (`ha`, both APIs); applied at start.
+# apk_packages: Alpine packages installed at every start (startup.sh); one that fails is logged.
+# init_commands: shell commands run at every start, after the packages, each stopped after 60 s (startup.sh).
 options:
   entry_folder: ""
   terminal_folder: /share/nestbox/terminal
@@ -47,6 +49,8 @@ options:
   claude_updates: auto
   claude_channel: stable
   supervisor_api: true
+  apk_packages: []
+  init_commands: []
 schema:
   entry_folder: str
   terminal_folder: str
@@ -57,6 +61,10 @@ schema:
   claude_updates: list(auto|off)
   claude_channel: list(stable|latest)
   supervisor_api: bool
+  apk_packages:
+    - str
+  init_commands:
+    - str
 # Home Assistant's configuration at /config, as in other terminal apps. The app's own config
 # folder is not mapped (unused).
 map:

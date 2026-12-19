@@ -37,3 +37,13 @@ configuration:
     description: >-
       The panel's and Nestbox's sessions get the Supervisor's token: the ha command, the Supervisor API
       (manager: install, update, start and stop apps) and Home Assistant's API. Applied at the app's start.
+  apk_packages:
+    name: Packages to install
+    description: >-
+      Alpine packages (apk) installed at every start of the app, such as perl. One that cannot be
+      installed is named in the app's log; the app starts anyway.
+  init_commands:
+    name: Commands at start
+    description: >-
+      Shell commands run at every start of the app, in order, after the packages and before Nestbox
+      and the panel; each is stopped after 60 seconds. Their output is in the app's log.
