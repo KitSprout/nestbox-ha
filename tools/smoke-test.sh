@@ -57,6 +57,10 @@ docker exec "$name" pgrep ttyd >/dev/null || fail "ttyd is not running"
 docker exec "$name" sh -c '. /opt/nestbox/env.sh; tmux -f /etc/nestbox/tmux.conf -L smoke new-session -d true' \
   || fail "tmux does not start with the panel's configuration"
 
+# The panel's shell after Claude exits is a login shell (window.sh); it must still find the launchers.
+docker exec "$name" bash -lc 'command -v claude' | grep -qx /opt/nestbox/bin/claude \
+  || fail "the panel's login shell does not find claude"
+
 step "Nestbox"
 docker exec "$name" /usr/local/bin/nestbox version
 

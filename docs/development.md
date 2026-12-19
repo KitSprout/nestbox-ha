@@ -12,7 +12,7 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 | `nestbox/Dockerfile` | Fetches the Nestbox release binary, checks its signature and SHA-256, adds the panel's programs |
 | `nestbox/rootfs/etc/s6-overlay/s6-rc.d/` | The services: `init-nestbox` (first-setup seed), `nestbox` (the keeper, Nestbox's s6 service), `nestbox-update` (moves an install to the image's Nestbox), `terminal` (ttyd and tmux), `ingress` (nginx, accepting only the Supervisor) |
 | `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `update.sh` (after an app update), `env.sh` (shared environment) |
-| `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux), `nginx/nestbox.conf` (the ingress front), `claude-code/managed-settings.json` (what Claude Code may not read) |
+| `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux), `profile.d/nestbox.sh` (the app's folders on `PATH` in the panel's login shell), `nginx/nestbox.conf` (the ingress front), `claude-code/managed-settings.json` (what Claude Code may not read) |
 | `nestbox/DOCS.md`, `nestbox/README.md`, `nestbox/CHANGELOG.md`, `nestbox/translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
 | `tools/sync-local.sh` | Copies the app into the host's local apps folder |
 | `tools/check-public.sh` | Guards the public text, as in Nestbox |
@@ -34,11 +34,11 @@ store, and update the trial app. Without `--trial` the script replaces the local
 ## Checks
 
 `tools/smoke-test.sh <arch>` builds the app's image on a machine of that architecture and runs it as the Supervisor
-would, without the Supervisor: the services start, the panel's terminal and tmux configuration work, and
-`nestbox install` downloads, verifies and runs Claude Code for that architecture, stopping at the sign-in, which
-needs a terminal. GitHub Actions runs it for amd64 and aarch64 on hosted machines of each architecture. What it
-cannot reach is the Supervisor's part (ingress, the sidebar, options from the app's page), the sign-in and Remote
-Control; those are the same on both architectures and are tried on a Home Assistant host.
+would, without the Supervisor: the services start, the panel's terminal and tmux configuration work, its login shell
+finds `claude`, and `nestbox install` downloads, verifies and runs Claude Code for that architecture, stopping at the
+sign-in, which needs a terminal. GitHub Actions runs it for amd64 and aarch64 on hosted machines of each architecture.
+What it cannot reach is the Supervisor's part (ingress, the sidebar, options from the app's page), the sign-in and
+Remote Control; those are the same on both architectures and are tried on a Home Assistant host.
 
 ## Versions
 
