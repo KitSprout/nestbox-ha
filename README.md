@@ -28,7 +28,7 @@ as `<host>/<folder>`, under your own Claude account, and comes back by itself af
 </p>
 
 <p align="center">
-  <img alt="The Nestbox panel in the Home Assistant sidebar, showing nestbox status, folders and sessions" src="docs/images/panel.png" width="800">
+  <img alt="The Nestbox panel in the Home Assistant sidebar: nestbox status, folders and sessions on the left, Claude Code with Remote Control on the right" src="docs/images/panel.png" width="100%">
 </p>
 
 ## What the app adds

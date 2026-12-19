@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img alt="Home Assistant 側邊欄裡的 Nestbox 面板，顯示 nestbox status、folders 和 sessions" src="docs/images/panel.png" width="800">
+  <img alt="Home Assistant 側邊欄裡的 Nestbox 面板：左邊是 nestbox status、folders 和 sessions，右邊是開著 Remote Control 的 Claude Code" src="docs/images/panel.png" width="100%">
 </p>
 
 ## 這個 app 多了什麼
