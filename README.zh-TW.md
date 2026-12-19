@@ -25,6 +25,10 @@
   🐦 <a href="https://kitsprout.github.io/nestbox/zh-TW/">Nestbox</a>
 </p>
 
+<p align="center">
+  <img alt="Home Assistant 側邊欄裡的 Nestbox 面板，顯示 nestbox status、folders 和 sessions" src="docs/images/panel.png" width="800">
+</p>
+
 ## 這個 app 多了什麼
 
 - **在側邊欄面板完成設定**：第一次開啟時，它下載並驗證 Claude Code，再請你登入 Claude；不用輸入任何指令。

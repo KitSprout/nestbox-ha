@@ -27,6 +27,10 @@ as `<host>/<folder>`, under your own Claude account, and comes back by itself af
   🐦 <a href="https://kitsprout.github.io/nestbox/">Nestbox</a>
 </p>
 
+<p align="center">
+  <img alt="The Nestbox panel in the Home Assistant sidebar, showing nestbox status, folders and sessions" src="docs/images/panel.png" width="800">
+</p>
+
 ## What the app adds
 
 - **A sidebar panel that sets Nestbox up**: the first time it is opened it downloads and verifies Claude Code and asks
