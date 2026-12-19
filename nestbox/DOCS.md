@@ -109,7 +109,8 @@ going back when one fails. `off`: Claude Code changes only when you run `nestbox
 ### Option: `supervisor_api`
 
 On (the default), every session gets what the Supervisor gives the app to reach it: the path of its socket as
-`SUPERVISOR_SOCKET` (and `HOMEASSISTANT_API_SOCKET` for Home Assistant's own), and the token as `SUPERVISOR_TOKEN`
+`SUPERVISOR_SOCKET`, the path of Home Assistant's own socket as `HOMEASSISTANT_API_SOCKET` (clients that know it use
+it once Home Assistant provides it, and the Supervisor's socket until then), and the token as `SUPERVISOR_TOKEN` only
 while the Supervisor still gives one. This reaches the sessions in the panel, and Nestbox's sessions, which you also
 reach from the Claude app. With them:
 
@@ -117,10 +118,11 @@ reach from the Claude app. With them:
 - the Supervisor API answers with the manager role: the app store, installing, updating, starting and stopping apps,
   and their logs. Through the socket no token is needed:
   `curl --unix-socket "$SUPERVISOR_SOCKET" http://supervisor/addons`;
-- Home Assistant's API answers at `http://supervisor/core/api` the same way: states, services and history.
+- Home Assistant's API answers through the same socket under `/core/api`: states, services and history, such as
+  `curl --unix-socket "$SUPERVISOR_SOCKET" http://supervisor/core/api/states`.
 
-The Supervisor is moving apps from its network address (`http://supervisor` with the token) to the socket; the
-network address is deprecated and will be removed by the Supervisor, so scripts should use the socket.
+The Supervisor has deprecated calls from apps over the network with `SUPERVISOR_TOKEN` (`http://supervisor` with the
+token) and will remove them, so scripts should use the socket.
 
 Off, no session gets the socket's path or the token, and the app also removes the container's own copies of them.
 The socket itself stays in the container, where the Supervisor puts it.

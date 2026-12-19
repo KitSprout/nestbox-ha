@@ -35,9 +35,9 @@ configuration:
   supervisor_api:
     name: Supervisor and Home Assistant API for sessions
     description: >-
-      The panel's and Nestbox's sessions get the Supervisor's socket and token: the ha command, the
-      Supervisor API (manager: install, update, start and stop apps) and Home Assistant's API. Applied at
-      the app's start.
+      The panel's and Nestbox's sessions get the Supervisor's socket, and its token while the
+      Supervisor gives one: the ha command, the Supervisor API (manager: install, update, start and stop
+      apps) and Home Assistant's API. Applied at the app's start.
   apk_packages:
     name: Packages to install
     description: >-
