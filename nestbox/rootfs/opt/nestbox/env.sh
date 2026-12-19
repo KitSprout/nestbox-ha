@@ -1,5 +1,6 @@
 # Shared environment of the app's programs (sourced, not run).
-# Only TZ is taken from the container environment; SUPERVISOR_TOKEN only from api.env (option supervisor_api), the rest stay out.
+# Only TZ is taken from the container environment; the Supervisor's socket paths and token only from api.env (option
+# supervisor_api), the rest stay out.
 # NESTBOX_SYSTEM_SERVICE=s6: Nestbox runs as the Home Assistant app (data /data/nestbox, Claude Code's
 # config /data/claude-config, no self-update). CLAUDE_CONFIG_DIR: the panel's Claude shares that sign-in.
 export HOME=/data/home NESTBOX_SYSTEM_SERVICE=s6 CLAUDE_CONFIG_DIR=/data/claude-config USE_BUILTIN_RIPGREP=0 LANG=C.UTF-8
@@ -13,8 +14,8 @@ NB_IMAGE_VERSION=$(cat /opt/nestbox/VERSION)
 NB_OPTIONS=/data/options.json
 NB_DEFAULT_FOLDER=/share/nestbox/terminal
 NB_ADDON_STATE=/data/addon
-# The option supervisor_api: the Supervisor's token, written by seed.sh while the option is on (sessions started
-# after it get it; the login profile reads the same file).
+# The option supervisor_api: the Supervisor's socket paths and token, written by seed.sh while the option is on
+# (sessions started after it get them; the login profile reads the same file).
 NB_API_ENV=$NB_ADDON_STATE/api.env
 [ -r "$NB_API_ENV" ] && . "$NB_API_ENV"
 # Read one app option; prints the fallback when the option is unset or the file is missing.

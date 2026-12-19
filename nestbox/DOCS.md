@@ -108,15 +108,24 @@ going back when one fails. `off`: Claude Code changes only when you run `nestbox
 
 ### Option: `supervisor_api`
 
-On (the default), every session gets the token the Supervisor gives the app, as `SUPERVISOR_TOKEN`: the sessions
-in the panel, and Nestbox's sessions, which you also reach from the Claude app. With the token:
+On (the default), every session gets what the Supervisor gives the app to reach it: the path of its socket as
+`SUPERVISOR_SOCKET`, the path of Home Assistant's own socket as `HOMEASSISTANT_API_SOCKET` (clients that know it use
+it once Home Assistant provides it, and the Supervisor's socket until then), and the token as `SUPERVISOR_TOKEN` only
+while the Supervisor still gives one. This reaches the sessions in the panel, and Nestbox's sessions, which you also
+reach from the Claude app. With them:
 
-- the `ha` command works;
-- the Supervisor API at `http://supervisor` answers with the manager role: the app store, installing, updating,
-  starting and stopping apps, and their logs;
-- Home Assistant's API at `http://supervisor/core/api` answers: states, services and history.
+- the `ha` command works, through the socket;
+- the Supervisor API answers with the manager role: the app store, installing, updating, starting and stopping apps,
+  and their logs. Through the socket no token is needed:
+  `curl --unix-socket "$SUPERVISOR_SOCKET" http://supervisor/addons`;
+- Home Assistant's API answers through the same socket under `/core/api`: states, services and history, such as
+  `curl --unix-socket "$SUPERVISOR_SOCKET" http://supervisor/core/api/states`.
 
-Off, no session gets the token, and the app also removes the container's own copy of it.
+The Supervisor has deprecated calls from apps over the network with `SUPERVISOR_TOKEN` (`http://supervisor` with the
+token) and will remove them, so scripts should use the socket.
+
+Off, no session gets the socket's path or the token, and the app also removes the container's own copies of them.
+The socket itself stays in the container, where the Supervisor puts it.
 
 The app applies the option when it starts: after a change, restart the app. The restart ends every session, so the
 sessions that start after it follow the new value.
@@ -172,8 +181,10 @@ are idle.
 - The panel is for administrators only.
 - With `supervisor_api` on, a session can also install, update, start and stop apps, this one included, and read and
   change Home Assistant's state through its API, as your confirmations in Claude Code allow. Managed settings deny
-  the file tools on the files that hold the token; a shell command can still read them. Turn the option off and
-  restart the app to keep sessions away from both APIs: the token is then in none of them.
+  the file tools on the files that hold the token; a shell command can still read them. Turned off, the option gives
+  sessions neither the socket's path nor the token, but the Supervisor's socket stays in the container and needs no
+  token: a command that looks for it still reaches both APIs. The option decides what sessions are handed; it is not
+  a barrier.
 
 ## Known issues and limitations
 
