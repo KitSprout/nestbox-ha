@@ -7,7 +7,7 @@ version: "0.2.1.8"
 slug: nestbox
 description: Keeps Claude Code Remote Control running for the folders you list. Sidebar panel for setup, sign-in and a terminal with Claude.
 url: https://github.com/KitSprout/nestbox-ha
-arch: [amd64]
+arch: [amd64, aarch64]
 init: false
 startup: application
 boot: auto

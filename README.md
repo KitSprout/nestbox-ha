@@ -7,7 +7,7 @@
 
 [![Version](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2FKitSprout%2Fnestbox-ha%2Fmain%2Fnestbox%2Fconfig.yaml&query=%24.version&label=version&color=B9582B)](nestbox/CHANGELOG.md)
 [![License: MIT](https://img.shields.io/github/license/KitSprout/nestbox-ha?label=license)](LICENSE)
-[![Architecture](https://img.shields.io/badge/arch-amd64-B9582B)](#install)
+[![Architecture](https://img.shields.io/badge/arch-amd64%20%7C%20aarch64-B9582B)](#install)
 [![Home Assistant app](https://img.shields.io/badge/Home%20Assistant-app-4A4540)](#install)
 
 **English** | [繁體中文](README.zh-TW.md)
@@ -49,7 +49,7 @@ as `<host>/<folder>`, under your own Claude account, and comes back by itself af
 2. Install **Nestbox**, start it, and open **Nestbox** in the sidebar.
 3. Sign in when the panel asks. The entry, Nestbox's own folder, then appears in the Claude app as `ha/entry`.
 
-Needs Home Assistant OS or a Supervised install on amd64, and a Claude account that can use Remote Control.
+Needs Home Assistant OS or a Supervised install on amd64 or aarch64, and a Claude account that can use Remote Control.
 
 ## Apps in this repository
 

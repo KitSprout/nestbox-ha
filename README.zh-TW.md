@@ -7,7 +7,7 @@
 
 [![Version](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2FKitSprout%2Fnestbox-ha%2Fmain%2Fnestbox%2Fconfig.yaml&query=%24.version&label=version&color=B9582B)](nestbox/CHANGELOG.md)
 [![License: MIT](https://img.shields.io/github/license/KitSprout/nestbox-ha?label=license)](LICENSE)
-[![Architecture](https://img.shields.io/badge/arch-amd64-B9582B)](#安裝)
+[![Architecture](https://img.shields.io/badge/arch-amd64%20%7C%20aarch64-B9582B)](#安裝)
 [![Home Assistant app](https://img.shields.io/badge/Home%20Assistant-app-4A4540)](#安裝)
 
 [English](README.md) | **繁體中文**
@@ -42,7 +42,7 @@
 2. 安裝 **Nestbox**，啟動它，再開啟側邊欄的 **Nestbox**。
 3. 面板要求時登入。主機入口（Nestbox 自己的資料夾）接著會以 `ha/entry` 出現在 Claude App 裡。
 
-需要 amd64 上的 Home Assistant OS 或 Supervised 安裝，以及能使用 Remote Control 的 Claude 帳號。
+需要 amd64 或 aarch64 上的 Home Assistant OS 或 Supervised 安裝，以及能使用 Remote Control 的 Claude 帳號。
 
 ## 這個儲存庫裡的 app
 

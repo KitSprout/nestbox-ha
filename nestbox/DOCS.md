@@ -109,7 +109,8 @@ going back when one fails. `off`: Claude Code changes only when you run `nestbox
 
 ## Known issues and limitations
 
-- amd64 only.
+- amd64 and aarch64. aarch64 is checked on arm64 machines in the repository's checks (the image built, the
+  services started, Claude Code downloaded, verified and run), not yet on a Home Assistant host.
 - A panel window's Claude Code is not one of Nestbox's services: it does not restart by itself, and it ends with its
   window.
 - The terminal size is set once the page has loaded; if a gap remains at the right, resize the window or collapse

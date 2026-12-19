@@ -4,6 +4,10 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 ## 0.2.1.8
 
+### Added
+
+- aarch64 (64-bit Arm), from the `nestbox-linux-arm64` release binary, checked the same way.
+
 ### Changed
 
 - Documentation: installation, the panel, every option, updates, folders, security and limits.

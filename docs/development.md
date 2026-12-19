@@ -15,6 +15,7 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 | `nestbox/DOCS.md`, `README.md`, `CHANGELOG.md`, `translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
 | `tools/sync-local.sh` | Copies the app into the host's local apps folder |
 | `tools/check-public.sh` | Guards the public text, as in Nestbox |
+| `tools/smoke-test.sh` | Builds and runs the app's image for one architecture (see [Checks](#checks)) |
 
 ## Trying a change
 
@@ -24,6 +25,15 @@ On a Home Assistant host with this repository cloned:
 
 Raise the version in `nestbox/config.yaml` (a fourth number) so the Supervisor offers the update, reload the app
 store, and update the trial app. Without `--trial` the script replaces the local app `nestbox`.
+
+## Checks
+
+`tools/smoke-test.sh <arch>` builds the app's image on a machine of that architecture and runs it as the Supervisor
+would, without the Supervisor: the services start, the panel's terminal and tmux configuration work, and
+`nestbox install` downloads, verifies and runs Claude Code for that architecture, stopping at the sign-in, which
+needs a terminal. GitHub Actions runs it for amd64 and aarch64 on hosted machines of each architecture. What it
+cannot reach is the Supervisor's part (ingress, the sidebar, options from the app's page), the sign-in and Remote
+Control; those are the same on both architectures and are tried on a Home Assistant host.
 
 ## Versions
 
@@ -56,14 +66,15 @@ through a new app version, made with these steps.
    - `docs/commands.md`: whether Nestbox runs its verified Claude Code itself; then `bin/claude` and the
      `--remote-control` launch in `window.sh` give way to it, keeping the `remote_control` option's meaning.
    - `docs/limits.md`: the rows for `ha-addon`.
-2. In `nestbox/Dockerfile` set `NESTBOX_VERSION`, `NESTBOX_SHA256` (the `nestbox-linux-amd64` line of the release's
-   `SHA256SUMS`) and, only when the release changed its keys, `NESTBOX_RELEASE_KEY`. Set the same version in
+2. In `nestbox/Dockerfile` set `NESTBOX_VERSION`, `NESTBOX_SHA256_AMD64` and `NESTBOX_SHA256_AARCH64` (the
+   `nestbox-linux-amd64` and `nestbox-linux-arm64` lines of the release's `SHA256SUMS`) and, only when the release changed its keys, `NESTBOX_RELEASE_KEY`. Set the same version in
    `nestbox/config.yaml` and add it to `nestbox/CHANGELOG.md`.
 3. Try it on the trial app: a clean first setup in the panel shows the host online and "updates come from the
    platform" in `nestbox status`, and the entry online in the Claude app. Then update a trial app that runs the
    previous version: its log ends with `now on nestbox <version>` without the panel being opened.
 4. Only then merge the version into `main`; the previous version's three values stay in the history, so a rollback
-   is the same edit back.
+   is the same edit back. The trial covers the host's own architecture; the other one is covered by the checks
+   (see [Checks](#checks)).
 
 The build checks the signature with `openssl` against `NESTBOX_RELEASE_KEY` and both SHA-256 values, and fails on any
 difference; a build that passes with a wrong value is a bug.
