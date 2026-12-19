@@ -3,7 +3,7 @@
 # number (0.2.1.1), which the Supervisor orders after 0.2.1 and before 0.2.2.
 # Changing it: docs/development.md, "Moving to a new Nestbox release".
 name: Nestbox
-version: "0.2.1.10"
+version: "0.2.1.11"
 slug: nestbox
 description: Keeps Claude Code Remote Control running for the folders you list. Sidebar panel for setup, sign-in and a terminal with Claude.
 url: https://github.com/KitSprout/nestbox-ha
@@ -57,6 +57,8 @@ map:
   - type: share
     read_only: false
   - type: media
+    read_only: false
+  - type: addons
     read_only: false
 # Kept out of HA backups: the sign-in (sign in again after a restore) and caches.
 backup_exclude:

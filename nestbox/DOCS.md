@@ -66,7 +66,13 @@ here rather than in Home Assistant's configuration.
 
 More folders Claude Code in the panel works in, given to it as `--add-dir`: it reads files there without asking, as
 in the terminal folder, and edits them as the permission mode allows. The default, `/config`, is Home Assistant's
-configuration; remove it to have Claude Code ask before reading each file there.
+configuration. To develop local apps from the panel, add `/addons`, the local apps folder; it is not in the default.
+
+What leaving a folder off the list changes depends on the permission mode. In the default mode Claude Code asks
+before reading each file outside its folders. In auto mode it reads them without asking, so the list decides only the
+trust and what is loaded, below; to have Claude Code's file tools refuse such reads in auto mode too, set
+`permissions.blockReadsOutsideWorkingDirectories` to `true` in Claude Code's user settings,
+`/data/claude-config/settings.json`; shell commands can still read those files.
 
 Listing a folder trusts it: the app saves Claude Code's workspace trust for it, which Claude Code would otherwise ask
 for in every new window. From a trusted added folder Claude Code loads the skills, commands and agents in its
@@ -117,8 +123,8 @@ are idle.
 
 ## Folders and backups
 
-- Home Assistant's configuration is at `/config`; `/share` and `/media` are mapped as well. List only the folders you
-  use.
+- Home Assistant's configuration is at `/config`; `/share`, `/media` and the local apps folder `/addons` are mapped
+  as well. List only the folders you use.
 - Nestbox's data is in the app's own `/data/nestbox`, Claude Code's settings and sign-in in `/data/claude-config`.
   Home Assistant backups of the app include them, except the sign-in itself: sign in again after a restore.
 
@@ -126,7 +132,8 @@ are idle.
 
 - Nestbox and its sessions run as root in the app's container, and Claude Code's sandbox does not start there. A
   session's commands can change anything mapped writable, Home Assistant's configuration included; your confirmations
-  in Claude Code are the guard.
+  in Claude Code are the guard. In `/addons` a session can also write local apps, which the Supervisor builds and
+  runs once you install them from the app store: read what a local app asks for before installing it.
 - Managed settings deny Claude Code's file tools on Home Assistant's secrets and credentials; shell commands are not
   covered by them.
 - The panel is for administrators only. The Supervisor's token is not passed to the panel or to Nestbox.
