@@ -1,12 +1,14 @@
-# nestbox add-on: the released nestbox binary, checked against the release's signed SHA256SUMS, on the HA base image.
+# Nestbox app: the released Nestbox binary, checked against the release's signed SHA256SUMS, on the HA base image.
 # ARGs used in FROM lines must come before the first FROM.
 ARG BUILD_ARCH=amd64
 
 FROM ghcr.io/home-assistant/${BUILD_ARCH}-base:3.24 AS fetch
-# The release this add-on version ships, its binary's SHA-256 and the release public key (base64 of the
-# 32-byte ed25519 key; nestbox's builtinKeys). All three change only through UPGRADE.md.
+# The release this app version ships, its Linux binaries' SHA-256 (one per architecture) and the release
+# public key (base64 of the 32-byte ed25519 key; nestbox's builtinKeys). They change only as
+# docs/development.md says.
 ARG NESTBOX_VERSION=0.2.1
-ARG NESTBOX_SHA256=0960f7abdaef53fb53713084c9bb442de3bfbae7e5393a9fcf192d9424168074
+ARG NESTBOX_SHA256_AMD64=0960f7abdaef53fb53713084c9bb442de3bfbae7e5393a9fcf192d9424168074
+ARG NESTBOX_SHA256_AARCH64=5d08beed64c43de5f326f6a69714a69071f66def767d9fee60510713ac4de59e
 ARG NESTBOX_RELEASE_KEY=e565WdsCR+n35p/03Qoz+sZTfqwqKoS8LOkZST0JijY=
 ARG BUILD_ARCH
 RUN apk add --no-cache curl openssl
@@ -14,7 +16,11 @@ WORKDIR /fetch
 # Signed message (nestbox releases.SignedMessage): "nestbox release signature 1\nversion <v>\n" + SHA256SUMS.
 # Signature line: "ed25519 <first 16 hex of sha256(key)> <base64 signature>".
 RUN set -eu; \
-    case "$BUILD_ARCH" in amd64) bin=nestbox-linux-amd64 ;; *) echo "unsupported arch $BUILD_ARCH" >&2; exit 1 ;; esac; \
+    case "$BUILD_ARCH" in \
+      amd64) bin=nestbox-linux-amd64; want=$NESTBOX_SHA256_AMD64 ;; \
+      aarch64) bin=nestbox-linux-arm64; want=$NESTBOX_SHA256_AARCH64 ;; \
+      *) echo "unsupported arch $BUILD_ARCH" >&2; exit 1 ;; \
+    esac; \
     base="https://github.com/KitSprout/nestbox/releases/download/v${NESTBOX_VERSION}"; \
     for f in "$bin" SHA256SUMS SHA256SUMS.sig; do curl -fsSL --retry 3 -o "$f" "$base/$f"; done; \
     printf %s "$NESTBOX_RELEASE_KEY" | base64 -d > key.raw; \
@@ -28,14 +34,14 @@ RUN set -eu; \
     openssl pkeyutl -verify -pubin -inkey key.pem -rawin -in signed.msg -sigfile sig.bin; \
     listed=$(awk -v f="$bin" '$2 == f { print $1 }' SHA256SUMS); \
     actual=$(sha256sum "$bin" | cut -d' ' -f1); \
-    [ "$listed" = "$NESTBOX_SHA256" ] || { echo "SHA256SUMS lists $listed for $bin, expected $NESTBOX_SHA256" >&2; exit 1; }; \
-    [ "$actual" = "$NESTBOX_SHA256" ] || { echo "$bin has SHA-256 $actual, expected $NESTBOX_SHA256" >&2; exit 1; }; \
+    [ "$listed" = "$want" ] || { echo "SHA256SUMS lists $listed for $bin, expected $want" >&2; exit 1; }; \
+    [ "$actual" = "$want" ] || { echo "$bin has SHA-256 $actual, expected $want" >&2; exit 1; }; \
     install -D -m 755 "$bin" /out/nestbox; \
     printf '%s\n' "$NESTBOX_VERSION" > /out/VERSION
 
 FROM ghcr.io/home-assistant/${BUILD_ARCH}-base:3.24
 # ttyd + tmux: the panel terminal (setup, Claude conversations as tmux windows, a shell); nginx: the ingress
-# front (accepts only 172.30.32.2). jq: add-on options and status; bash: the shell after Claude exits.
+# front (accepts only 172.30.32.2). jq: app options and status; bash: the shell after Claude exits.
 # ripgrep libgcc libstdc++: Claude Code (musl) on Alpine; git: sessions.
 RUN apk add --no-cache ttyd tmux nginx jq bash ripgrep libgcc libstdc++ git \
  && ttyd --version && tmux -V && nginx -v && nginx -V 2>&1 | grep -q http_sub_module
@@ -45,6 +51,6 @@ COPY rootfs /
 RUN chmod 755 /etc/s6-overlay/s6-rc.d/*/run /opt/nestbox/*.sh /opt/nestbox/bin/* \
  && chmod 644 /etc/nestbox/tmux.conf /opt/nestbox/env.sh /etc/claude-code/managed-settings.json \
  && /usr/local/bin/nestbox version | grep -F "$(cat /opt/nestbox/VERSION)"
-# NESTBOX_SYSTEM_SERVICE=s6 makes nestbox run as the Home Assistant add-on: data in /data/nestbox,
-# Claude Code's config in /data/claude-config, no self-update (the add-on version brings nestbox's).
+# NESTBOX_SYSTEM_SERVICE=s6 makes Nestbox run as the Home Assistant app: data in /data/nestbox,
+# Claude Code's config in /data/claude-config, no self-update (the app version brings Nestbox's).
 ENV HOME=/data/home USE_BUILTIN_RIPGREP=0 NESTBOX_SYSTEM_SERVICE=s6

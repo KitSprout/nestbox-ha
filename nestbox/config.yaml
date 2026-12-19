@@ -1,49 +1,54 @@
-# nestbox on Home Assistant.
-# The add-on version is the nestbox version it ships (0.2.1); a packaging-only fix adds a fourth
+# Nestbox on Home Assistant.
+# The app version is the Nestbox version it ships (0.2.1); a packaging-only fix adds a fourth
 # number (0.2.1.1), which the Supervisor orders after 0.2.1 and before 0.2.2.
-# Changing it: follow UPGRADE.md at the repository root.
+# Changing it: docs/development.md, "Moving to a new Nestbox release".
 name: Nestbox
-version: "0.2.1.7"
+version: "0.2.1.8"
 slug: nestbox
 description: Keeps Claude Code Remote Control running for the folders you list. Sidebar panel for setup, sign-in and a terminal with Claude.
 url: https://github.com/KitSprout/nestbox-ha
-arch: [amd64]
+arch: [amd64, aarch64]
 init: false
 startup: application
 boot: auto
 ingress: true
 ingress_port: 8099
-panel_icon: mdi:console
+panel_icon: mdi:bird
 panel_title: Nestbox
 panel_admin: true
 stdin: false
-# Options. A changed option is applied the next time the nestbox panel is opened (nestbox changes its
-# settings only from a terminal), and only when the option itself changed: a value set inside nestbox
+# The host's name instead of the container's (the slug): the Claude app lists this computer under it. Changing
+# it needs SYS_ADMIN, which the app does not have.
+host_uts: true
+# Options. The app reads them when it starts; a changed one is applied in the next panel window (Nestbox changes its
+# settings only from a terminal), and only when the option itself changed: a value set inside Nestbox
 # (in the Claude app or the terminal) stays until this option is changed again.
-# host_name: this host's name in the Claude app (<host_name>/<folder>); a new name restarts every folder.
 # entry_folder: nestbox's own folder in the app; empty = private /data/nestbox-entry. First setup only
 #   (moving it later needs nestbox uninstall and a new setup).
-# terminal_folder: where the panel's Claude starts, e.g. /config (created when it is the default).
+# terminal_folder: where the panel's Claude starts (created when it is the default).
+# extra_folders: more folders Claude in the panel works in, as --add-dir (default /config).
 # start_claude: a new panel window starts Claude (true) or only a shell (false).
 # remote_control: the Claude a panel window starts also appears in the Claude app (--remote-control).
 # claude_updates / claude_channel: Claude Code updates (auto or off) and the channel they come from.
 options:
-  host_name: ha
   entry_folder: ""
   terminal_folder: /share/nestbox/terminal
+  extra_folders:
+    - /config
   start_claude: true
   remote_control: true
   claude_updates: auto
   claude_channel: stable
 schema:
-  host_name: match(^[a-z0-9-]{1,32}$)
   entry_folder: str
   terminal_folder: str
+  extra_folders:
+    - str
   start_claude: bool
   remote_control: bool
   claude_updates: list(auto|off)
   claude_channel: list(stable|latest)
-# Home Assistant's configuration at /config, as in other terminal add-ons. The add-on's own config
+# Home Assistant's configuration at /config, as in other terminal apps. The app's own config
 # folder is not mapped (unused).
 map:
   - type: homeassistant_config

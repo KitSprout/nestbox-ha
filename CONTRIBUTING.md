@@ -1,0 +1,62 @@
+# Contributing to the Nestbox app
+
+How to propose a change to the Home Assistant app for Nestbox and what a pull request must hold before it is merged.
+How the repository is laid out and how the app moves to a new Nestbox release is in
+[docs/development.md](docs/development.md). A change to Nestbox itself belongs in
+[KitSprout/nestbox](https://github.com/KitSprout/nestbox).
+
+## Before you start
+
+- **One change per pull request**, on a branch of its own, into the next version's branch `feat/<version>` (for
+  example `feat/0.2.1.8`), which goes into `main` by one pull request when the version is complete. The owner reviews
+  and merges; what is on `main` is what Home Assistant offers.
+- **Open an issue first** for a new option or a change of the panel's behaviour.
+- **A bug report** names the app version, the Home Assistant and Supervisor versions, the Claude Code version, what
+  was done, what the app's log or the panel showed, and what was expected, with host names, folder names and paths
+  replaced by made-up ones.
+- A security problem is not reported in an issue: see [SECURITY.md](SECURITY.md).
+
+## Checks
+
+    tools/check-public.sh                              # the public-text rules, on every file to be committed
+    tools/check-public.sh --commits origin/main..HEAD  # the same on your commit messages
+    for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run tools/sync-local.sh tools/smoke-test.sh; do sh -n "$f"; done
+    bash -n tools/check-public.sh
+
+GitHub Actions runs these on every pull request and every push to `main`, and `tools/smoke-test.sh` for amd64 and
+aarch64, each on a machine of that architecture (see [Checks](docs/development.md#checks)). A change of the
+app is also tried on a Home Assistant host (see [Trying a change](docs/development.md#trying-a-change)); say in the
+pull request what was tried.
+
+## What a change updates
+
+- **The version** in `nestbox/config.yaml`, and its entry in `nestbox/CHANGELOG.md` under Added, Changed, Fixed,
+  Removed or Security.
+- **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`nestbox/translations/en.yaml`** when
+  an option changes.
+- **`README.md` and `README.zh-TW.md`** together, at the same place, with the same steps, options and paths. If you
+  cannot write Chinese, change the English and say so in the pull request.
+- **`docs/development.md`** when the layout, the services or the release steps change.
+
+## Public text
+
+Everything in this repository is public, the commit messages included.
+
+- **English**, but for the Chinese README. What the app prints is English.
+- **The current state only**, but for the changelog. No roadmap; the READMEs name no version.
+- **Names.** "Nestbox" is the product, `nestbox` the command; options, keys and paths stay in code format.
+- **No internal references, no personal data.** No references to private notes or discussions; no people's names,
+  e-mail addresses, host or machine names, home-folder paths or keys, not even in examples.
+
+`tools/check-public.sh` guards these rules, as in Nestbox; an expected hit is listed with its reason in
+`tools/check-public.allow`. To also catch your own name or account, put one Perl regular expression per line in
+`.git/info/check-public-personal`, which is never committed.
+
+## Commits and pull requests
+
+- A commit's subject is one plain English sentence saying what changes, in the terms of what the app does, without a
+  type prefix or a closing full stop. The body, wrapped at about 72 columns, says why when the subject does not.
+- The pull request says what changes and why, which checks ran, what was tried on a host, and the changelog entry, as
+  its template asks.
+- When an AI assistant wrote or shaped the change, the commits say so with a `Co-Authored-By:` trailer naming it. The
+  person who opens the pull request has read and run what it contains, and answers for it.

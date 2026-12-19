@@ -1,5 +1,5 @@
 {
-  "_comment": "nestbox add-on managed settings: deny reading HA secrets and credentials (adapted from Steward's list, HA config at /config). Binds Claude's Read/Edit/Write tools and listed Bash patterns only; other shell commands can still read these files.",
+  "_comment": "Nestbox app managed settings: deny reading Home Assistant's secrets and credentials (its configuration at /config). Binds Claude's Read/Edit/Write tools and listed Bash patterns only; other shell commands can still read these files.",
   "disableBypassPermissionsMode": "disable",
   "permissions": {
     "deny": [

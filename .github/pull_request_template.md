@@ -1,0 +1,22 @@
+## What and why
+
+<!-- What changes, and why, in plain words. Link the issue if there is one. -->
+
+## Checks run
+
+- [ ] `tools/check-public.sh` and `tools/check-public.sh --commits origin/main..HEAD` pass
+- [ ] The shell scripts pass `sh -n` (see `CONTRIBUTING.md`)
+- [ ] Tried on a Home Assistant host with `tools/sync-local.sh --trial`: <!-- what was tried and seen -->
+
+## Documents
+
+- [ ] The version in `nestbox/config.yaml` and its `nestbox/CHANGELOG.md` entry
+- [ ] `README.md` with `README.zh-TW.md`, `nestbox/DOCS.md`, `nestbox/translations/en.yaml` and `docs/development.md` changed where the change reaches them, or not reached
+
+## For the changelog
+
+<!-- The entry for nestbox/CHANGELOG.md, as the app's users should read it. -->
+
+## Public text
+
+- [ ] No personal data, machine names or private references in the patch or the commit messages

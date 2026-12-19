@@ -1,0 +1,86 @@
+# Development
+
+How the app is laid out, how to try a change on a Home Assistant host, and how the app moves to a new Nestbox
+release. For using the app, see the [Documentation](../nestbox/DOCS.md).
+
+## Layout
+
+| Path | What it holds |
+| --- | --- |
+| `repository.yaml` | The repository's name for Home Assistant's app store |
+| `nestbox/config.yaml` | The app: version, panel, options, mapped folders |
+| `nestbox/Dockerfile` | Fetches the Nestbox release binary, checks its signature and SHA-256, adds the panel's programs |
+| `nestbox/rootfs/etc/s6-overlay/s6-rc.d/` | The services: `init-nestbox` (first-setup seed), `nestbox` (the keeper, Nestbox's s6 service), `nestbox-update` (moves an install to the image's Nestbox), `terminal` (ttyd and tmux), `ingress` (nginx, accepting only the Supervisor) |
+| `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `update.sh` (after an app update), `env.sh` (shared environment) |
+| `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux), `nginx/nestbox.conf` (the ingress front), `claude-code/managed-settings.json` (what Claude Code may not read) |
+| `nestbox/DOCS.md`, `nestbox/README.md`, `nestbox/CHANGELOG.md`, `nestbox/translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
+| `tools/sync-local.sh` | Copies the app into the host's local apps folder |
+| `tools/check-public.sh` | Guards the public text, as in Nestbox |
+| `tools/smoke-test.sh` | Builds and runs the app's image for one architecture (see [Checks](#checks)) |
+
+## Trying a change
+
+On a Home Assistant host with this repository cloned:
+
+    tools/sync-local.sh --trial    # a separate trial app, slug nestbox_fresh, with its own data
+
+The trial takes the host's name at its first setup, as the app does; to keep the two apart in Nestbox's addresses,
+run `nestbox settings set host_name <host>-fresh` and then `nestbox restart --all` in the trial's panel after that
+setup.
+
+Raise the version in `nestbox/config.yaml` (a fourth number) so the Supervisor offers the update, reload the app
+store, and update the trial app. Without `--trial` the script replaces the local app `nestbox`.
+
+## Checks
+
+`tools/smoke-test.sh <arch>` builds the app's image on a machine of that architecture and runs it as the Supervisor
+would, without the Supervisor: the services start, the panel's terminal and tmux configuration work, and
+`nestbox install` downloads, verifies and runs Claude Code for that architecture, stopping at the sign-in, which
+needs a terminal. GitHub Actions runs it for amd64 and aarch64 on hosted machines of each architecture. What it
+cannot reach is the Supervisor's part (ingress, the sidebar, options from the app's page), the sign-in and Remote
+Control; those are the same on both architectures and are tried on a Home Assistant host.
+
+## Versions
+
+The app version is the Nestbox version it ships, `X.Y.Z`; a change of the app only adds a fourth number, `X.Y.Z.N`.
+The Supervisor orders `0.2.1` before `0.2.1.1` and `0.2.1.1` before `0.2.2`; a suffix such as `0.2.1-1` would not count
+as newer. Each version is gathered on its own branch `feat/<version>` and goes into `main` by one pull request; a
+version on `main` is what Home Assistant offers.
+
+## Moving to a new Nestbox release
+
+Nestbox never updates itself in the app: it runs in its Home Assistant mode (`NESTBOX_SYSTEM_SERVICE=s6`, status
+"updates come from the platform"), and `update.nestbox` is set off as well. A release reaches Home Assistant only
+through a new app version, made with these steps.
+
+1. Read what changed between the two releases where the app depends on Nestbox:
+   - `go/internal/layout/layout.go`: how the app is recognised, the data location (`/data/nestbox`), Claude Code's
+     config folder (`/data/claude-config`), the keeper file (`S6KeeperEnv`: `state/s6-keeper.env`), the Claude Code
+     executable (`ClaudeExe`: `versions/claude/<version>/claude`, used by `bin/claude`), and `bin/nestbox` as a link
+     into `versions/nestbox/<version>/`.
+   - `go/internal/sysservice/s6.go` and `service.go`: the longrun `/run/service/nestbox` and the keeper file's
+     contents (`NESTBOX_KEEPER_EXE`).
+   - `go/internal/setup/`: install's steps; that install still needs no terminal while the sign-in is valid
+     (`update.sh` runs the image's `nestbox install </dev/null` after an app update, the panel runs it for the first
+     setup and as the fallback); `restartIfChanged` (the keeper restarts on the new program); `host.go` (the host
+     name taken from the hostname at the first setup, which the app gives from Home Assistant through `host_uts`,
+     and kept in `host.toml`).
+   - `go/internal/decl/decl.go` `MayCall`: setting changes need a person at a real terminal, which is why changed
+     options are applied in the panel (`window.sh`), not at start.
+   - `go/internal/releases/sign.go`: the signed message, the signature line and `builtinKeys`.
+   - `docs/commands.md`: whether Nestbox runs its verified Claude Code itself; then `bin/claude` and the
+     `--remote-control` launch in `window.sh` give way to it, keeping the `remote_control` option's meaning.
+   - `docs/limits.md`: the rows for `ha-addon`.
+2. In `nestbox/Dockerfile` set `NESTBOX_VERSION`, `NESTBOX_SHA256_AMD64` and `NESTBOX_SHA256_AARCH64` (the
+   `nestbox-linux-amd64` and `nestbox-linux-arm64` lines of the release's `SHA256SUMS`) and, only when the release
+   changed its keys, `NESTBOX_RELEASE_KEY`. Set the same version in `nestbox/config.yaml` and add it to
+   `nestbox/CHANGELOG.md`.
+3. Try it on the trial app: a clean first setup in the panel shows the host online and "updates come from the
+   platform" in `nestbox status`, and the entry online in the Claude app. Then update a trial app that runs the
+   previous version: its log ends with `now on Nestbox <version>` without the panel being opened.
+4. Only then merge the version into `main`; the previous version's three values stay in the history, so a rollback
+   is the same edit back. The trial covers the host's own architecture; the other one is covered by the checks
+   (see [Checks](#checks)).
+
+The build checks the signature with `openssl` against `NESTBOX_RELEASE_KEY` and both SHA-256 values, and fails on any
+difference; a build that passes with a wrong value is a bug.

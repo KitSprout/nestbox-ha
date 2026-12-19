@@ -1,14 +1,47 @@
 # Changelog
 
-The app version is the nestbox version it ships; a fourth number is a change of the app only.
+The app version is the Nestbox version it ships; a fourth number is a change of the app only.
+
+## 0.2.1.8
+
+### Added
+
+- Option `extra_folders`: more folders for Claude Code in the panel (`--add-dir`), `/config` by default.
+- aarch64 (64-bit Arm), from the `nestbox-linux-arm64` release binary, checked the same way.
+
+### Changed
+
+- The Claude app lists the app under Home Assistant's host name instead of its container name, and a new install
+  of Nestbox takes the same name; an install set up before keeps its name (see "The host's name" in the
+  documentation).
+- The sidebar icon is a bird, as in Nestbox's logo.
+- The documentation: one section per option, updates, the host's name, folders, security and limits.
+
+### Removed
+
+- The `host_name` option. On an install that had it saved, the Supervisor's log says the option is not in the
+  schema; the warning does no harm.
+
+### Security
+
+- After this update Claude Code in the panel also works in `/config`, which the app trusts for it: Claude Code reads
+  files there without asking and loads the skills, commands, agents and enabled plugins of `/config/.claude/`. Take
+  `/config` off `extra_folders` to keep the earlier behaviour.
 
 ## 0.2.1.7
 
-- First version in this repository: documentation, option names and descriptions, icon and logo.
+### Added
+
+- The app's own repository: its name in the store, option names and descriptions, documentation, icon and logo.
 
 ## 0.2.1.6
 
-- nestbox 0.2.1 (released binary, checked against the release's signed SHA256SUMS).
-- An app update moves an existing install to the new nestbox by itself.
-- Panel: first setup, sign-in renewal, Claude Code in tmux windows with Remote Control, options
-  applied when they change, Home Assistant's configuration at /config.
+### Added
+
+- Nestbox 0.2.1, from the release binary checked against the release's signed `SHA256SUMS`.
+- A sidebar panel: the first setup, sign-in renewal, and Claude Code in tmux windows, in the Claude app with Remote
+  Control.
+- Options for the host name, the entry folder, the terminal folder, Remote Control and Claude Code updates, applied
+  when they change.
+- An app update moves an existing install to the new Nestbox by itself.
+- Home Assistant's configuration at `/config`.

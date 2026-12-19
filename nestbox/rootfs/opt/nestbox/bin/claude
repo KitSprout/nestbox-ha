@@ -1,27 +1,80 @@
 #!/bin/sh
 # Runs the Claude Code version nestbox verified and its folders use (no second copy, no self-update).
 # The path <data>/versions/claude/<version>/claude is nestbox's layout (layout.ClaudeExe), not a public
-# interface: checked at each upgrade (UPGRADE.md). nestbox 0.2.2 plans `nestbox claude` for this.
+# interface: checked at each new Nestbox release (docs/development.md).
 # Hand sessions do not load nestbox's plugin: no NESTBOX_* variables, no CLAUDE_CODE_PLUGIN_DIRS.
 . /opt/nestbox/env.sh
 cc=$(nestbox status --json 2>/dev/null | jq -c '[.. | objects | .claude_code? | objects | select(has("version"))] | first // empty' 2>/dev/null)
 state=$(printf '%s' "$cc" | jq -r '.state // empty' 2>/dev/null)
 v=$(printf '%s' "$cc" | jq -r '.version // empty' 2>/dev/null)
 if [ -z "$cc" ]; then
-  echo "nestbox is not answering, so the verified Claude Code version is not known; Claude is not started." >&2
-  echo "Check 'nestbox status' (the add-on log says more), then type 'claude' again." >&2
+  echo "Nestbox is not answering, so the verified Claude Code version is not known; Claude is not started." >&2
+  echo "Check 'nestbox status' (the app's log says more), then type 'claude' again." >&2
   exit 1
 fi
 if [ "$state" != "ok" ]; then
-  echo "nestbox reports Claude Code as '$state'$( [ -n "$v" ] && printf ' (version %s)' "$v"); Claude is not started." >&2
+  echo "Nestbox reports Claude Code as '$state'$( [ -n "$v" ] && printf ' (version %s)' "$v"); Claude is not started." >&2
   echo "'nestbox status' and 'nestbox events' say why." >&2
   exit 1
 fi
 exe="$NB_DATA/versions/claude/$v/claude"
 if [ ! -x "$exe" ]; then
-  echo "Claude Code $v is not at $exe; Claude is not started (nestbox's layout may have changed)." >&2
+  echo "Claude Code $v is not at $exe; Claude is not started (Nestbox's layout may have changed)." >&2
   exit 1
 fi
 unset NESTBOX_SYSTEM_SERVICE
 export DISABLE_UPDATES=1 DISABLE_AUTOUPDATER=1 CLAUDE_CONFIG_DIR=/data/claude-config
+# The option extra_folders: more working folders (--add-dir), so Claude reads files there as in the folder it started
+# in (edits follow the permission mode, as there). Only for a conversation: no arguments, an option first, or a prompt
+# with spaces first. Commands such as `claude mcp list` refuse --add-dir, and with -p, --version, --help or `--` the
+# folders would be wrong or pointless, so those run as they are.
+case ${1-} in
+  ''|-*|*' '*) ;;
+  *) exec "$exe" "$@" ;;
+esac
+for a in "$@"; do
+  case $a in --|-p|--print|-v|--version|-h|--help) exec "$exe" "$@" ;; esac
+done
+
+# A folder is taken by its real path (no trailing slash, links resolved: the form Claude Code keys its trust by).
+# Refused: one that is not absolute or does not exist, the root and the app's own /data (Nestbox's data, the
+# sign-in, the home folder), since trusting a folder covers everything below it. A value with a line break is
+# refused as a whole rather than split.
+dirs=$(jq -r 'if has("extra_folders") then (.extra_folders // [])[] | (if test("\n") then "\u0001" else . end)
+              else "/config" end' "$NB_OPTIONS" 2>/dev/null) || dirs=/config
+add=
+while IFS= read -r d; do
+  [ -n "$d" ] || continue
+  case $d in
+    "$(printf '\001')") echo "Option extra_folders: a value with a line break; left out." >&2; continue ;;
+    /*) ;;
+    *) echo "Option extra_folders: $d is not an absolute path; left out." >&2; continue ;;
+  esac
+  real=$(cd "$d" 2>/dev/null && pwd -P) || { echo "Option extra_folders: $d does not exist; left out." >&2; continue; }
+  case $real in
+    /|/data|/data/*) echo "Option extra_folders: $d is the root or the app's own data; left out." >&2; continue ;;
+  esac
+  set -- "$@" --add-dir "$real"
+  add="$add$real
+"
+done <<EOF
+$dirs
+EOF
+
+# Listing a folder in extra_folders is trusting it. Claude Code asks to trust each --add-dir folder it has no saved
+# trust for, and that answer holds for one session, so every new window would ask. The trust is saved where Claude
+# Code keeps it (projects["<folder>"].hasTrustDialogAccepted in its config, as its permissions documentation names
+# it), all folders in one write through a temporary file beside the config, and only when one is missing. A missing,
+# unreadable or linked config is left alone; Claude Code then asks as usual. A Claude Code process writing the config
+# at the same moment can undo the write; the next window writes it again.
+cfg=$CLAUDE_CONFIG_DIR/.claude.json
+if [ -n "$add" ] && [ -f "$cfg" ] && [ ! -L "$cfg" ]; then
+  list=$(printf '%s' "$add" | jq -R . | jq -s .)
+  if ! jq -e --argjson l "$list" '. as $c | all($l[]; $c.projects[.].hasTrustDialogAccepted == true)' "$cfg" \
+       >/dev/null 2>&1; then
+    tmp=$(mktemp "$cfg.XXXXXX") || tmp=
+    if [ -n "$tmp" ] && jq --argjson l "$list" 'reduce $l[] as $d (.; .projects[$d].hasTrustDialogAccepted = true)' \
+         "$cfg" > "$tmp" 2>/dev/null && chmod 600 "$tmp" && mv "$tmp" "$cfg"; then :; else rm -f "$tmp"; fi
+  fi
+fi
 exec "$exe" "$@"

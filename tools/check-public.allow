@@ -1,0 +1,6 @@
+# path-glob rule reason (see tools/check-public.sh). Rule "*" covers every rule.
+README.zh-TW.md cjk the Chinese README
+README.md cjk the language switch names the Chinese README
+**/*.svg code SVG path commands
+tools/check-public.sh key the guard's own patterns
+tools/check-public.sh host the guard's own patterns
