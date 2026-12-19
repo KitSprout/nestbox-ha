@@ -19,8 +19,6 @@
       "Read(//run/s6/container_environment/**)",
       "Edit(//**/.git/config)",
       "Edit(//**/.git/hooks/**)",
-      "Write(//**/.git/config)",
-      "Write(//**/.git/hooks/**)",
       "Bash(env)",
       "Bash(env *)",
       "Bash(printenv*)",

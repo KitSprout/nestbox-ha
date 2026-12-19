@@ -3,7 +3,7 @@
 # number (0.2.1.1), which the Supervisor orders after 0.2.1 and before 0.2.2.
 # Changing it: docs/development.md, "Moving to a new Nestbox release".
 name: Nestbox
-version: "0.2.1.9"
+version: "0.2.1.10"
 slug: nestbox
 description: Keeps Claude Code Remote Control running for the folders you list. Sidebar panel for setup, sign-in and a terminal with Claude.
 url: https://github.com/KitSprout/nestbox-ha

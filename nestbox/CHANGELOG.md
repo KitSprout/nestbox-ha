@@ -2,6 +2,13 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
+## 0.2.1.10
+
+### Fixed
+
+- Claude Code no longer warns at start that two of the app's deny rules never match: the `Write` rules for
+  `.git/config` and `.git/hooks` go, as the `Edit` rules for the same paths already cover writing.
+
 ## 0.2.1.9
 
 ### Changed
