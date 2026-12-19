@@ -10,6 +10,11 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
   `ha` command (Home Assistant CLI 6.2.0, checked by its SHA-256), the Supervisor API with the manager role and Home
   Assistant's API.
 
+### Fixed
+
+- Nestbox's sessions start with the environment of a login shell, as on other systems; Nestbox could not find the
+  shell and used its own, filtered environment, with a warning in its log.
+
 ### Security
 
 - With `supervisor_api` on, which is the default, a session can install, update, start and stop apps, this one

@@ -3,6 +3,9 @@
 # NESTBOX_SYSTEM_SERVICE=s6: Nestbox runs as the Home Assistant app (data /data/nestbox, Claude Code's
 # config /data/claude-config, no self-update). CLAUDE_CONFIG_DIR: the panel's Claude shares that sign-in.
 export HOME=/data/home NESTBOX_SYSTEM_SERVICE=s6 CLAUDE_CONFIG_DIR=/data/claude-config USE_BUILTIN_RIPGREP=0 LANG=C.UTF-8
+# SHELL: Nestbox starts its sessions with the environment a login shell of SHELL gives (/etc/profile.d, where the
+# option supervisor_api's token is read); without it Nestbox falls back to its own, filtered environment.
+export SHELL=/bin/bash
 [ -r /run/s6/container_environment/TZ ] && export TZ="$(cat /run/s6/container_environment/TZ)"
 export PATH="/opt/nestbox/bin:/data/nestbox/bin:/data/home/.local/bin:/command:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 NB_DATA=/data/nestbox
