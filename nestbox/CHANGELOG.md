@@ -12,6 +12,9 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 ### Changed
 
+- With `supervisor_api` on, sessions also get the Supervisor's socket (`SUPERVISOR_SOCKET`,
+  `HOMEASSISTANT_API_SOCKET`): `ha` uses it instead of the network address the Supervisor has deprecated, and keeps
+  working when the Supervisor stops giving apps a token.
 - The local apps folder is mapped under its current name, `local_apps`, still at `/addons`: the Supervisor no
   longer warns about the legacy map type `addons`.
 

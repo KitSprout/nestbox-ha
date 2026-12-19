@@ -36,7 +36,7 @@
 - **由你決定何時更新**：app 版本就是它內含的 Nestbox 版本，Nestbox 在這裡不會自行更新。你更新 app 之後，安裝會自動換到新的 Nestbox。
 - **檢查過的下載**：app 在你的主機上用 Nestbox 發行版的執行檔建置，使用前先對照發行版簽署過的 `SHA256SUMS` 檢查。
 - **Home Assistant 的設定在 `/config`**，和其他終端機 app 一樣，另外還有 `/share`、`/media` 和本機 app 資料夾 `/addons`。
-- **`ha` 指令和 Home Assistant 的 API**：面板和 Nestbox 的 session 都能用，帶有 Supervisor 的 manager 權限；選項 `supervisor_api` 可以關閉。
+- **`ha` 指令和 Home Assistant 的 API**：面板和 Nestbox 的 session 都能用，帶有 Supervisor 的 manager 權限；選項 `supervisor_api` 決定是否交給 session。
 
 ## 安裝
 
