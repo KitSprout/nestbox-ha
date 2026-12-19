@@ -1,10 +1,11 @@
-# Nestbox
+# Home Assistant app: Nestbox
 
-Keeps Claude Code Remote Control running for the folders you list, on your Home Assistant host.
-Each folder appears in the Claude app as `<host>/<folder>`, under your own Claude account, and comes
-back by itself after a crash, a lost network or a restart.
+Keeps Claude Code Remote Control running for the folders you list, on your Home Assistant host. Each folder is in the
+Claude app as `<host>/<folder>`, under your own Claude account, and comes back by itself after a crash, a lost
+network or a restart.
 
-The sidebar panel sets nestbox up on first use (download, sign-in), and gives a terminal where
-Claude Code runs in tmux windows.
+- A sidebar panel sets Nestbox up the first time it is opened: Claude Code downloaded and verified, then your sign-in.
+- Claude Code in the browser, in tmux windows that keep running, and in the Claude app with Remote Control.
+- The app version is the Nestbox version it ships; Nestbox never updates itself here.
 
-See the Documentation tab, and [nestbox](https://github.com/KitSprout/nestbox) for nestbox itself.
+See the **Documentation** tab, and [Nestbox](https://github.com/KitSprout/nestbox) for Nestbox itself.

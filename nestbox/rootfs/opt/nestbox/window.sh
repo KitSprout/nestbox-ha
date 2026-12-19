@@ -119,6 +119,6 @@ fi
 setup || shell
 [ "$(nb_option start_claude true)" = "true" ] || shell
 cd "$folder"
-# Until nestbox ships `nestbox claude` (planned 0.2.2, --remote-control by default), the panel passes it here.
+# Remote Control for the panel's Claude Code (option remote_control).
 if [ "$(nb_option remote_control true)" = "true" ]; then claude --remote-control; else claude; fi
 shell

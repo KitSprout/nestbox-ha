@@ -4,7 +4,7 @@ ARG BUILD_ARCH=amd64
 
 FROM ghcr.io/home-assistant/${BUILD_ARCH}-base:3.24 AS fetch
 # The release this add-on version ships, its binary's SHA-256 and the release public key (base64 of the
-# 32-byte ed25519 key; nestbox's builtinKeys). All three change only through UPGRADE.md.
+# 32-byte ed25519 key; nestbox's builtinKeys). All three change only as docs/development.md says.
 ARG NESTBOX_VERSION=0.2.1
 ARG NESTBOX_SHA256=0960f7abdaef53fb53713084c9bb442de3bfbae7e5393a9fcf192d9424168074
 ARG NESTBOX_RELEASE_KEY=e565WdsCR+n35p/03Qoz+sZTfqwqKoS8LOkZST0JijY=

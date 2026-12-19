@@ -1,14 +1,22 @@
 # Changelog
 
-The app version is the nestbox version it ships; a fourth number is a change of the app only.
+The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
-## 0.2.1.7
+## 0.2.1.8
 
-- First version in this repository: documentation, option names and descriptions, icon and logo.
+### Changed
+
+- Documentation: installation, the panel, every option, updates, folders, security and limits.
+- The app's name in the store, its option names and descriptions, icon and logo.
 
 ## 0.2.1.6
 
-- nestbox 0.2.1 (released binary, checked against the release's signed SHA256SUMS).
-- An app update moves an existing install to the new nestbox by itself.
-- Panel: first setup, sign-in renewal, Claude Code in tmux windows with Remote Control, options
-  applied when they change, Home Assistant's configuration at /config.
+### Added
+
+- Nestbox 0.2.1, from the release binary checked against the release's signed `SHA256SUMS`.
+- A sidebar panel: the first setup, sign-in renewal, and Claude Code in tmux windows, in the Claude app with Remote
+  Control.
+- Options for the host name, the entry folder, the terminal folder, Remote Control and Claude Code updates, applied
+  when they change.
+- An app update moves an existing install to the new Nestbox by itself.
+- Home Assistant's configuration at `/config`.

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Before the first setup only: name this host in host.toml (install keeps a name the file has).
-# Format: nestbox settings.NewFile with FormatVersion 1 (checked at each upgrade, UPGRADE.md).
+# Format: nestbox settings.NewFile with FormatVersion 1 (checked at each new Nestbox release, docs/development.md).
 set -eu
 . /opt/nestbox/env.sh
 mkdir -p /data/home "$NB_ADDON_STATE"

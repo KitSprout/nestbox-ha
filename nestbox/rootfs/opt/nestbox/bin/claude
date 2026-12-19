@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the Claude Code version nestbox verified and its folders use (no second copy, no self-update).
 # The path <data>/versions/claude/<version>/claude is nestbox's layout (layout.ClaudeExe), not a public
-# interface: checked at each upgrade (UPGRADE.md). nestbox 0.2.2 plans `nestbox claude` for this.
+# interface: checked at each new Nestbox release (docs/development.md).
 # Hand sessions do not load nestbox's plugin: no NESTBOX_* variables, no CLAUDE_CODE_PLUGIN_DIRS.
 . /opt/nestbox/env.sh
 cc=$(nestbox status --json 2>/dev/null | jq -c '[.. | objects | .claude_code? | objects | select(has("version"))] | first // empty' 2>/dev/null)
