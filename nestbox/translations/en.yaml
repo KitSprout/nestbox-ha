@@ -45,5 +45,6 @@ configuration:
   init_commands:
     name: Commands at start
     description: >-
-      Shell commands run at every start of the app, in order, after the packages and before Nestbox
-      and the panel; each is stopped after 60 seconds. Their output is in the app's log.
+      Shell commands run as root in /data/home at every start of the app, in order, after the packages
+      and before Nestbox and the panel; each is stopped after 60 seconds. Their output is in the app's
+      log.

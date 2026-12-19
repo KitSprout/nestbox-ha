@@ -126,7 +126,8 @@ sessions that start after it follow the new value.
 Alpine packages installed with `apk` at every start of the app, for tools the sessions need that the app does not
 bring, such as `perl`. A package installed by hand in the panel is gone after an app update, since the container is
 new; one listed here comes back at the next start. A package that cannot be installed is named in the app's log, and
-the app starts anyway. A long list makes the start slower, and the packages need the network at each start.
+the app starts anyway, also when `apk` has not finished after 2 minutes. A long list makes the start slower, and the
+packages need the network at each start.
 
 ### Option: `init_commands`
 
