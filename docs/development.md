@@ -11,7 +11,7 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 | `nestbox/config.yaml` | The app: version, panel, options, mapped folders |
 | `nestbox/Dockerfile` | Fetches the Nestbox release binary, checks its signature and SHA-256, adds the panel's programs |
 | `nestbox/rootfs/etc/s6-overlay/s6-rc.d/` | The services: `init-nestbox` (first-setup seed), `nestbox` (the keeper, Nestbox's s6 service), `nestbox-update` (moves an install to the image's Nestbox), `terminal` (ttyd and tmux), `ingress` (nginx, accepting only the Supervisor) |
-| `nestbox/rootfs/opt/nestbox/` | The panel's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified), `env.sh` (shared environment) |
+| `nestbox/rootfs/opt/nestbox/` | The panel's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `env.sh` (shared environment) |
 | `nestbox/DOCS.md`, `README.md`, `CHANGELOG.md`, `translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
 | `tools/sync-local.sh` | Copies the app into the host's local apps folder |
 | `tools/check-public.sh` | Guards the public text, as in Nestbox |

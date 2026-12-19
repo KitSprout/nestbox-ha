@@ -7,7 +7,14 @@ configuration:
   terminal_folder:
     name: Terminal folder
     description: >-
-      Where Claude starts in the panel, for example /config for Home Assistant's configuration.
+      Where Claude starts in the panel. Files it creates there, such as CLAUDE.md, stay out of the
+      folders below.
+  extra_folders:
+    name: More folders for Claude
+    description: >-
+      Folders Claude in the panel also reads and edits without asking for each file, like the
+      terminal folder (--add-dir); listing a folder trusts it. /config is Home Assistant's
+      configuration. Absolute paths; one that does not exist is left out.
   start_claude:
     name: Start Claude in new windows
     description: >-

@@ -25,13 +25,16 @@ host_uts: true
 # (in the Claude app or the terminal) stays until this option is changed again.
 # entry_folder: nestbox's own folder in the app; empty = private /data/nestbox-entry. First setup only
 #   (moving it later needs nestbox uninstall and a new setup).
-# terminal_folder: where the panel's Claude starts, e.g. /config (created when it is the default).
+# terminal_folder: where the panel's Claude starts (created when it is the default).
+# extra_folders: more folders Claude in the panel works in, as --add-dir (default /config).
 # start_claude: a new panel window starts Claude (true) or only a shell (false).
 # remote_control: the Claude a panel window starts also appears in the Claude app (--remote-control).
 # claude_updates / claude_channel: Claude Code updates (auto or off) and the channel they come from.
 options:
   entry_folder: ""
   terminal_folder: /share/nestbox/terminal
+  extra_folders:
+    - /config
   start_claude: true
   remote_control: true
   claude_updates: auto
@@ -39,6 +42,8 @@ options:
 schema:
   entry_folder: str
   terminal_folder: str
+  extra_folders:
+    - str
   start_claude: bool
   remote_control: bool
   claude_updates: list(auto|off)

@@ -42,6 +42,8 @@ you set inside Nestbox, in the Claude app or the panel, stays until you change t
 ```yaml
 entry_folder: ""
 terminal_folder: /share/nestbox/terminal
+extra_folders:
+  - /config
 start_claude: true
 remote_control: true
 claude_updates: auto
@@ -55,8 +57,20 @@ The entry's folder, where you ask Nestbox for changes in the Claude app. Empty k
 
 ### Option: `terminal_folder`
 
-Where Claude Code starts in a panel window, for example `/config` for Home Assistant's configuration. The default
-folder is created when it is missing; another missing folder falls back to the default.
+Where Claude Code starts in a panel window. The default folder is created when it is missing; another missing folder
+falls back to the default. Files Claude Code makes in the folder it starts in, such as `CLAUDE.md` after `/init`, stay
+here rather than in Home Assistant's configuration.
+
+### Option: `extra_folders`
+
+More folders Claude Code in the panel works in, given to it as `--add-dir`: it reads and edits files there as in the
+terminal folder, without asking for each file outside it. The default, `/config`, is Home Assistant's configuration;
+remove it to have Claude Code ask before each file there. Listing a folder here trusts it: the app saves Claude
+Code's workspace trust for it, so the skills, commands and agents a folder's `.claude/` holds load without the
+question Claude Code would otherwise ask in each new window. Absolute paths only; a folder that does not exist is left
+out with a note. Applies to each conversation started in the panel, including `claude` typed in a shell, not to commands
+such as `claude mcp`. Claude Code
+reads most of its `.claude/` settings only from the folder it starts in, not from these.
 
 ### Option: `start_claude`
 

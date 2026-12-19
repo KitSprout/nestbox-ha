@@ -24,4 +24,34 @@ if [ ! -x "$exe" ]; then
 fi
 unset NESTBOX_SYSTEM_SERVICE
 export DISABLE_UPDATES=1 DISABLE_AUTOUPDATER=1 CLAUDE_CONFIG_DIR=/data/claude-config
+# The option extra_folders: more working folders (--add-dir), so Claude reads and edits there as in the folder it
+# started in. Only for a conversation (no arguments, an option first, or a prompt with spaces first): commands such
+# as `claude mcp list` refuse --add-dir. Appended after the caller's arguments (--add-dir takes several values). A
+# folder that is not an absolute path or does not exist is left out with a note, since --add-dir refuses it.
+case ${1-} in
+  ''|-*|*' '*) ;;
+  *) exec "$exe" "$@" ;;
+esac
+dirs=$(jq -r 'if has("extra_folders") then (.extra_folders // [])[] else "/config" end' "$NB_OPTIONS" 2>/dev/null) \
+  || dirs=/config
+# Listing a folder in extra_folders is trusting it: its trust is saved in Claude Code's config
+# (projects["<folder>"].hasTrustDialogAccepted, the key Claude Code's permissions documentation names), so --add-dir
+# does not ask in every new window (its own answer holds for one session only). Written only when missing and only
+# into an existing, readable config; otherwise Claude Code asks as usual.
+trust() {
+  cfg=$CLAUDE_CONFIG_DIR/.claude.json
+  [ -f "$cfg" ] || return 0
+  jq -e --arg d "$1" '.projects[$d].hasTrustDialogAccepted == true' "$cfg" >/dev/null 2>&1 && return 0
+  jq --arg d "$1" '.projects[$d].hasTrustDialogAccepted = true' "$cfg" > "$cfg.nestbox" 2>/dev/null \
+    && chmod 600 "$cfg.nestbox" && mv "$cfg.nestbox" "$cfg" || rm -f "$cfg.nestbox"
+}
+while IFS= read -r d; do
+  [ -n "$d" ] || continue
+  case $d in
+    /*) if [ -d "$d" ]; then set -- "$@" --add-dir "$d"; trust "$d"; else echo "Option extra_folders: $d does not exist; left out." >&2; fi ;;
+    *) echo "Option extra_folders: $d is not an absolute path; left out." >&2 ;;
+  esac
+done <<EOF
+$dirs
+EOF
 exec "$exe" "$@"

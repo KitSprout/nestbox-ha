@@ -6,6 +6,7 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 ### Added
 
+- Option `extra_folders`: more folders for Claude Code in the panel (`--add-dir`), `/config` by default.
 - aarch64 (64-bit Arm), from the `nestbox-linux-arm64` release binary, checked the same way.
 
 ### Changed
