@@ -2,6 +2,13 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
+## 0.2.3.1
+
+### Changed
+
+- The local apps folder is mapped under its current name, `local_apps`, still at `/addons`: the Supervisor no
+  longer warns about the legacy map type `addons`.
+
 ## 0.2.3
 
 ### Changed
