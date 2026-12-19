@@ -4,6 +4,10 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 ## 0.2.1.9
 
+### Changed
+
+- The sidebar icon is a feather (`mdi:feather`) instead of the bird, which looked like another brand's logo.
+
 ### Fixed
 
 - `claude` and `claude -c` work again in the panel's shell after Claude Code exits (the login shell reset `PATH`).
