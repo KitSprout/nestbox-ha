@@ -7,6 +7,7 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 ### Changed
 
 - The sidebar icon is a feather (`mdi:feather`) instead of the bird, which looked like another brand's logo.
+- The logo on the app's page is the README's logo, wider and with less margin, so it shows larger there.
 
 ### Fixed
 
