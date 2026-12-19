@@ -2,6 +2,12 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
+## 0.2.1.9
+
+### Fixed
+
+- `claude` and `claude -c` work again in the panel's shell after Claude Code exits (the login shell reset `PATH`).
+
 ## 0.2.1.8
 
 ### Added

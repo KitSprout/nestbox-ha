@@ -49,7 +49,7 @@ COPY --from=fetch /out/nestbox /usr/local/bin/nestbox
 COPY --from=fetch /out/VERSION /opt/nestbox/VERSION
 COPY rootfs /
 RUN chmod 755 /etc/s6-overlay/s6-rc.d/*/run /opt/nestbox/*.sh /opt/nestbox/bin/* \
- && chmod 644 /etc/nestbox/tmux.conf /opt/nestbox/env.sh /etc/claude-code/managed-settings.json \
+ && chmod 644 /etc/profile.d/nestbox.sh /etc/nestbox/tmux.conf /opt/nestbox/env.sh /etc/claude-code/managed-settings.json \
  && /usr/local/bin/nestbox version | grep -F "$(cat /opt/nestbox/VERSION)"
 # NESTBOX_SYSTEM_SERVICE=s6 makes Nestbox run as the Home Assistant app: data in /data/nestbox,
 # Claude Code's config in /data/claude-config, no self-update (the app version brings Nestbox's).
