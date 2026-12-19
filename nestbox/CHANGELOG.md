@@ -4,6 +4,12 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 ## 0.2.3.1
 
+### Added
+
+- Option `apk_packages`: Alpine packages installed at every start, so a tool such as `perl` survives app updates.
+- Option `init_commands`: shell commands run at every start, before Nestbox and the panel, each stopped after 60
+  seconds.
+
 ### Changed
 
 - The local apps folder is mapped under its current name, `local_apps`, still at `/addons`: the Supervisor no
