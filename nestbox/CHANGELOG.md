@@ -2,6 +2,23 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
+## 0.2.3
+
+### Changed
+
+- Nestbox 0.2.3 instead of 0.2.1 (it includes 0.2.2). What the app gets from them:
+  - `nestbox claude` opens Claude Code by hand in a listed folder or below one, in the version Nestbox verified.
+    The panel's `claude` is unchanged and still starts in any folder.
+  - `nestbox folders states`: when each folder came online, went offline or changed otherwise, and why.
+  - Every `--json` answer that is an object has `schema`; the fields other programs may rely on are documented.
+  - `nestbox logs --since` takes days, such as `7d`; a command's help marks the commands under it that take
+    options.
+
+### Fixed
+
+- From Nestbox: a short network fault no longer marks a folder as down when the next heartbeat succeeds, and after
+  the host's clock was set the hooks and tools of running sessions are no longer refused.
+
 ## 0.2.1.12
 
 ### Added

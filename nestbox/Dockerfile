@@ -6,9 +6,9 @@ FROM ghcr.io/home-assistant/${BUILD_ARCH}-base:3.24 AS fetch
 # The release this app version ships, its Linux binaries' SHA-256 (one per architecture) and the release
 # public key (base64 of the 32-byte ed25519 key; nestbox's builtinKeys). They change only as
 # docs/development.md says.
-ARG NESTBOX_VERSION=0.2.1
-ARG NESTBOX_SHA256_AMD64=0960f7abdaef53fb53713084c9bb442de3bfbae7e5393a9fcf192d9424168074
-ARG NESTBOX_SHA256_AARCH64=5d08beed64c43de5f326f6a69714a69071f66def767d9fee60510713ac4de59e
+ARG NESTBOX_VERSION=0.2.3
+ARG NESTBOX_SHA256_AMD64=0ee98beadb5d0bebd0de284a83993f5ba0c07b1639bd8062065b169cf43a25e7
+ARG NESTBOX_SHA256_AARCH64=9e90d36599b70cc9790dc8e2f9c1bca1b61e54800f5c47fed5f585716f2ed0ed
 ARG NESTBOX_RELEASE_KEY=e565WdsCR+n35p/03Qoz+sZTfqwqKoS8LOkZST0JijY=
 ARG BUILD_ARCH
 RUN apk add --no-cache curl openssl
