@@ -6,9 +6,10 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 ### Added
 
-- Option `supervisor_api`, on by default: the panel's and Nestbox's sessions get the Supervisor's token, with the
-  `ha` command (Home Assistant CLI 6.2.0, checked by its SHA-256), the Supervisor API with the manager role and Home
-  Assistant's API.
+- Option `supervisor_api`, on by default: every session, in the panel or from the Claude app, gets the
+  Supervisor's token.
+- The `ha` command: Home Assistant CLI 6.2.0, checked by its SHA-256.
+- With the token, the Supervisor API with the manager role and Home Assistant's API.
 
 ### Fixed
 
@@ -19,7 +20,8 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 - With `supervisor_api` on, which is the default, a session can install, update, start and stop apps, this one
   included, and read and change Home Assistant's state through its API. Turn the option off and restart the app to
-  keep sessions away from both APIs.
+  keep sessions away from both APIs: the restart ends every session, and no session after it has the token.
+- The token is kept out of the app's backups.
 
 ## 0.2.1.11
 

@@ -69,9 +69,11 @@ map:
     read_only: false
   - type: addons
     read_only: false
-# Kept out of HA backups: the sign-in (sign in again after a restore) and caches.
+# Kept out of HA backups: the sign-in (sign in again after a restore), the Supervisor's token (written again at
+# start) and caches.
 backup_exclude:
   - claude-config/.credentials.json
+  - addon/api.env
   - home/.cache
   - home/.cache/*
   - home/.cache/*/*
