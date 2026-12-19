@@ -42,6 +42,8 @@ as `<host>/<folder>`, under your own Claude account, and comes back by itself af
 - **Checked downloads**: the app is built on your host from the Nestbox release binary, checked against the release's
   signed `SHA256SUMS` before it is used.
 - **Home Assistant's configuration at `/config`**, as in other terminal apps, with `/share`, `/media` and the local apps folder `/addons`.
+- **The `ha` command and Home Assistant's APIs** in the panel and in Nestbox's sessions, with the Supervisor's
+  manager role; the option `supervisor_api` turns them off.
 
 ## Install
 

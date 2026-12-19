@@ -2,6 +2,20 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
+## 0.2.1.12
+
+### Added
+
+- Option `supervisor_api`, on by default: the panel's and Nestbox's sessions get the Supervisor's token, with the
+  `ha` command (Home Assistant CLI 6.2.0, checked by its SHA-256), the Supervisor API with the manager role and Home
+  Assistant's API.
+
+### Security
+
+- With `supervisor_api` on, which is the default, a session can install, update, start and stop apps, this one
+  included, and read and change Home Assistant's state through its API. Turn the option off and restart the app to
+  keep sessions away from both APIs.
+
 ## 0.2.1.11
 
 ### Added

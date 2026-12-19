@@ -5,3 +5,7 @@ for d in /data/home/.local/bin /data/nestbox/bin /opt/nestbox/bin; do
 done
 export PATH
 unset d
+# The option supervisor_api: the Supervisor's token, also for Nestbox's sessions, which take their environment
+# from a login shell.
+[ -r /data/addon/api.env ] && . /data/addon/api.env
+true

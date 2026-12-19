@@ -17,6 +17,7 @@
       "Read(//**/.credentials.json)",
       "Read(//proc/**/environ)",
       "Read(//run/s6/container_environment/**)",
+      "Read(//data/addon/api.env)",
       "Edit(//**/.git/config)",
       "Edit(//**/.git/hooks/**)",
       "Bash(env)",
@@ -28,7 +29,8 @@
       "Bash(git config --list*)",
       "Bash(git config --get-all*)",
       "Bash(cat /proc/*/environ*)",
-      "Bash(cat /run/s6/container_environment/*)"
+      "Bash(cat /run/s6/container_environment/*)",
+      "Bash(cat /data/addon/api.env*)"
     ]
   }
 }

@@ -20,3 +20,12 @@ if nb_installed; then
     fi
   done
 fi
+# The option supervisor_api: the Supervisor's token for the panel's and Nestbox's sessions (`ha`, the Supervisor
+# and Home Assistant APIs), in a file env.sh and the login profile read; off, the file goes. Applied at each start.
+if [ "$(nb_option supervisor_api true)" = true ] && [ -s /run/s6/container_environment/SUPERVISOR_TOKEN ]; then
+  ( umask 077; printf "export SUPERVISOR_TOKEN='%s'\n" "$(cat /run/s6/container_environment/SUPERVISOR_TOKEN)" > "$NB_API_ENV.new" ) \
+    && mv "$NB_API_ENV.new" "$NB_API_ENV" && echo "[nestbox] supervisor_api on: sessions get the Supervisor's token"
+else
+  rm -f "$NB_API_ENV" "$NB_API_ENV.new"
+  echo "[nestbox] supervisor_api off: sessions do not get the Supervisor's token"
+fi
