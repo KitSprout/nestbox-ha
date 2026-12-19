@@ -20,7 +20,7 @@ How the repository is laid out and how the app moves to a new Nestbox release is
 
     tools/check-public.sh                              # the public-text rules, on every file to be committed
     tools/check-public.sh --commits origin/main..HEAD  # the same on your commit messages
-    for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run tools/sync-local.sh tools/smoke-test.sh; do sh -n "$f"; done
+    for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run tools/smoke-test.sh; do sh -n "$f"; done
     bash -n tools/check-public.sh
 
 GitHub Actions runs these on every pull request and every push to `main`, and `tools/smoke-test.sh` for amd64 and

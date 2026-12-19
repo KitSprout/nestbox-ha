@@ -6,7 +6,7 @@
 
 - [ ] `tools/check-public.sh` and `tools/check-public.sh --commits origin/main..HEAD` pass
 - [ ] The shell scripts pass `sh -n` (see `CONTRIBUTING.md`)
-- [ ] Tried on a Home Assistant host with `tools/sync-local.sh --trial`: <!-- what was tried and seen -->
+- [ ] Tried on a Home Assistant host as a local app (see `docs/development.md`): <!-- what was tried and seen -->
 
 ## Documents
 
