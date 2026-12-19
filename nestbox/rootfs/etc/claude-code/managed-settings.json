@@ -1,5 +1,5 @@
 {
-  "_comment": "Nestbox app managed settings: deny reading Home Assistant's secrets and credentials (its configuration at /config). Binds Claude's Read/Edit/Write tools and listed Bash patterns only; other shell commands can still read these files.",
+  "_comment": "Nestbox app managed settings: deny reading Home Assistant's secrets and credentials (its configuration at /config) and the Supervisor's token (the container's copy and /data/addon/api.env). Binds Claude's Read/Edit/Write tools and listed Bash patterns only; other shell commands can still read these files.",
   "disableBypassPermissionsMode": "disable",
   "permissions": {
     "deny": [
@@ -17,6 +17,7 @@
       "Read(//**/.credentials.json)",
       "Read(//proc/**/environ)",
       "Read(//run/s6/container_environment/**)",
+      "Read(//data/addon/api.env)",
       "Edit(//**/.git/config)",
       "Edit(//**/.git/hooks/**)",
       "Bash(env)",
@@ -28,7 +29,8 @@
       "Bash(git config --list*)",
       "Bash(git config --get-all*)",
       "Bash(cat /proc/*/environ*)",
-      "Bash(cat /run/s6/container_environment/*)"
+      "Bash(cat /run/s6/container_environment/*)",
+      "Bash(cat /data/addon/api.env*)"
     ]
   }
 }

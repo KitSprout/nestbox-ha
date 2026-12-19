@@ -9,7 +9,7 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 | --- | --- |
 | `repository.yaml` | The repository's name for Home Assistant's app store |
 | `nestbox/config.yaml` | The app: version, panel, options, mapped folders |
-| `nestbox/Dockerfile` | Fetches the Nestbox release binary, checks its signature and SHA-256, adds the panel's programs |
+| `nestbox/Dockerfile` | Fetches the Nestbox release binary, checks its signature and SHA-256, fetches the pinned Home Assistant CLI (`ha`) and checks its SHA-256, adds the panel's programs |
 | `nestbox/rootfs/etc/s6-overlay/s6-rc.d/` | The services: `init-nestbox` (first-setup seed), `nestbox` (the keeper, Nestbox's s6 service), `nestbox-update` (moves an install to the image's Nestbox), `terminal` (ttyd and tmux), `ingress` (nginx, accepting only the Supervisor) |
 | `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `update.sh` (after an app update), `env.sh` (shared environment) |
 | `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux), `profile.d/nestbox.sh` (the app's folders on `PATH` in the panel's login shell), `nginx/nestbox.conf` (the ingress front), `claude-code/managed-settings.json` (what Claude Code may not read) |
@@ -84,3 +84,11 @@ through a new app version, made with these steps.
 
 The build checks the signature with `openssl` against `NESTBOX_RELEASE_KEY` and both SHA-256 values, and fails on any
 difference; a build that passes with a wrong value is a bug.
+
+## Moving to a new Home Assistant CLI
+
+The `ha` command (option `supervisor_api`) is a pinned release of [home-assistant/cli](https://github.com/home-assistant/cli).
+In `nestbox/Dockerfile` set `HA_CLI_VERSION`, `HA_CLI_SHA256_AMD64` and `HA_CLI_SHA256_AARCH64`, the SHA-256 of the
+release's `ha_amd64` and `ha_aarch64` (the release publishes no checksum file: take GitHub's asset digests and check them
+against the downloaded files), and add the change to `nestbox/CHANGELOG.md` under a fourth version number. The build
+fails when a binary's SHA-256 differs.

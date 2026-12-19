@@ -38,6 +38,20 @@ RUN set -eu; \
     [ "$actual" = "$want" ] || { echo "$bin has SHA-256 $actual, expected $want" >&2; exit 1; }; \
     install -D -m 755 "$bin" /out/nestbox; \
     printf '%s\n' "$NESTBOX_VERSION" > /out/VERSION
+# The Home Assistant CLI (`ha`), for the option supervisor_api: a pinned release, checked against the SHA-256 of
+# each architecture's binary (the release publishes no checksum file; the values are GitHub's asset digests).
+ARG HA_CLI_VERSION=6.2.0
+ARG HA_CLI_SHA256_AMD64=ab21ef90a4f3b1f3425a81f10555b87cb94aa6ddc00651924af02f82dd0898a6
+ARG HA_CLI_SHA256_AARCH64=3ab09aeb4d11b359759ce298133de509eeba7e8a02193256652c3e1d6934480f
+RUN set -eu; \
+    case "$BUILD_ARCH" in \
+      amd64) want=$HA_CLI_SHA256_AMD64 ;; \
+      aarch64) want=$HA_CLI_SHA256_AARCH64 ;; \
+    esac; \
+    curl -fsSL --retry 3 -o ha "https://github.com/home-assistant/cli/releases/download/${HA_CLI_VERSION}/ha_${BUILD_ARCH}"; \
+    actual=$(sha256sum ha | cut -d' ' -f1); \
+    [ "$actual" = "$want" ] || { echo "ha_${BUILD_ARCH} has SHA-256 $actual, expected $want" >&2; exit 1; }; \
+    install -D -m 755 ha /out/ha
 
 FROM ghcr.io/home-assistant/${BUILD_ARCH}-base:3.24
 # ttyd + tmux: the panel terminal (setup, Claude conversations as tmux windows, a shell); nginx: the ingress
@@ -47,10 +61,12 @@ RUN apk add --no-cache ttyd tmux nginx jq bash ripgrep libgcc libstdc++ git \
  && ttyd --version && tmux -V && nginx -v && nginx -V 2>&1 | grep -q http_sub_module
 COPY --from=fetch /out/nestbox /usr/local/bin/nestbox
 COPY --from=fetch /out/VERSION /opt/nestbox/VERSION
+COPY --from=fetch /out/ha /usr/local/bin/ha
 COPY rootfs /
 RUN chmod 755 /etc/s6-overlay/s6-rc.d/*/run /opt/nestbox/*.sh /opt/nestbox/bin/* \
  && chmod 644 /etc/profile.d/nestbox.sh /etc/nestbox/tmux.conf /opt/nestbox/env.sh /etc/claude-code/managed-settings.json \
- && /usr/local/bin/nestbox version | grep -F "$(cat /opt/nestbox/VERSION)"
+ && /usr/local/bin/nestbox version | grep -F "$(cat /opt/nestbox/VERSION)" \
+ && /usr/local/bin/ha --help >/dev/null
 # NESTBOX_SYSTEM_SERVICE=s6 makes Nestbox run as the Home Assistant app: data in /data/nestbox,
 # Claude Code's config in /data/claude-config, no self-update (the app version brings Nestbox's).
 ENV HOME=/data/home USE_BUILTIN_RIPGREP=0 NESTBOX_SYSTEM_SERVICE=s6

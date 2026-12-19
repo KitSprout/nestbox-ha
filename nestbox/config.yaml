@@ -3,7 +3,7 @@
 # number (0.2.1.1), which the Supervisor orders after 0.2.1 and before 0.2.2.
 # Changing it: docs/development.md, "Moving to a new Nestbox release".
 name: Nestbox
-version: "0.2.1.11"
+version: "0.2.1.12"
 slug: nestbox
 description: Keeps Claude Code Remote Control running for the folders you list. Sidebar panel for setup, sign-in and a terminal with Claude.
 url: https://github.com/KitSprout/nestbox-ha
@@ -20,6 +20,12 @@ stdin: false
 # The host's name instead of the container's (the slug): the Claude app lists this computer under it. Changing
 # it needs SYS_ADMIN, which the app does not have.
 host_uts: true
+# The Supervisor API (manager role: the app store, installing, updating and restarting apps, logs) and Home
+# Assistant's API, both through the token the Supervisor gives the app. The app hands that token to its sessions
+# only while the option supervisor_api is on (seed.sh writes /data/addon/api.env at start).
+hassio_api: true
+hassio_role: manager
+homeassistant_api: true
 # Options. The app reads them when it starts; a changed one is applied in the next panel window (Nestbox changes its
 # settings only from a terminal), and only when the option itself changed: a value set inside Nestbox
 # (in the Claude app or the terminal) stays until this option is changed again.
@@ -30,6 +36,7 @@ host_uts: true
 # start_claude: a new panel window starts Claude (true) or only a shell (false).
 # remote_control: the Claude a panel window starts also appears in the Claude app (--remote-control).
 # claude_updates / claude_channel: Claude Code updates (auto or off) and the channel they come from.
+# supervisor_api: the panel's and Nestbox's sessions get the Supervisor's token (`ha`, both APIs); applied at start.
 options:
   entry_folder: ""
   terminal_folder: /share/nestbox/terminal
@@ -39,6 +46,7 @@ options:
   remote_control: true
   claude_updates: auto
   claude_channel: stable
+  supervisor_api: true
 schema:
   entry_folder: str
   terminal_folder: str
@@ -48,6 +56,7 @@ schema:
   remote_control: bool
   claude_updates: list(auto|off)
   claude_channel: list(stable|latest)
+  supervisor_api: bool
 # Home Assistant's configuration at /config, as in other terminal apps. The app's own config
 # folder is not mapped (unused).
 map:
@@ -60,9 +69,11 @@ map:
     read_only: false
   - type: addons
     read_only: false
-# Kept out of HA backups: the sign-in (sign in again after a restore) and caches.
+# Kept out of HA backups: the sign-in (sign in again after a restore), the Supervisor's token (written again at
+# start) and caches.
 backup_exclude:
   - claude-config/.credentials.json
+  - addon/api.env
   - home/.cache
   - home/.cache/*
   - home/.cache/*/*

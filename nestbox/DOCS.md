@@ -49,6 +49,7 @@ start_claude: true
 remote_control: true
 claude_updates: auto
 claude_channel: stable
+supervisor_api: true
 ```
 
 ### Option: `entry_folder`
@@ -103,6 +104,21 @@ going back when one fails. `off`: Claude Code changes only when you run `nestbox
 
 `stable` or `latest`: the Claude Code releases offered, written to Claude Code's user settings.
 
+### Option: `supervisor_api`
+
+On (the default), every session gets the token the Supervisor gives the app, as `SUPERVISOR_TOKEN`: the sessions
+in the panel, and Nestbox's sessions, which you also reach from the Claude app. With the token:
+
+- the `ha` command works;
+- the Supervisor API at `http://supervisor` answers with the manager role: the app store, installing, updating,
+  starting and stopping apps, and their logs;
+- Home Assistant's API at `http://supervisor/core/api` answers: states, services and history.
+
+Off, no session gets the token, and the app also removes the container's own copy of it.
+
+The app applies the option when it starts: after a change, restart the app. The restart ends every session, so the
+sessions that start after it follow the new value.
+
 ## Updates
 
 - The app version is the Nestbox version it ships; a fourth number is a change of the app only. Nestbox never updates
@@ -136,7 +152,11 @@ are idle.
   runs once you install them from the app store: read what a local app asks for before installing it.
 - Managed settings deny Claude Code's file tools on Home Assistant's secrets and credentials; shell commands are not
   covered by them.
-- The panel is for administrators only. The Supervisor's token is not passed to the panel or to Nestbox.
+- The panel is for administrators only.
+- With `supervisor_api` on, a session can also install, update, start and stop apps, this one included, and read and
+  change Home Assistant's state through its API, as your confirmations in Claude Code allow. Managed settings deny
+  the file tools on the files that hold the token; a shell command can still read them. Turn the option off and
+  restart the app to keep sessions away from both APIs: the token is then in none of them.
 
 ## Known issues and limitations
 
