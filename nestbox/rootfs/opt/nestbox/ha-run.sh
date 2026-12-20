@@ -15,7 +15,7 @@ msg() { m=$(mktemp "$HA_DIR/msg.XXXXXX"); printf '%s\n' "$1" > "$m"; ha_answer "
 [ -n "$id" ] || msg "The request has no id: use the script from the app's documentation."
 [ -n "$(field '.event.data.prompt | strings | select(length > 0)')" ] || msg "The request has no prompt."
 case ${limit:-900} in *[!0-9]*) msg "timeout must be a whole number of seconds." ;; esac
-limit=${limit:-900}
+limit=$((10#${limit:-900}))
 [ "$limit" -ge 1 ] && [ "$limit" -le 3600 ] || msg "timeout must be between 1 and 3600 seconds."
 nb_installed || no not_ready
 folders=$(nb folders --json 2>/dev/null) || no not_ready
@@ -27,6 +27,8 @@ seq=$(date +%s%N 2>/dev/null || date +%s)$$
 j=$HA_RUNS/$seq.json
 exec 9>"$HA_DIR/runs.lock"
 flock 9
+# An entry whose process is gone (killed without its trap) holds no place.
+for f in "$HA_RUNS"/*.json; do [ -e "$f" ] && ! ha_run_alive "$f" && rm -f "$f"; done
 if [ "$(grep -l '"state":"queued"' "$HA_RUNS"/*.json 2>/dev/null | wc -l)" -ge 3 ]; then flock -u 9; no busy; fi
 jq -n -c --arg id "$id" --arg f "$folder" --arg u "$user" --argjson pid $$ \
   '{id: $id, folder: $f, user: $u, pid: $pid, state: "queued"}' > "$j"
@@ -45,6 +47,7 @@ trap stop TERM INT
 # Wait for a turn: the oldest queued request whose folder has no run, while fewer than 2 run.
 while :; do
   flock 9
+  for f in "$HA_RUNS"/*.json; do [ -e "$f" ] && [ "$f" != "$j" ] && ! ha_run_alive "$f" && rm -f "$f"; done
   pick=$(for f in "$HA_RUNS"/*.json; do [ -e "$f" ] && printf '%s\t%s\n' "$f" "$(cat "$f")"; done | jq -R -r -s '
     [split("\n")[] | select(length > 0) | split("\t") | {file: .[0], j: (.[1] | fromjson? // {})}] as $all
     | ($all | map(select(.j.state == "running"))) as $run

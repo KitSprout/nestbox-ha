@@ -20,10 +20,14 @@ def status_entity:
   | .attributes += {friendly_name: "Nestbox status", icon: "mdi:feather"};
 
 def folder_entities:
-  # Two folders whose short names give the same slug: the later ones get _2, _3.
-  reduce ($st.folders // [])[] as $f ({seen: {}, out: []};
-    ($f.short | slug) as $s | (.seen[$s] // 0) as $n | .seen[$s] = $n + 1
-    | .out += [ent("folder_" + (if $n == 0 then $s else "\($s)_\($n + 1)" end); $f.state;
+  # Two folders whose short names give the same slug: the later ones get _2, _3, ..., skipping any id already taken
+  # (folders foo, foo and foo 2 become foo, foo_2 and foo_2_2).
+  reduce ($st.folders // [])[] as $f ({used: {}, out: []};
+    ($f.short | slug) as $s
+    | (if .used[$s] then [range(2; 1000) | "\($s)_\(.)"] as $c | first($c[] as $x | select(.used[$x] | not) | $x)
+       else $s end) as $id
+    | .used[$id] = true
+    | .out += [ent("folder_" + $id; $f.state;
         {friendly_name: "Nestbox folder \($f.short)", folder: $f.short, reason: ($f.reason // ""),
          sessions: ($f.sessions // [] | length), device_class: "enum",
          options: ["online", "starting", "down", "disabled", "missing", "needs_action", "unknown"],

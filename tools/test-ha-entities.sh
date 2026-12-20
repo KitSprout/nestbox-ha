@@ -14,6 +14,8 @@ run() {
     --argjson ctx '{"installed":true,"entities":true,"runs":true,"running":0,"queued":2}' -f "$jqf"
   jq -n --argjson st "$(cat "$d/status.json")" --argjson us null \
     --argjson ctx '{"installed":true,"entities":false,"runs":true,"running":0,"queued":0}' -f "$jqf"
+  jq -n --argjson st "$(cat "$d/status.json")" --argjson us null \
+    --argjson ctx '{"installed":true,"entities":true,"runs":false,"running":0,"queued":0}' -f "$jqf"
 }
 if [ "${1:-}" = --write ]; then run > "$d/expected.json"; echo "wrote $d/expected.json"; exit 0; fi
 out=$(mktemp); trap 'rm -f "$out"' EXIT

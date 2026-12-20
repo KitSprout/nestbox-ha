@@ -10,11 +10,12 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 | `repository.yaml` | The repository's name for Home Assistant's app store |
 | `nestbox/config.yaml` | The app: version, panel, options, mapped folders |
 | `nestbox/Dockerfile` | Fetches the Nestbox release binary, checks its signature and SHA-256, fetches the pinned Home Assistant CLI (`ha`) and checks its SHA-256, adds the panel's programs |
-| `nestbox/rootfs/etc/s6-overlay/s6-rc.d/` | The services: `init-nestbox` (first-setup seed), `init-startup` (the options `apk_packages` and `init_commands`), `nestbox` (the keeper, Nestbox's s6 service), `nestbox-update` (moves an install to the image's Nestbox), `terminal` (ttyd and tmux), `ingress` (nginx, accepting only the Supervisor) |
-| `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `startup.sh` (packages and commands at each start), `update.sh` (after an app update), `env.sh` (shared environment) |
+| `nestbox/rootfs/etc/s6-overlay/s6-rc.d/` | The services: `init-nestbox` (first-setup seed), `init-startup` (the options `apk_packages` and `init_commands`), `nestbox` (the keeper, Nestbox's s6 service), `nestbox-update` (moves an install to the image's Nestbox), `terminal` (ttyd and tmux), `ingress` (nginx, accepting only the Supervisor), `ha-bridge` (Nestbox in Home Assistant: entities and runs; its `finish` marks the entities unavailable) |
+| `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `startup.sh` (packages and commands at each start), `update.sh` (after an app update), `env.sh` (shared environment), `ha-bridge.sh` (entities, and the WebSocket that receives runs), `ha-run.sh` (one run: queue, `nestbox claude -p`, answer), `ha-lib.sh` (shared by them), `ha-entities.jq` (Nestbox's answers to entity states) |
 | `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux), `profile.d/nestbox.sh` (the app's folders on `PATH` in the panel's login shell), `nginx/nestbox.conf` (the ingress front), `claude-code/managed-settings.json` (what Claude Code may not read) |
 | `nestbox/DOCS.md`, `nestbox/README.md`, `nestbox/CHANGELOG.md`, `nestbox/translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
 | `tools/check-public.sh` | Guards the public text, as in Nestbox |
+| `tools/test-ha-entities.sh`, `tools/ha-entities/` | Checks `ha-entities.jq` against fixed answers (see [Checks](#checks)) |
 | `tools/smoke-test.sh` | Builds and runs the app's image for one architecture (see [Checks](#checks)) |
 
 ## Trying a change
@@ -32,6 +33,11 @@ finds `claude`, and `nestbox install` downloads, verifies and runs Claude Code f
 sign-in, which needs a terminal. GitHub Actions runs it for amd64 and aarch64 on hosted machines of each architecture.
 What it cannot reach is the Supervisor's part (ingress, the sidebar, options from the app's page), the sign-in and
 Remote Control; those are the same on both architectures and are tried on a Home Assistant host.
+
+`tools/test-ha-entities.sh` checks the mapping from Nestbox's answers to Home Assistant's entity states against the
+fixed answers in `tools/ha-entities/`; after a deliberate change, `--write` rewrites `expected.json` for review. The
+link to Home Assistant itself (entities written, runs received and answered) needs the Supervisor and is tried on a
+Home Assistant host.
 
 ## Versions
 

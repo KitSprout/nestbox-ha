@@ -65,7 +65,10 @@ docker exec "$name" bash -lc 'command -v claude' | grep -qx /opt/nestbox/bin/cla
 docker exec "$name" websocat --version >/dev/null || fail "websocat is missing"
 docker logs "$name" 2>&1 | grep -q 'ha-bridge: the Supervisor gave no socket' \
   || fail "the Home Assistant bridge did not report the missing Supervisor socket"
-[ "$(docker logs "$name" 2>&1 | grep -c 'service ha-bridge: starting')" -le 1 ] || fail "the Home Assistant bridge restarts"
+# The bridge says it once per start of its own, so a second line means s6 started it again.
+sleep 3
+[ "$(docker logs "$name" 2>&1 | grep -c 'ha-bridge: the Supervisor gave no socket')" -eq 1 ] \
+  || fail "the Home Assistant bridge restarts"
 
 step "Nestbox"
 docker exec "$name" /usr/local/bin/nestbox version
