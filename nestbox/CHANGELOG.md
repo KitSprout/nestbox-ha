@@ -9,6 +9,11 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 - Option `apk_packages`: Alpine packages installed at every start, so a tool such as `perl` survives app updates.
 - Option `init_commands`: shell commands run at every start, before Nestbox and the panel, each stopped after 60
   seconds.
+- Nestbox in Home Assistant (option `ha_entities`, on): `sensor.nestbox_*` entities for the status, the login, each
+  folder, the events that need you, the sessions waiting and each usage limit, with history; no integration needed.
+- Runs from automations (option `ha_runs`, on): the script in the documentation sends the event `nestbox_run`, the
+  app runs `nestbox claude -p` with the prompt in a listed folder and answers with `nestbox_run_done`; one run per
+  folder, 2 at once, 3 waiting, a timeout.
 
 ### Changed
 

@@ -37,6 +37,8 @@ as `<host>/<folder>`, under your own Claude account, and comes back by itself af
   for your Claude sign-in; nothing to type.
 - **Claude Code in the browser**: each panel window runs Claude Code in tmux, in the Claude app as well when Remote
   Control is on; windows keep running when the page is closed.
+- **Nestbox in Home Assistant**: its status, folders, events, sessions waiting and usage as entities with history,
+  and a script your automations call to have Claude Code answer a prompt in a folder.
 - **Updates you choose**: the app version is the Nestbox version it ships, and Nestbox never updates itself here.
   After you update the app, the install moves to the new Nestbox by itself.
 - **Checked downloads**: the app is built on your host from the Nestbox release binary, checked against the release's

@@ -1,5 +1,5 @@
 # Checks every pull request into main or into a version's branch (feat/<version>), and every push to main:
-# the public-text rules, the shell scripts' syntax, and for each architecture, on a machine of that
+# the public-text rules, the shell scripts' syntax, the mapping to Home Assistant entities, and for each architecture, on a machine of that
 # architecture, a build of the app's image (which fails unless the Nestbox release's signature and SHA-256
 # check out) and a run of it: tools/smoke-test.sh.
 name: CI
@@ -33,10 +33,14 @@ jobs:
       - name: Shell syntax
         run: |
           for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* \
-                   nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run tools/smoke-test.sh; do
+                   nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish \
+                   tools/smoke-test.sh tools/test-ha-entities.sh; do
+            [ -e "$f" ] || continue
             sh -n "$f"
           done
           bash -n tools/check-public.sh
+      - name: Home Assistant entity mapping
+        run: tools/test-ha-entities.sh
 
   build:
     strategy:

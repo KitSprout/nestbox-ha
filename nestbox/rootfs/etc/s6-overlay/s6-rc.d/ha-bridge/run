@@ -1,0 +1,3 @@
+#!/bin/sh
+# The app's link to Home Assistant: entities and runs (ha-bridge.sh; options ha_entities, ha_runs).
+exec /opt/nestbox/ha-bridge.sh

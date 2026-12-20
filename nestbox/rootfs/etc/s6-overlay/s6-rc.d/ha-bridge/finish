@@ -1,0 +1,12 @@
+#!/bin/sh
+# After the bridge stops: the states it posted become unavailable (each try at most 2 s; s6 allows the finish 5 s).
+. /opt/nestbox/ha-lib.sh
+[ -n "$HA_SOCK" ] && [ -s "$HA_DIR/posted" ] || exit 0
+while read -r e; do
+  [ -n "$e" ] || continue
+  printf '{"state":"unavailable","attributes":%s}' "$(jq -c '.attributes' "$HA_DIR/state/$e.json" 2>/dev/null || echo '{}')" \
+    | curl -fsS --max-time 2 --unix-socket "$HA_SOCK" -X POST -H 'Content-Type: application/json' --data-binary @- \
+        "http://supervisor/core/api/states/$e" >/dev/null 2>&1 &
+done < "$HA_DIR/posted"
+wait
+rm -f "$HA_DIR/state"/*.json

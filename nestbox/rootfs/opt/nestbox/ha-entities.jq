@@ -1,0 +1,62 @@
+# Nestbox's answers -> Home Assistant states (ha-bridge.sh): a list of {entity_id, state, attributes}.
+# Inputs (jq --argjson): $st `nestbox status --json` or null, $us `nestbox usage history --json --limit 1` or null,
+# $ctx {installed, entities, runs, running, queued}. No attribute changes on every poll: an unchanged state and
+# attributes add no history row. Home Assistant keeps a state up to 255 characters and attributes up to 16 KB.
+
+# A name as part of an entity id: lowercase a-z, 0-9 and _, no _ at either end.
+def slug: ascii_downcase | gsub("[^a-z0-9]+"; "_") | gsub("^_+|_+$"; "") | if . == "" then "x" end;
+# Texts kept while their JSON fits in n bytes.
+def fit($n): reduce .[] as $b ({out: [], size: 2};
+  ($b | tojson | utf8bytelength + 1) as $l | if .size + $l <= $n then .out += [$b] | .size += $l else . end) | .out;
+def ent($id; $state; $attrs): {entity_id: ("sensor.nestbox_" + $id), state: ($state | tostring), attributes: $attrs};
+
+def status_entity:
+  if ($ctx.installed | not) then ent("status"; "not_set_up"; {reason: "Nestbox is not set up: open its panel"})
+  elif $st == null then ent("status"; "not_running"; {reason: "nestbox status gave no answer"})
+  else ent("status"; $st.host.summary;
+    {reason: ($st.host.claude_code.reason // ""), nestbox_version: $st.host.nestbox_version,
+     claude_code_version: $st.host.claude_code.version, schema_supported: ($st.schema == 1)})
+  end
+  | .attributes += {friendly_name: "Nestbox status", icon: "mdi:feather"};
+
+def folder_entities:
+  # Two folders whose short names give the same slug: the later ones get _2, _3.
+  reduce ($st.folders // [])[] as $f ({seen: {}, out: []};
+    ($f.short | slug) as $s | (.seen[$s] // 0) as $n | .seen[$s] = $n + 1
+    | .out += [ent("folder_" + (if $n == 0 then $s else "\($s)_\($n + 1)" end); $f.state;
+        {friendly_name: "Nestbox folder \($f.short)", folder: $f.short, reason: ($f.reason // ""),
+         sessions: ($f.sessions // [] | length), device_class: "enum",
+         options: ["online", "starting", "down", "disabled", "missing", "needs_action", "unknown"],
+         icon: "mdi:folder-outline"})])
+  | .out;
+
+def usage_entities:
+  ($us.records // [])[0] as $r
+  | if $r == null then [] else
+      $r.quotas // [] | map(
+        ent("usage_" + (.kind | slug) + (if .scope then "_" + (.scope | slug) else "" end);
+          (if $r.state == "ok" and .percent != null then .percent else "unknown" end);
+          {friendly_name: ("Nestbox usage " + .kind + (if .scope then " " + .scope else "" end)),
+           unit_of_measurement: "%", state_class: "measurement", resets_at: .resets_at, severity: .severity,
+           icon: "mdi:gauge"}))
+    end;
+
+def other_entities:
+  ($st.events // [] | map(select(.needs_user))) as $open
+  | [ent("login"; ($st.host.logins // [] | .[0].state // "unknown");
+        {friendly_name: "Nestbox login", icon: "mdi:account-key"}),
+     ent("events_open"; ($open | length);
+        {friendly_name: "Nestbox events that need you", icon: "mdi:bell-outline",
+         briefs: ($open | map(.folder as $f | (if $f == "" then "" else $f + ": " end) + .brief) | fit(12000))}),
+     ent("sessions_waiting"; ([$st.folders // [] | .[].sessions // [] | .[] | select(.activity == "waiting")] | length);
+        {friendly_name: "Nestbox sessions waiting for you", icon: "mdi:account-clock"})];
+
+def run_entity:
+  if $ctx.runs then [ent("run"; (if $ctx.running > 0 then "running" else "idle" end);
+    {friendly_name: "Nestbox run", running: $ctx.running, queued: $ctx.queued, icon: "mdi:play-circle-outline"})]
+  else [] end;
+
+if ($ctx.entities | not) then []
+elif $st == null then [status_entity] + run_entity
+else [status_entity] + other_entities + folder_entities + usage_entities + run_entity
+end
