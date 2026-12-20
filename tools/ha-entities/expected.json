@@ -21,7 +21,7 @@
   },
   {
     "entity_id": "sensor.nestbox_events_open",
-    "state": "2",
+    "state": "3",
     "attributes": {
       "friendly_name": "Nestbox events that need you",
       "icon": "mdi:bell-outline",
@@ -124,6 +124,27 @@
     }
   },
   {
+    "entity_id": "sensor.nestbox_folder_my_proj_2_2",
+    "state": "online",
+    "attributes": {
+      "friendly_name": "Nestbox folder my_proj 2",
+      "folder": "my_proj 2",
+      "reason": "",
+      "sessions": 0,
+      "device_class": "enum",
+      "options": [
+        "online",
+        "starting",
+        "down",
+        "disabled",
+        "missing",
+        "needs_action",
+        "unknown"
+      ],
+      "icon": "mdi:folder-outline"
+    }
+  },
+  {
     "entity_id": "sensor.nestbox_usage_session",
     "state": "12.5",
     "attributes": {
@@ -191,3 +212,150 @@
   }
 ]
 []
+[
+  {
+    "entity_id": "sensor.nestbox_status",
+    "state": "online",
+    "attributes": {
+      "reason": "",
+      "nestbox_version": "0.2.3",
+      "claude_code_version": "2.1.352",
+      "schema_supported": true,
+      "friendly_name": "Nestbox status",
+      "icon": "mdi:feather"
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_login",
+    "state": "valid",
+    "attributes": {
+      "friendly_name": "Nestbox login",
+      "icon": "mdi:account-key"
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_events_open",
+    "state": "3",
+    "attributes": {
+      "friendly_name": "Nestbox events that need you",
+      "icon": "mdi:bell-outline",
+      "briefs": [
+        "login ends soon",
+        "My-Proj: résumé ready"
+      ]
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_sessions_waiting",
+    "state": "2",
+    "attributes": {
+      "friendly_name": "Nestbox sessions waiting for you",
+      "icon": "mdi:account-clock"
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_folder_entry",
+    "state": "online",
+    "attributes": {
+      "friendly_name": "Nestbox folder entry",
+      "folder": "entry",
+      "reason": "",
+      "sessions": 0,
+      "device_class": "enum",
+      "options": [
+        "online",
+        "starting",
+        "down",
+        "disabled",
+        "missing",
+        "needs_action",
+        "unknown"
+      ],
+      "icon": "mdi:folder-outline"
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_folder_my_proj",
+    "state": "down",
+    "attributes": {
+      "friendly_name": "Nestbox folder My-Proj",
+      "folder": "My-Proj",
+      "reason": "unreachable",
+      "sessions": 2,
+      "device_class": "enum",
+      "options": [
+        "online",
+        "starting",
+        "down",
+        "disabled",
+        "missing",
+        "needs_action",
+        "unknown"
+      ],
+      "icon": "mdi:folder-outline"
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_folder_my_proj_2",
+    "state": "online",
+    "attributes": {
+      "friendly_name": "Nestbox folder my proj",
+      "folder": "my proj",
+      "reason": "",
+      "sessions": 1,
+      "device_class": "enum",
+      "options": [
+        "online",
+        "starting",
+        "down",
+        "disabled",
+        "missing",
+        "needs_action",
+        "unknown"
+      ],
+      "icon": "mdi:folder-outline"
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_folder_x",
+    "state": "disabled",
+    "attributes": {
+      "friendly_name": "Nestbox folder --",
+      "folder": "--",
+      "reason": "",
+      "sessions": 0,
+      "device_class": "enum",
+      "options": [
+        "online",
+        "starting",
+        "down",
+        "disabled",
+        "missing",
+        "needs_action",
+        "unknown"
+      ],
+      "icon": "mdi:folder-outline"
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_folder_my_proj_2_2",
+    "state": "online",
+    "attributes": {
+      "friendly_name": "Nestbox folder my_proj 2",
+      "folder": "my_proj 2",
+      "reason": "",
+      "sessions": 0,
+      "device_class": "enum",
+      "options": [
+        "online",
+        "starting",
+        "down",
+        "disabled",
+        "missing",
+        "needs_action",
+        "unknown"
+      ],
+      "icon": "mdi:folder-outline"
+    }
+  }
+]

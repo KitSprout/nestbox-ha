@@ -20,11 +20,16 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 - With `supervisor_api` on, sessions also get the Supervisor's socket (`SUPERVISOR_SOCKET`,
   `HOMEASSISTANT_API_SOCKET`): `ha` uses it instead of the network address the Supervisor has deprecated, and keeps
   working when the Supervisor stops giving apps a token.
-- Security: the Supervisor's socket needs no token and stays in the container, so with `supervisor_api` off a
-  session that looks for it still reaches both APIs. The option now decides what sessions are handed; the
-  documentation no longer says that turning it off keeps sessions away from the APIs.
 - The local apps folder is mapped under its current name, `local_apps`, still at `/addons`: the Supervisor no
-  longer warns about the legacy map type `addons`.
+  longer warns about the legacy map type `addons`. This needs Supervisor 2026.07.1 or later, which knows that name.
+
+### Security
+
+- The Supervisor's socket needs no token and stays in the container, so with `supervisor_api` off a session that
+  looks for it still reaches both APIs. The option now decides what sessions are handed; the documentation no longer
+  says that turning it off keeps sessions away from the APIs.
+- With `ha_runs` on, whoever can fire the event `nestbox_run` or start the documentation's script can have Claude
+  Code answer a prompt in a listed folder, without your confirmations: see the documentation's Security section.
 
 ## 0.2.3
 

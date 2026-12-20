@@ -166,7 +166,7 @@ integration and nothing to set up, and they keep history, so automations and his
 
 | Entity | State | Attributes |
 | --- | --- | --- |
-| `sensor.nestbox_status` | the worst folder state, such as `online` or `down`; `not_set_up` before the first setup; `not_running` while Nestbox does not answer | `reason`, `nestbox_version`, `claude_code_version` |
+| `sensor.nestbox_status` | the worst folder state, such as `online` or `down`; `not_set_up` before the first setup; `not_running` while Nestbox does not answer | `reason`, `nestbox_version`, `claude_code_version`, `schema_supported` (false when Nestbox answers in a form this app does not know) |
 | `sensor.nestbox_login` | `valid`, `invalid` or `unknown` | |
 | `sensor.nestbox_folder_<name>` | the folder's state: `online`, `starting`, `down`, `disabled`, `missing`, `needs_action` or `unknown` | `folder`, `reason`, `sessions` |
 | `sensor.nestbox_events_open` | how many of Nestbox's events need you | `briefs` |
@@ -249,8 +249,9 @@ actions:
           message: "{{ r.result }}"
 ```
 
-The answer has `status`, `result` (Claude Code's output), `exit_code`, `truncated` and `duration_s`. `status` is
-one of:
+The answer has `id`, `status`, `result` (Claude Code's output), `exit_code`, `truncated` and `duration_s`; the
+script's own `no_answer` has only `id` and `status`, so read the others with a default, such as
+`r.result | default('')`. `status` is one of:
 
 | `status` | Meaning |
 | --- | --- |
@@ -317,6 +318,8 @@ are idle.
 
 ## Known issues and limitations
 
+- Supervisor 2026.07.1 or later: the app maps the local apps folder by the name `local_apps`, which older
+  Supervisors do not know.
 - amd64 and aarch64. The repository's checks build and run the app on arm64 machines (the services, and Claude Code
   downloaded, verified and run); it has not been tried on an aarch64 Home Assistant host.
 - A panel window's Claude Code is not one of Nestbox's services: it does not restart by itself, and it ends with its

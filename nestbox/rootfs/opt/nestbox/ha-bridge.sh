@@ -20,8 +20,7 @@ until ha_api GET / >/dev/null 2>&1; do sleep 10; done
 # gone is answered here.
 for f in "$HA_RUNS"/*.json; do
   [ -e "$f" ] || continue
-  pid=$(jq -r '.pid // empty' "$f" 2>/dev/null)
-  if [ -n "$pid" ] && kill -TERM "$pid" 2>/dev/null; then continue; fi
+  if ha_run_alive "$f" && kill -TERM "$pid" 2>/dev/null; then continue; fi
   jq -r '[.id, .folder, .user] | @tsv' "$f" 2>/dev/null | { IFS=$(printf '\t') read -r i fo u; ha_answer "$i" interrupted "" 0 "$fo" "$u"; }
   rm -f "$f"
 done
@@ -54,10 +53,18 @@ listen() {
             case $line in
               *'"type":"auth_ok"'*) touch "$HA_DIR/connected" "$HA_DIR/resync" ;;
               *'"type":"auth_invalid"'*) echo "[nestbox] ha-bridge: Home Assistant refused the WebSocket's login" ;;
-              *'"type":"event"'*) printf '%s\n' "$line" | /opt/nestbox/ha-run.sh & ;;
+              *'"type":"event"'*)
+                # A burst of requests: at most 8 handled at once; the others are answered busy here.
+                if [ "$(jobs -rp | wc -l)" -lt 8 ]; then
+                  printf '%s\n' "$line" | /opt/nestbox/ha-run.sh &
+                else
+                  i=$(printf '%s' "$line" | jq -r '.event.data.id | strings' 2>/dev/null | head -c 4096)
+                  f=$(printf '%s' "$line" | jq -r '.event.data.folder | strings' 2>/dev/null | head -c 4096)
+                  ha_answer "$i" busy "" 0 "$f" "$(printf '%s' "$line" | jq -r '.event.context.user_id // empty' 2>/dev/null)"
+                fi ;;
             esac
           done
-          kill "$(cat "$HA_DIR/ws-hold.pid" 2>/dev/null)" 2>/dev/null; }
+          kill "$(cat "$HA_DIR/ws-hold.pid" 2>/dev/null)" 2>/dev/null; rm -f "$HA_DIR/ws-hold.pid"; }
     if [ -e "$HA_DIR/connected" ]; then
       echo "[nestbox] ha-bridge: Home Assistant's WebSocket closed; connecting again"; wait_s=1
     else
@@ -72,8 +79,9 @@ lpid=$!
 # A stop: runs in progress answer interrupted, then the service's finish posts the states unavailable.
 on_stop() {
   kill "$lpid" "$(cat "$HA_DIR/ws-hold.pid" 2>/dev/null)" 2>/dev/null
+  rm -f "$HA_DIR/ws-hold.pid"
   for f in "$HA_RUNS"/*.json; do
-    [ -e "$f" ] && pid=$(jq -r '.pid // empty' "$f" 2>/dev/null) && [ -n "$pid" ] && kill -TERM "$pid" 2>/dev/null
+    [ -e "$f" ] && ha_run_alive "$f" && kill -TERM "$pid" 2>/dev/null
   done
   wait
   exit 0
@@ -100,7 +108,7 @@ while :; do
     > "$HA_DIR/want.new" 2>/dev/null && mv "$HA_DIR/want.new" "$HA_DIR/want.json"
 
   now=$(date +%s); full=
-  if [ -e "$HA_DIR/resync" ]; then rm -f "$HA_DIR/resync"; full=1; [ "$st" != null ] || [ "$ents" != true ] && sweep; fi
+  if [ -e "$HA_DIR/resync" ]; then rm -f "$HA_DIR/resync"; full=1; [ "$st" != null ] || [ "$ents" != true ] || [ "$installed" = false ] && sweep; fi
   [ $((now - last_full)) -ge 60 ] && full=1
   [ -n "$full" ] && last_full=$now
   # States that went (a folder removed, a usage kind gone): only judged while Nestbox answered.
@@ -114,7 +122,11 @@ while :; do
     e=$(printf '%s' "$item" | jq -r '.entity_id')
     printf '%s' "$item" | jq -c '{state, attributes}' > "$HA_DIR/state/$e.new"
     if [ -n "$full" ] || ! cmp -s "$HA_DIR/state/$e.new" "$HA_DIR/state/$e.json"; then
-      ha_api POST "/states/$e" "$HA_DIR/state/$e.new" >/dev/null 2>&1 && mv "$HA_DIR/state/$e.new" "$HA_DIR/state/$e.json"
+      if ha_api POST "/states/$e" "$HA_DIR/state/$e.new" >/dev/null 2>&1; then
+        mv "$HA_DIR/state/$e.new" "$HA_DIR/state/$e.json"
+        # At once in the list the service's finish reads, in case the bridge stops before this round ends.
+        grep -qxF "$e" "$HA_DIR/posted" 2>/dev/null || echo "$e" >> "$HA_DIR/posted"
+      fi
     fi
     rm -f "$HA_DIR/state/$e.new"
   done
