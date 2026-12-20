@@ -27,6 +27,10 @@ fi
 # no program of the app uses (the Supervisor writes them again at the next start). Applied at each start; a failure is
 # logged and does not stop the app.
 ce=/run/s6/container_environment
+# The app's own link to Home Assistant (ha-bridge.sh: entities and runs) keeps the Supervisor's socket path whatever
+# this option says; only the path, no token.
+mkdir -p /run/nestbox
+if [ -s "$ce/SUPERVISOR_SOCKET" ]; then cp "$ce/SUPERVISOR_SOCKET" /run/nestbox/ha-socket; else rm -f /run/nestbox/ha-socket; fi
 api_vars="SUPERVISOR_SOCKET HOMEASSISTANT_API_SOCKET SUPERVISOR_TOKEN"
 if [ "$(nb_option supervisor_api true)" != true ]; then
   rm -f "$NB_API_ENV" "$NB_API_ENV.new"

@@ -52,6 +52,8 @@ claude_channel: stable
 supervisor_api: true
 apk_packages: []
 init_commands: []
+ha_entities: true
+ha_runs: true
 ```
 
 ### Option: `entry_folder`
@@ -125,7 +127,8 @@ The Supervisor has deprecated calls from apps over the network with `SUPERVISOR_
 token) and will remove them, so scripts should use the socket.
 
 Off, no session gets the socket's path or the token, and the app also removes the container's own copies of them.
-The socket itself stays in the container, where the Supervisor puts it.
+The socket itself stays in the container, where the Supervisor puts it. The app's own link to Home Assistant
+(`ha_entities`, `ha_runs`) keeps using it.
 
 The app applies the option when it starts: after a change, restart the app. The restart ends every session, so the
 sessions that start after it follow the new value.
@@ -144,6 +147,127 @@ Shell commands run as root at every start of the app, one after the other, after
 the panel start, in the app's home folder (`/data/home`). Each one is stopped after 60 seconds, so one that does not
 finish cannot keep the app from starting; run a longer job in the background. The commands' output, and an exit
 other than 0, are in the app's log.
+
+### Option: `ha_entities`
+
+On (the default), Nestbox appears in Home Assistant as entities, with history: see
+[Nestbox in Home Assistant](#nestbox-in-home-assistant). Off, the app removes them. Applied at the app's start.
+
+### Option: `ha_runs`
+
+On (the default), your automations can have Claude Code answer a prompt in a folder Nestbox lists: see
+[Runs from automations](#runs-from-automations). Nothing runs, and no usage is spent, until an automation or script
+of yours asks. Off, a request is answered `disabled`. Applied at the app's start.
+
+## Nestbox in Home Assistant
+
+With `ha_entities` on, the app keeps these entities up to date (every 30 seconds) while it runs. They need no
+integration and nothing to set up, and they keep history, so automations and history graphs can use them.
+
+| Entity | State | Attributes |
+| --- | --- | --- |
+| `sensor.nestbox_status` | the worst folder state, such as `online` or `down`; `not_set_up` before the first setup; `not_running` while Nestbox does not answer | `reason`, `nestbox_version`, `claude_code_version` |
+| `sensor.nestbox_login` | `valid`, `invalid` or `unknown` | |
+| `sensor.nestbox_folder_<name>` | the folder's state: `online`, `starting`, `down`, `disabled`, `missing`, `needs_action` or `unknown` | `folder`, `reason`, `sessions` |
+| `sensor.nestbox_events_open` | how many of Nestbox's events need you | `briefs` |
+| `sensor.nestbox_sessions_waiting` | how many sessions wait for you | |
+| `sensor.nestbox_usage_<kind>` | percent used of a usage limit, such as `weekly_all`, from Nestbox's newest recorded reading; `unknown` when it has none | `resets_at`, `severity` |
+| `sensor.nestbox_run` | `idle` or `running` (only with `ha_runs` on) | `running`, `queued` |
+
+- `<name>` is the folder's short name in lowercase, other characters as `_`. Usage entities appear once Nestbox has
+  recorded a reading (`nestbox usage history`); the app never reads usage itself, since that starts Claude Code.
+- When the app stops the entities become `unavailable`; after a Home Assistant restart they are back within a minute.
+  Entities of a removed folder are removed.
+- They are written through Home Assistant's state API, so they have no device and cannot be renamed or given an area
+  in the UI; use their entity ids.
+
+## Runs from automations
+
+With `ha_runs` on, an automation or script can ask Claude Code a question in a folder Nestbox lists and use the
+answer. The app runs `nestbox claude -p` there with your prompt, and Claude Code uses that folder's settings. Add
+this script once, in **Settings → Automations & scenes → Scripts** (as YAML) or in `scripts.yaml`:
+
+```yaml
+nestbox_run:
+  alias: Nestbox run
+  description: Runs Claude Code with a prompt in a folder Nestbox lists and returns its answer.
+  mode: parallel
+  fields:
+    folder:
+      description: The folder's short name, as nestbox folders shows it.
+      required: true
+      selector:
+        text:
+    prompt:
+      description: What Claude Code is asked.
+      required: true
+      selector:
+        text:
+          multiline: true
+    timeout:
+      description: Seconds before the run is stopped, waiting time included (at most 3600).
+      default: 900
+      selector:
+        number:
+          min: 1
+          max: 3600
+  sequence:
+    - variables:
+        rid: "{{ context.id }}-{{ range(100000) | random }}"
+        limit: "{{ timeout | default(900) | int }}"
+    - event: nestbox_run
+      event_data:
+        id: "{{ rid }}"
+        folder: "{{ folder }}"
+        prompt: "{{ prompt }}"
+        timeout: "{{ limit }}"
+    - wait_for_trigger:
+        - trigger: event
+          event_type: nestbox_run_done
+          event_data:
+            id: "{{ rid }}"
+      timeout: "{{ limit + 60 }}"
+    - variables:
+        answer: "{{ wait.trigger.event.data if wait.trigger else {'id': rid, 'status': 'no_answer'} }}"
+    - stop: Nestbox answered
+      response_variable: answer
+```
+
+Then, in an automation (`my-folder` stands for one of your folders):
+
+```yaml
+actions:
+  - action: script.nestbox_run
+    data:
+      folder: my-folder
+      prompt: Summarize today's errors in home-assistant.log in three lines.
+    response_variable: r
+  - if: "{{ r.status == 'ok' }}"
+    then:
+      - action: notify.notify
+        data:
+          message: "{{ r.result }}"
+```
+
+The answer has `status`, `result` (Claude Code's output), `exit_code`, `truncated` and `duration_s`. `status` is
+one of:
+
+| `status` | Meaning |
+| --- | --- |
+| `ok` | Claude Code finished; `result` is its answer |
+| `error` | it ended with an error, or the request was refused (a folder Nestbox does not list, no prompt, a bad timeout); `result` says why |
+| `timeout` | the time ran out, while waiting or while running |
+| `busy` | already 2 runs and 3 waiting |
+| `disabled` | `ha_runs` is off |
+| `not_ready` | Nestbox is not set up or does not answer |
+| `interrupted` | the app stopped or restarted during the run |
+| `no_answer` | (from the script) no answer came; the app may not be running |
+
+- One run at a time in a folder, at most 2 at once and 3 waiting. The timeout counts from the request.
+- `result` is cut at about 24 KB (`truncated` then is `true`), because Home Assistant does not store larger events.
+- Each run is one line in the app's log: its id, folder, the Home Assistant user who asked, and its status.
+- In `-p`, Claude Code cannot ask you for confirmation: tools that need it are refused, and what its settings allow
+  runs without asking.
 
 ## Updates
 
@@ -174,11 +298,16 @@ are idle.
 
 - Nestbox and its sessions run as root in the app's container, and Claude Code's sandbox does not start there. A
   session's commands can change anything mapped writable, Home Assistant's configuration included; your confirmations
-  in Claude Code are the guard. In `/addons` a session can also write local apps, which the Supervisor builds and
+  in Claude Code are the guard (not for runs from automations, below). In `/addons` a session can also write local apps, which the Supervisor builds and
   runs once you install them from the app store: read what a local app asks for before installing it.
 - Managed settings deny Claude Code's file tools on Home Assistant's secrets and credentials; shell commands are not
   covered by them.
 - The panel is for administrators only.
+- With `ha_runs` on, whoever can start the script or fire the event `nestbox_run` can have Claude Code work in a folder
+  Nestbox lists: Home Assistant administrators by the event; every Home Assistant user, and voice assistants, through
+  the script; and other apps that may use Home Assistant's API. In `-p` your confirmations do not guard a run; the
+  folder's Claude Code settings do. Turn `ha_runs` off if that is too much. Prompts and answers are kept in Home
+  Assistant's history and backups. An automation that repeats a run can use up your usage limits: give it a condition.
 - With `supervisor_api` on, a session can also install, update, start and stop apps, this one included, and read and
   change Home Assistant's state through its API, as your confirmations in Claude Code allow. Managed settings deny
   the file tools on the files that hold the token; a shell command can still read them. Turned off, the option gives

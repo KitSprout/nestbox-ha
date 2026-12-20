@@ -56,9 +56,10 @@ RUN set -eu; \
 FROM ghcr.io/home-assistant/${BUILD_ARCH}-base:3.24
 # ttyd + tmux: the panel terminal (setup, Claude conversations as tmux windows, a shell); nginx: the ingress
 # front (accepts only 172.30.32.2). jq: app options and status; bash: the shell after Claude exits.
-# ripgrep libgcc libstdc++: Claude Code (musl) on Alpine; git: sessions.
-RUN apk add --no-cache ttyd tmux nginx jq bash ripgrep libgcc libstdc++ git \
- && ttyd --version && tmux -V && nginx -v && nginx -V 2>&1 | grep -q http_sub_module
+# ripgrep libgcc libstdc++: Claude Code (musl) on Alpine; git: sessions. websocat: Home Assistant's WebSocket for
+# the entities and runs (ha-bridge).
+RUN apk add --no-cache ttyd tmux nginx jq bash ripgrep libgcc libstdc++ git websocat \
+ && ttyd --version && websocat --version && tmux -V && nginx -v && nginx -V 2>&1 | grep -q http_sub_module
 COPY --from=fetch /out/nestbox /usr/local/bin/nestbox
 COPY --from=fetch /out/VERSION /opt/nestbox/VERSION
 COPY --from=fetch /out/ha /usr/local/bin/ha

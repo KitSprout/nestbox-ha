@@ -49,3 +49,14 @@ configuration:
       Shell commands run as root in /data/home at every start of the app, in order, after the packages
       and before Nestbox and the panel; each is stopped after 60 seconds. Their output is in the app's
       log.
+  ha_entities:
+    name: Nestbox in Home Assistant
+    description: >-
+      Nestbox's status, login, folders, events that need you, sessions waiting and usage as
+      sensor.nestbox_* entities, with history. Applied at the app's start.
+  ha_runs:
+    name: Runs from automations
+    description: >-
+      The event nestbox_run (the script in the app's documentation) runs Claude Code with a prompt in a
+      folder Nestbox lists and answers with the result; this spends usage only when your automations ask.
+      Off, a request is answered disabled. Applied at the app's start.
