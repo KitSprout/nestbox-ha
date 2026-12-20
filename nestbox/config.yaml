@@ -3,7 +3,7 @@
 # number (0.2.3.1), which the Supervisor orders after 0.2.3 and before 0.2.4.
 # Changing it: docs/development.md, "Moving to a new Nestbox release".
 name: Nestbox
-version: "0.2.3"
+version: "0.2.3.1"
 slug: nestbox
 description: Keeps Claude Code Remote Control running for the folders you list. Sidebar panel for setup, sign-in and a terminal with Claude.
 url: https://github.com/KitSprout/nestbox-ha
@@ -37,6 +37,11 @@ homeassistant_api: true
 # remote_control: the Claude a panel window starts also appears in the Claude app (--remote-control).
 # claude_updates / claude_channel: Claude Code updates (auto or off) and the channel they come from.
 # supervisor_api: the panel's and Nestbox's sessions get the Supervisor's token (`ha`, both APIs); applied at start.
+# apk_packages: Alpine packages installed at every start (startup.sh); one that fails is logged.
+# init_commands: shell commands run at every start, after the packages, each stopped after 60 s (startup.sh).
+# ha_entities: Nestbox's status, folders, events and usage as sensor.nestbox_* states in Home Assistant (ha-bridge.sh).
+# ha_runs: Home Assistant's event nestbox_run starts `nestbox claude -p` in a listed folder (ha-run.sh); off, a
+#   request is answered disabled. Both read at start.
 options:
   entry_folder: ""
   terminal_folder: /share/nestbox/terminal
@@ -47,6 +52,10 @@ options:
   claude_updates: auto
   claude_channel: stable
   supervisor_api: true
+  apk_packages: []
+  init_commands: []
+  ha_entities: true
+  ha_runs: true
 schema:
   entry_folder: str
   terminal_folder: str
@@ -57,6 +66,12 @@ schema:
   claude_updates: list(auto|off)
   claude_channel: list(stable|latest)
   supervisor_api: bool
+  apk_packages:
+    - str
+  init_commands:
+    - str
+  ha_entities: bool
+  ha_runs: bool
 # Home Assistant's configuration at /config, as in other terminal apps. The app's own config
 # folder is not mapped (unused).
 map:
@@ -67,8 +82,10 @@ map:
     read_only: false
   - type: media
     read_only: false
-  - type: addons
+  # The local apps folder under its new name (local_apps, Home Assistant 2026.07), kept at /addons.
+  - type: local_apps
     read_only: false
+    path: /addons
 # Kept out of HA backups: the sign-in (sign in again after a restore), the Supervisor's token (written again at
 # start) and caches.
 backup_exclude:

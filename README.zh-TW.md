@@ -32,11 +32,12 @@
 ## 這個 app 多了什麼
 
 - **在側邊欄面板完成設定**：第一次開啟時，它下載並驗證 Claude Code，再請你登入 Claude；不用輸入任何指令。
+- **Nestbox 進入 Home Assistant**：狀態、資料夾、事件、等你回覆的 session 和用量都成為有歷史紀錄的實體；另有一個腳本，讓你的自動化請 Claude Code 在某個資料夾回答提示詞。
 - **在瀏覽器裡使用 Claude Code**：面板的每個視窗都在 tmux 裡執行 Claude Code，開啟 Remote Control 時也會出現在 Claude App；關掉網頁後視窗繼續執行。
 - **由你決定何時更新**：app 版本就是它內含的 Nestbox 版本，Nestbox 在這裡不會自行更新。你更新 app 之後，安裝會自動換到新的 Nestbox。
 - **檢查過的下載**：app 在你的主機上用 Nestbox 發行版的執行檔建置，使用前先對照發行版簽署過的 `SHA256SUMS` 檢查。
 - **Home Assistant 的設定在 `/config`**，和其他終端機 app 一樣，另外還有 `/share`、`/media` 和本機 app 資料夾 `/addons`。
-- **`ha` 指令和 Home Assistant 的 API**：面板和 Nestbox 的 session 都能用，帶有 Supervisor 的 manager 權限；選項 `supervisor_api` 可以關閉。
+- **`ha` 指令和 Home Assistant 的 API**：面板和 Nestbox 的 session 都能用，帶有 Supervisor 的 manager 權限；選項 `supervisor_api` 決定是否交給面板和 Nestbox 的 session。
 
 ## 安裝
 

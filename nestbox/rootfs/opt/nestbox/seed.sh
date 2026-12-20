@@ -20,21 +20,36 @@ if nb_installed; then
     fi
   done
 fi
-# The option supervisor_api: the Supervisor's token for the panel's and Nestbox's sessions (`ha`, the Supervisor
-# and Home Assistant APIs), in a file env.sh and the login profile read. Off, that file goes and so does the
-# container's own copy, which no program of the app uses (the Supervisor writes it again at the next start). Applied at
-# each start; a failure is logged and does not stop the app.
-token=/run/s6/container_environment/SUPERVISOR_TOKEN
+# The option supervisor_api: what the Supervisor gives the app to reach it, for the panel's and Nestbox's sessions
+# (`ha`, the Supervisor and Home Assistant APIs), in a file env.sh and the login profile read: the socket paths
+# SUPERVISOR_SOCKET and HOMEASSISTANT_API_SOCKET, which `ha` and other clients prefer, and the token, which the
+# Supervisor gives while it still serves apps over TCP. Off, that file goes and so do the container's own copies, which
+# no program of the app uses (the Supervisor writes them again at the next start). Applied at each start; a failure is
+# logged and does not stop the app.
+ce=/run/s6/container_environment
+# The app's own link to Home Assistant (ha-bridge.sh: entities and runs) keeps the Supervisor's socket path whatever
+# this option says; only the path, no token.
+mkdir -p /run/nestbox
+if [ -s "$ce/SUPERVISOR_SOCKET" ]; then cp "$ce/SUPERVISOR_SOCKET" /run/nestbox/ha-socket; else rm -f /run/nestbox/ha-socket; fi
+api_vars="SUPERVISOR_SOCKET HOMEASSISTANT_API_SOCKET SUPERVISOR_TOKEN"
 if [ "$(nb_option supervisor_api true)" != true ]; then
-  rm -f "$NB_API_ENV" "$NB_API_ENV.new" "$token"
-  echo "[nestbox] supervisor_api off: sessions do not get the Supervisor's token"
-elif [ ! -s "$token" ]; then
   rm -f "$NB_API_ENV" "$NB_API_ENV.new"
-  echo "[nestbox] supervisor_api on, but the Supervisor gave the app no token: sessions get none"
-elif ( umask 077; printf "export SUPERVISOR_TOKEN='%s'\n" "$(cat "$token")" > "$NB_API_ENV.new" ) \
-    && mv "$NB_API_ENV.new" "$NB_API_ENV"; then
-  echo "[nestbox] supervisor_api on: sessions get the Supervisor's token"
+  for k in $api_vars; do rm -f "$ce/$k"; done
+  echo "[nestbox] supervisor_api off: sessions do not get the Supervisor's socket or token"
 else
-  rm -f "$NB_API_ENV" "$NB_API_ENV.new"
-  echo "[nestbox] supervisor_api on, but the token could not be written: sessions get none"
+  got=
+  rm -f "$NB_API_ENV.new"
+  for k in $api_vars; do
+    [ -s "$ce/$k" ] || continue
+    ( umask 077; printf "export %s='%s'\n" "$k" "$(cat "$ce/$k")" >> "$NB_API_ENV.new" ) && got="$got $k"
+  done
+  if [ -z "$got" ]; then
+    rm -f "$NB_API_ENV" "$NB_API_ENV.new"
+    echo "[nestbox] supervisor_api on, but the Supervisor gave the app neither socket nor token: sessions get none"
+  elif mv "$NB_API_ENV.new" "$NB_API_ENV"; then
+    echo "[nestbox] supervisor_api on: sessions get$got"
+  else
+    rm -f "$NB_API_ENV" "$NB_API_ENV.new"
+    echo "[nestbox] supervisor_api on, but $NB_API_ENV could not be written: sessions get none"
+  fi
 fi

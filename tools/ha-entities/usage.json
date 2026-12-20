@@ -1,0 +1,1 @@
+{"schema":1,"records":[{"state":"ok","quotas":[{"kind":"session","scope":null,"percent":12.5,"resets_at":"2026-12-20T05:00:00Z","severity":"normal"},{"kind":"weekly_scoped","scope":"Opus 5","percent":null,"resets_at":null,"severity":null}]}]}

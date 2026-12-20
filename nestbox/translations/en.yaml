@@ -35,5 +35,28 @@ configuration:
   supervisor_api:
     name: Supervisor and Home Assistant API for sessions
     description: >-
-      The panel's and Nestbox's sessions get the Supervisor's token: the ha command, the Supervisor API
-      (manager: install, update, start and stop apps) and Home Assistant's API. Applied at the app's start.
+      The panel's and Nestbox's sessions get the Supervisor's socket, and its token while the
+      Supervisor gives one: the ha command, the Supervisor API (manager: install, update, start and stop
+      apps) and Home Assistant's API. Applied at the app's start.
+  apk_packages:
+    name: Packages to install
+    description: >-
+      Alpine packages (apk) installed at every start of the app, such as perl. One that cannot be
+      installed is named in the app's log; the app starts anyway.
+  init_commands:
+    name: Commands at start
+    description: >-
+      Shell commands run as root in /data/home at every start of the app, in order, after the packages
+      and before Nestbox and the panel; each is stopped after 60 seconds. Their output is in the app's
+      log.
+  ha_entities:
+    name: Nestbox in Home Assistant
+    description: >-
+      Nestbox's status, login, folders, events that need you, sessions waiting and usage as
+      sensor.nestbox_* entities, with history. Applied at the app's start.
+  ha_runs:
+    name: Runs from automations
+    description: >-
+      The event nestbox_run (the script in the app's documentation) runs Claude Code with a prompt in a
+      folder Nestbox lists and answers with the result; this spends usage only when your automations ask.
+      Off, a request is answered disabled. Applied at the app's start.
