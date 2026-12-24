@@ -182,8 +182,8 @@ the app offers its data to Home Assistant with `ha_entities` off too.
   recorded a reading (`nestbox usage history`); the app never reads usage itself, since that starts Claude Code.
 - When the app stops the entities become `unavailable`; after a Home Assistant restart they are back within a minute.
   Entities of a removed folder are removed.
-- While the app writes them, that is through Home Assistant's state API, so they have no device and cannot be renamed or given an area
-  in the UI; use their entity ids.
+- While the app writes them, they go through Home Assistant's state API, so they have no device and cannot be renamed
+  or given an area in the UI; use their entity ids.
 
 ## Runs from automations
 
