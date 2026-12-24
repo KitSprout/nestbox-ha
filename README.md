@@ -49,10 +49,12 @@ as `<host>/<folder>`, under your own Claude account, and comes back by itself af
 
 ## Install
 
-1. Add this repository: use the button below, or in Home Assistant go to **Settings → Apps → App store → ⋮ →
-   Repositories** and add `https://github.com/KitSprout/nestbox-ha`.
+1. Open the app in your Home Assistant with the button below, and confirm adding this repository when asked:
 
-   [![Open your Home Assistant instance and show the add app repository dialog with this repository pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
+   [![Open this app in your Home Assistant instance.](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
+
+   Without the button, go to **Settings → Apps → App store → ⋮ → Repositories**, add
+   `https://github.com/KitSprout/nestbox-ha`, and open **Nestbox** in the store.
 
 2. Install **Nestbox**, start it, and open **Nestbox** in the sidebar.
 3. Sign in when the panel asks. The entry, Nestbox's own folder, then appears in the Claude app under your Home Assistant

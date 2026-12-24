@@ -41,9 +41,11 @@
 
 ## 安裝
 
-1. 加入這個儲存庫：按下面的按鈕，或在 Home Assistant 進入 **Settings → Apps → App store → ⋮ → Repositories**，加入 `https://github.com/KitSprout/nestbox-ha`。
+1. 按下面的按鈕，在你的 Home Assistant 開啟這個 app；詢問是否加入這個儲存庫時，按確認：
 
-   [![開啟你的 Home Assistant，並顯示已填好這個儲存庫的新增 app 儲存庫對話框。](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
+   [![在你的 Home Assistant 開啟這個 app。](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
+
+   不用按鈕時，進入 **Settings → Apps → App store → ⋮ → Repositories**，加入 `https://github.com/KitSprout/nestbox-ha`，再到商店開啟 **Nestbox**。
 
 2. 安裝 **Nestbox**，啟動它，再開啟側邊欄的 **Nestbox**。
 3. 面板要求時登入。主機入口（Nestbox 自己的資料夾）接著會出現在 Claude App 裡，列在你的 Home Assistant 主機名稱底下。
