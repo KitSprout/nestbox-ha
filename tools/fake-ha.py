@@ -211,7 +211,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def write_frame(self, kind, data):
         head = bytes([128 | kind])
-        head += bytes([len(data)]) if len(data) < 126 else bytes([126]) + struct.pack("!H", len(data))
+        if len(data) < 126:
+            head += bytes([len(data)])
+        elif len(data) < 65536:
+            head += bytes([126]) + struct.pack("!H", len(data))
+        else:
+            head += bytes([127]) + struct.pack("!Q", len(data))
         with self.writing:
             self.wfile.write(head + data)
             self.wfile.flush()

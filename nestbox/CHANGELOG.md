@@ -22,6 +22,11 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 - The app may take up to 30 seconds to stop, instead of 10, so that its sessions can end in order.
 
+### Fixed
+
+- A run from an automation with a prompt of more than about 64 KB was lost, and nobody answered it. The limit is now
+  about 1 MB.
+
 ## 0.2.3.1
 
 ### Added
