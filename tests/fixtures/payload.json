@@ -1,0 +1,253 @@
+{
+  "protocol": 1,
+  "app": {"slug": "44225ccf_nestbox", "version": "0.2.3.2"},
+  "interval": 30,
+  "installed": true,
+  "stopping": false,
+  "status": {
+    "schema": 1,
+    "host": {
+      "name": "example-host",
+      "summary": "needs_action",
+      "nestbox_version": "0.2.3",
+      "observed_at": "2026-12-24T10:00:00Z",
+      "claude_code": {"state": "ok", "reason": "", "version": "2.1.352"},
+      "keeper": {"state": "running", "since": "2026-12-20T08:00:00Z"},
+      "logins": [{"state": "valid"}],
+      "unread_messages": {"count": 2},
+      "start_at_boot": true
+    },
+    "folders": [
+      {
+        "short": "entry",
+        "state": "online",
+        "reason": null,
+        "version": "2.1.352",
+        "pending_version": null,
+        "needs_restart": false,
+        "last_restart": null,
+        "expires": null,
+        "memory_mb": 412,
+        "logs_mb": 3,
+        "sessions": [
+          {
+            "id": "0b6f6c1e-0000-4000-8000-000000000001",
+            "address": "example-host/entry/1",
+            "title": "Tidy the notes",
+            "activity": "waiting",
+            "last_signal_at": "2026-12-24T09:58:12Z"
+          },
+          {
+            "id": "0b6f6c1e-0000-4000-8000-000000000002",
+            "address": "example-host/entry/2",
+            "title": null,
+            "activity": "turn",
+            "last_signal_at": "2026-12-24T09:59:51Z"
+          }
+        ],
+        "observed_at": "2026-12-24T10:00:00Z"
+      },
+      {
+        "short": "my \"work\" \u00e9",
+        "state": "needs_action",
+        "reason": "login_invalid",
+        "version": "2.1.351",
+        "pending_version": "2.1.352",
+        "needs_restart": true,
+        "last_restart": {"at": "2026-12-23T21:00:00Z", "reason": "requested"},
+        "expires": {"at": "2026-12-31T09:30:00Z", "action": "disable"},
+        "memory_mb": "unknown",
+        "logs_mb": 1,
+        "sessions": [
+          {
+            "id": "0b6f6c1e-0000-4000-8000-000000000003",
+            "address": "example-host/my \"work\" \u00e9/1",
+            "title": "Nightly report",
+            "activity": "background",
+            "last_signal_at": null
+          }
+        ],
+        "observed_at": "2026-12-24T10:00:00Z"
+      }
+    ],
+    "events": [
+      {
+        "id": "evt-7",
+        "code": "login_ending",
+        "kind": "action",
+        "known": true,
+        "host": "example-host",
+        "folder": "",
+        "what": "The login ends soon.",
+        "todo": "Sign in again.",
+        "brief": "login ends soon",
+        "text": "The login ends soon. Sign in again.",
+        "needs_user": true,
+        "state": "open",
+        "started_at": "2026-12-24T08:00:00Z",
+        "updated_at": "2026-12-24T08:00:00Z",
+        "ended_at": null,
+        "marked_by": ""
+      },
+      {
+        "id": "evt-8",
+        "code": "folder_restarting",
+        "kind": "action",
+        "known": true,
+        "host": "example-host",
+        "folder": "entry",
+        "what": "The folder restarts by itself.",
+        "todo": "",
+        "brief": "restarting",
+        "text": "The folder restarts by itself.",
+        "needs_user": false,
+        "state": "open",
+        "started_at": "2026-12-24T08:10:00Z",
+        "updated_at": "2026-12-24T08:10:00Z",
+        "ended_at": null,
+        "marked_by": ""
+      },
+      {
+        "id": "evt-9",
+        "code": "login_invalid",
+        "kind": "action",
+        "known": true,
+        "host": "example-host",
+        "folder": "my \"work\" \u00e9",
+        "what": "The folder cannot sign in.",
+        "todo": "Sign in again.",
+        "brief": "cannot sign in",
+        "text": "The folder cannot sign in. Sign in again.",
+        "needs_user": true,
+        "state": "open",
+        "started_at": "2026-12-24T09:00:00Z",
+        "updated_at": "2026-12-24T09:00:00Z",
+        "ended_at": null,
+        "marked_by": ""
+      }
+    ],
+    "pending_changes": 1
+  },
+  "sessions": {
+    "schema": 1,
+    "host": "example-host",
+    "observed_at": "2026-12-24T10:00:00Z",
+    "truncated": false,
+    "total": 2,
+    "sessions": [
+      {
+        "id": "0b6f6c1e-0000-4000-8000-000000000001",
+        "address": "example-host/entry/1",
+        "title": "Tidy the notes",
+        "folder": "entry",
+        "kind": "service",
+        "state": "active",
+        "activity": "waiting",
+        "last_signal_at": "2026-12-24T09:58:12Z",
+        "started_at": "2026-12-24T07:30:00Z",
+        "ended_at": null,
+        "turns": 12,
+        "model": "claude-opus-5",
+        "context": {
+          "used_tokens": 84000,
+          "window_tokens": 200000,
+          "window_source": "default",
+          "percent": 42,
+          "response_at": "2026-12-24T09:58:12Z",
+          "cache_until": null,
+          "cache_ttl": null
+        }
+      },
+      {
+        "id": "0b6f6c1e-0000-4000-8000-000000000002",
+        "address": "example-host/entry/2",
+        "title": null,
+        "folder": "entry",
+        "kind": "manual",
+        "state": "active",
+        "activity": "turn",
+        "last_signal_at": "2026-12-24T09:59:51Z",
+        "started_at": "2026-12-24T09:59:40Z",
+        "ended_at": null,
+        "turns": 1,
+        "model": null,
+        "context": null
+      }
+    ]
+  },
+  "login": {
+    "schema": 1,
+    "host": "example-host",
+    "logins": [
+      {
+        "state": "valid",
+        "expires": {"earlier": "2027-01-10T06:00:00Z", "later": "2027-01-12T06:00:00Z"},
+        "source": "credentials",
+        "observed_at": "2026-12-24T09:55:00Z",
+        "account_changed": false
+      }
+    ],
+    "renewing": false
+  },
+  "backup": {
+    "schema": 1,
+    "destination": "/backup/nestbox",
+    "schedule": "03:30",
+    "keep_count": 7,
+    "keep_age": "30d",
+    "running": false,
+    "next_at": "2026-12-25T03:30:00Z",
+    "last": {
+      "at": "2026-12-24T03:30:00Z",
+      "trigger": "schedule",
+      "destination": "/backup/nestbox",
+      "files": 1200,
+      "copied": 14,
+      "bytes": 52000,
+      "result": "ok"
+    }
+  },
+  "usage": {
+    "schema": 1,
+    "host": "example-host",
+    "truncated": true,
+    "total": 90,
+    "records": [
+      {
+        "id": 90,
+        "trigger": "record",
+        "summary": "session 12.5 %, weekly 40 %",
+        "login": "a1b2",
+        "state": "ok",
+        "reason": null,
+        "read_at": "2026-12-24T09:50:00Z",
+        "reused": false,
+        "reuse_reason": null,
+        "cached": null,
+        "source": "claude",
+        "quotas": [
+          {"kind": "session", "scope": null, "percent": 12.5, "resets_at": "2026-12-24T14:00:00Z", "severity": "normal", "raw": {"any": "thing"}},
+          {"kind": "weekly_all", "scope": null, "percent": 40, "resets_at": "2026-12-28T05:00:00Z", "severity": "warning"},
+          {"kind": "weekly_scoped", "scope": "Opus", "percent": null, "resets_at": null, "severity": null},
+          {"kind": "monthly", "scope": "Team", "percent": 3, "resets_at": null, "severity": null}
+        ]
+      }
+    ],
+    "recording": {"on": true, "interval": "10m", "retention": "90d", "session_reads_per_hour": 4}
+  },
+  "runs": {"enabled": true, "running": 1, "queued": 2},
+  "actions": ["restart_folder"],
+  "entities": [
+    {"entity_id": "sensor.nestbox_status", "folder": null, "kind": null, "scope": null},
+    {"entity_id": "sensor.nestbox_login", "folder": null, "kind": null, "scope": null},
+    {"entity_id": "sensor.nestbox_events_open", "folder": null, "kind": null, "scope": null},
+    {"entity_id": "sensor.nestbox_sessions_waiting", "folder": null, "kind": null, "scope": null},
+    {"entity_id": "sensor.nestbox_folder_entry", "folder": "entry", "kind": null, "scope": null},
+    {"entity_id": "sensor.nestbox_folder_my_work", "folder": "my \"work\" \u00e9", "kind": null, "scope": null},
+    {"entity_id": "sensor.nestbox_usage_session", "folder": null, "kind": "session", "scope": null},
+    {"entity_id": "sensor.nestbox_usage_weekly_all", "folder": null, "kind": "weekly_all", "scope": null},
+    {"entity_id": "sensor.nestbox_usage_weekly_scoped_opus", "folder": null, "kind": "weekly_scoped", "scope": "Opus"},
+    {"entity_id": "sensor.nestbox_usage_monthly_team", "folder": null, "kind": "monthly", "scope": "Team"},
+    {"entity_id": "sensor.nestbox_run", "folder": null, "kind": null, "scope": null}
+  ]
+}

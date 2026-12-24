@@ -2,10 +2,10 @@
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.syrupy import HomeAssistantSnapshotExtension
+from syrupy.assertion import SnapshotAssertion
 
-from custom_components.nestbox.const import CONF_SLUG, DOMAIN
-
-from .common import SLUG
+from .common import make_entry
 
 
 @pytest.fixture(autouse=True)
@@ -16,6 +16,10 @@ def _custom_integrations(enable_custom_integrations: None) -> None:
 @pytest.fixture
 def config_entry() -> MockConfigEntry:
     """Return the entry of the published app."""
-    return MockConfigEntry(
-        domain=DOMAIN, title="Nestbox", data={CONF_SLUG: SLUG}, unique_id=SLUG
-    )
+    return make_entry()
+
+
+@pytest.fixture
+def snapshot(snapshot: SnapshotAssertion) -> SnapshotAssertion:
+    """Write Home Assistant's objects in a readable form."""
+    return snapshot.use_extension(HomeAssistantSnapshotExtension)
