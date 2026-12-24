@@ -41,16 +41,23 @@ sign-in, which needs a terminal. GitHub Actions runs it for amd64 and aarch64 on
 What it cannot reach is the Supervisor's part (ingress, the sidebar, options from the app's page), the sign-in and
 Remote Control; those are the same on both architectures and are tried on a Home Assistant host.
 
-`tools/test-ha-supervisor.sh` starts the published Supervisor and Home Assistant on a GitHub Actions runner and lets
-the Supervisor build and start the app on `main`, then update it to this checkout's. It checks that the update changes
-none of the app's entities; that requests from automations are answered, without a sign-in by a refusal; that the app
-offers the integration's setup while the integration is installed without an entry, and that no entry is made before
-that is confirmed, nor again after it was removed; that the integration takes the entities over, has them again after
-a restart of Home Assistant and of the app, and marks them when the app stops; that the app writes them itself once the
+`tools/test-ha-supervisor.sh` starts the published Supervisor and Home Assistant on a GitHub Actions runner and lets the
+Supervisor build and start the app on `main`, then update it to this checkout's. It checks that the update changes none
+of the app's entities; that requests from automations are answered, without a sign-in by a refusal; that the app offers
+the integration's setup while the integration is installed without an entry, and that no entry is made before that is
+confirmed, nor again after it was removed; that the integration takes the entities over, has them again after a restart
+of Home Assistant and of the app, and marks them when the app stops; that the app writes them itself once the
 integration is disabled or removed; that the integration's setup, on a system without the app, installs and starts it
 only after the confirmation, and once, also when its page is closed during the build and the setup is started again; and
-that with two Nestbox apps it asks which one. It takes over the machine's Docker, so it runs on GitHub Actions only,
-started by hand on a pushed branch:
+that with two Nestbox apps it asks which one, and the other gets a repair that sets it up.
+
+For what needs a Nestbox that is set up, a script stands in for the program `nestbox` in the running app, with the fixed
+answers in `tools/ha-payload/`, which the checks change: a folder removed and a sign-in that ends while Home Assistant
+is stopped are seen afterwards, the folder's entities gone, the sign-in with its repair and one event for automations; a
+repair closes when its reason is gone; and an app that ends with an error has a repair after its time, one that the user
+stops none. That time is 600 seconds. The copy of the integration there has 40 in its place, so that the run stays
+short; the integration's own tests check the real one. The script takes over the machine's Docker, so it runs on GitHub
+Actions only, started by hand on a pushed branch:
 
     gh workflow run ci.yml --ref <branch> -f job=supervisor
 

@@ -19,8 +19,23 @@
 # - with the entry disabled or removed the app writes them itself; enabled again, the integration has them;
 # - with no app and no repository the integration's setup asks, and only then installs and starts the app and shows it in
 #   the sidebar; closed during the build and started again it goes on with the same installation;
-# - with two Nestbox apps installed the setup asks which, and starts the chosen one.
-# Not reached: Home Assistant OS, a sign-in to Claude, the Marketplace's pages.
+# - a Nestbox that is set up (a stand-in, below) closes the repair of the unfinished setup, and what is open in it at
+#   first starts no automation; a folder removed while Home Assistant is stopped is gone afterwards, its registry entry
+#   included; a sign-in that ends meanwhile opens its repair and starts an automation once, and one that is back closes
+#   it;
+# - an app that ends with an error has a repair after its time, whose fix starts the app, and which closes when the app
+#   sends data again; an app that the user stops has none;
+# - with two Nestbox apps installed the setup asks which, and starts the chosen one; the other one has a repair, whose
+#   fix makes its entry.
+#
+# Nestbox cannot be set up without a sign-in to Claude. So a script stands in for the program nestbox in the running app:
+# it has the version of the image, or the app would install its own over it, waits where the app starts the keeper, and
+# answers the app's queries from files in /data/answers, at first those in tools/ha-payload/, which the checks change.
+#
+# The integration reports an app that ended with an error after 600 s and looks every 60 s. Its copy in this Home
+# Assistant has 40 and 10 s in their place, and is else the one in this checkout; the integration's own tests check the
+# real times.
+# Not reached: Home Assistant OS, a sign-in to Claude, Nestbox's own keeper, the Marketplace's pages.
 set -euo pipefail
 
 [ "${GITHUB_ACTIONS:-}" = true ] || { echo "runs on GitHub Actions only: it takes over the machine's Docker" >&2; exit 2; }
@@ -127,6 +142,38 @@ nestbox_apps() { ha apps | jq -c '[(.data.addons // .data.apps)[].slug | select(
 repository_added() { ha store | jq -e --arg url "$address" 'any(.data.repositories[]; .source == $url)'; }
 being_installed() { ha jobs info | jq -e --arg slug "$slug" \
   'any(.data.jobs[]; .name == "app_manager_install" and .reference == $slug and (.done | not))'; }
+app_state() { ha apps info "$slug" | jq -r .data.state; }
+app_is() { [ "$(app_state)" = "$1" ]; }
+# Home Assistant's open repairs of the integration, by their ids without the last part, which names the entry or, for
+# another app, ends its slug: Home Assistant adds them to the diagnostics of an entry. Works without an app.
+repairs() {
+  api GET "/diagnostics/config_entry/$entry" | jq -c '[.issues[].issue_id | sub("_[^_]+$"; "")] | sort'
+}
+repairs_are() { [ "$(repairs)" = "$1" ]; }
+# open_fix ID, submit_fix JSON, look_at_fix: the dialog of a repair, as the setup's page above.
+open_fix() {
+  page=$(api POST /repairs/issues/fix "{\"handler\":\"nestbox\",\"issue_id\":\"$1\"}"); flow=$(jq -r .flow_id <<<"$page")
+}
+submit_fix() { page=$(api POST "/repairs/issues/fix/$flow" "$1"); }
+look_at_fix() { page=$(api GET "/repairs/issues/fix/$flow"); }
+# put_in_app PATH: writes the standard input to a file in the app, at once.
+put_in_app() {
+  docker exec -i "$app" sh -c 'mkdir -p "$(dirname "$1")" && cat > "$1.new" && mv "$1.new" "$1"' sh "$1"
+}
+# change_answer NAME FILTER: what the stand-in for nestbox answers from now on.
+change_answer() {
+  local file=/data/answers/$1.json now
+  now=$(docker exec "$app" cat "$file" | jq "$2") && put_in_app "$file" <<<"$now"
+}
+shows() { body GET "/states/$1" | jq -e "$2"; }
+registered() {
+  sudo jq -e --arg id "$1" 'any(.data.entities[]; .entity_id == $id)' \
+    "$share/homeassistant/.storage/core.entity_registry"
+}
+not_registered() { [ "$(registered "$1")" = false ]; }
+# How often the automation that waits for the event entity ran for this event.
+ran() { docker logs homeassistant 2>&1 | grep -cF "[automation_ran] attention $1" || true; }
+has_run() { [ "$(ran "$1")" -ge 1 ]; }
 installations() { docker logs hassio_supervisor 2>&1 | grep -c "App '$slug' successfully installed" || true; }
 bridge() { docker exec "$app" /command/s6-svc "$@" /run/service/ha-bridge; }
 # The app looks every 30 s, and once more before it writes entities itself.
@@ -203,6 +250,9 @@ jq -e --arg slug "$slug" 'map({id, app, action, status})
 step "the integration takes them over"
 sudo mkdir -p "$share/homeassistant/custom_components"
 sudo cp -r "$root/custom_components/nestbox" "$share/homeassistant/custom_components/"
+times=$share/homeassistant/custom_components/nestbox/const.py
+sudo sed -i 's/^LOOK_EVERY = 60$/LOOK_EVERY = 10/; s/^APP_LIMIT = 600$/APP_LIMIT = 40/' "$times"
+[ "$(grep -cE '^(LOOK_EVERY = 10|APP_LIMIT = 40)$' "$times")" = 2 ] || fail "the times of the copy were not changed"
 ha_ok core restart
 wait_for "$soon" "installed without an entry, the app's entities" the_app_has_them
 wait_for "$soon" "the offer of the integration's setup" offered
@@ -283,6 +333,101 @@ ha apps info "$slug" | jq -e --arg version "$version" \
 wait_for "$soon" "the integration's entities" the_integration_has_them
 [ "$(entries)" = "[\"$entry\"]" ] || fail "not one entry: $(entries)"
 
+step "a Nestbox that is set up"
+wait_for "$soon" "the repair of the unfinished setup" repairs_are '["setup_unfinished"]'
+for part in status sessions login backup usage; do
+  put_in_app "/data/answers/$part.json" < "$root/tools/ha-payload/$part.json"
+done
+nestbox=/data/nestbox/versions/nestbox/$(docker exec "$app" cat /opt/nestbox/VERSION)/nestbox
+put_in_app "$nestbox" <<'STANDIN'
+#!/bin/sh
+case "$*" in
+  keeper) exec sleep 2147483647 ;;
+  "status --json") cat /data/answers/status.json ;;
+  "sessions --limit 0 --json") cat /data/answers/sessions.json ;;
+  "login --json") cat /data/answers/login.json ;;
+  "backup --json") cat /data/answers/backup.json ;;
+  "usage history --limit 1 --json") cat /data/answers/usage.json ;;
+  "settings --json") echo '{"nestbox":[]}' ;;
+  *) echo "$*" >> /data/answers/unknown; exit 2 ;;
+esac
+STANDIN
+docker exec "$app" sh -c 'chmod 755 "$1" && mkdir -p /data/nestbox/bin && ln -sf "$1" /data/nestbox/bin/nestbox' \
+  sh "$nestbox"
+put_in_app /data/nestbox/state/s6-keeper.env <<<"NESTBOX_KEEPER_EXE=/data/nestbox/bin/nestbox"
+docker exec "$app" /command/s6-svc -u /run/service/nestbox
+wait_for "$soon" "a folder of it" shows sensor.nestbox_folder_my_work '.state == "down"'
+wait_for "$soon" "its repair closed" repairs_are '[]'
+docker exec "$app" /command/s6-svstat -o up,wantedup /run/service/nestbox | grep -qx 'true true' \
+  || fail "the stand-in's keeper does not run"
+wait_for 30 "the folder's registry entry" registered sensor.nestbox_folder_my_work
+# An event is open and a session waits, but these are the first answers.
+for event in attention session run_finished; do
+  shows "event.nestbox_$event" '.state == "unknown"' >/dev/null || fail "event.nestbox_$event tells of the first answers"
+done
+made=$(api POST /config/automation/config/attention '{"alias": "attention", "mode": "queued",
+  "triggers": [{"trigger": "event.received", "target": {"entity_id": "event.nestbox_attention"},
+    "options": {"event_type": ["opened", "closed"]}}],
+  "actions": [{"action": "system_log.write", "data": {"level": "warning", "logger": "automation_ran",
+    "message": "attention {{ trigger.to_state.attributes.event_type }} {{ trigger.to_state.attributes.code }}"}}]}')
+[ "$(jq -r .result <<<"$made")" = ok ] || fail "no automation: $made"
+
+step "a folder and the sign-in go while Home Assistant is stopped"
+ha_ok core stop
+change_answer status '.folders |= map(select(.short == "entry")) | .host.logins[0].state = "invalid"
+  | .events = [{id: "99", code: "login_invalid", folder: "", what: "The sign-in is not valid.", todo: "Sign in again.",
+      brief: "signed out", needs_user: true, state: "open", started_at: "2026-12-24T09:00:00Z"}]'
+change_answer sessions '.sessions = [] | .total = 0'
+ha_ok core start
+wait_for "$soon" "the integration's entities" the_integration_has_them
+wait_for "$soon" "the repairs" repairs_are '["login_invalid","no_folder"]'
+wait_for 30 "the automation for the sign-in" has_run "opened login_invalid"
+wait_for 30 "the folder's registry entry gone" not_registered sensor.nestbox_folder_my_work
+[ "$(code GET /states/sensor.nestbox_folder_entry)" = 200 ] || fail "the other folder is gone too"
+[ "$(code GET /states/sensor.nestbox_folder_my_work)" = 404 ] || fail "the removed folder has a state"
+shows event.nestbox_attention '.attributes | .event_type == "opened" and .code == "login_invalid" and .folder == ""' \
+  >/dev/null || fail "the event does not tell of the sign-in: $(body GET /states/event.nestbox_attention)"
+# At least one more round of the app.
+sleep 35
+[ "$(ran "opened login_invalid")" = 1 ] || fail "the automation ran $(ran "opened login_invalid") times"
+[ "$(ran "closed folder_down")" = 1 ] || fail "the event of the removed folder closed $(ran "closed folder_down") times"
+
+step "the sign-in is back"
+change_answer status '.host.logins[0].state = "valid" | .events = [] | .folders += [.folders[0] + {short: "docs"}]'
+wait_for "$soon" "the repairs closed" repairs_are '[]'
+wait_for 30 "the automation for it" has_run "closed login_invalid"
+
+step "the app ends with an error"
+docker kill --signal KILL "$app" >/dev/null
+wait_for 30 "the app's error" app_is error
+sleep 5
+[ "$(repairs)" = '[]' ] || fail "a repair before its time: $(repairs)"
+wait_for 90 "the repair" repairs_are '["app_stopped"]'
+open_fix "app_stopped_$entry"
+page_shows '.type == "form" and .step_id == "confirm"' || fail "the fix does not ask: $page"
+app_is error || fail "the fix began before the user agreed: $(app_state)"
+submit_fix '{}'
+page_shows '.type == "progress" and .progress_action == "start"' || fail "the fix does not start the app: $page"
+wait_for 60 "the app started" app_is started
+# The dialog only does that when it is looked at again, so this closes by itself.
+wait_for "$soon" "the repair closed" repairs_are '[]'
+look_at_fix
+page_shows '.type == "abort" and .reason == "started"' || fail "the fix does not say what it did: $page"
+wait_for "$soon" "the integration's entities" the_integration_has_them
+docker logs "$app" 2>&1 | grep 'starting keeper: /data/nestbox/bin/nestbox' >/dev/null \
+  || fail "the stand-in is not there after a start"
+
+step "the user stops the app"
+ha_ok apps stop "$slug"
+app_is stopped || fail "the Supervisor does not say that the app is stopped: $(app_state)"
+# Longer than the error above took.
+sleep 75
+[ "$(repairs)" = '[]' ] || fail "a repair for the user's own stop: $(repairs)"
+ha_ok apps start "$slug"
+wait_for "$soon" "the integration's entities" the_integration_has_them
+docker exec "$app" sh -c '[ -s /data/answers/status.json ] && ! cat /data/answers/unknown 2>/dev/null' \
+  || fail "the app asked the stand-in for something it does not know"
+
 step "the setup with two apps"
 [ "$(code DELETE "/config/config_entries/entry/$entry")" = 200 ] || fail "the entry was not removed"
 other=$(slug_from "$address.git")
@@ -297,6 +442,15 @@ page_shows '.type == "progress" and .progress_action == "start"' || fail "the ch
 wait_for 120 "the setup's end" setup_ended
 page_shows '.type == "create_entry"' || fail "the setup made no entry: $page"
 ha apps info "$other" | jq -e '.data.state == "started"' >/dev/null || fail "the chosen app does not run"
+entry=$(jq -r .result.entry_id <<<"$page")
+wait_for "$soon" "the repairs, that of the app without an entry among them" \
+  repairs_are "[\"other_app_${slug%_nestbox}\",\"setup_unfinished\"]"
+open_fix "other_app_$slug"
+page_shows '.type == "form" and .step_id == "confirm"' || fail "the fix does not ask: $page"
+submit_fix '{}'
+page_shows '.type == "abort" and .reason == "set_up"' || fail "the fix made no entry: $page"
+[ "$(entries | jq length)" = 2 ] || fail "not two entries: $(entries)"
+wait_for "$soon" "its repair closed" repairs_are '["setup_unfinished"]'
 
 step "the logs"
 docker logs "$app" 2>&1 | grep ha-bridge || true
