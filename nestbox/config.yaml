@@ -26,6 +26,9 @@ host_uts: true
 hassio_api: true
 hassio_role: manager
 homeassistant_api: true
+# The app may ask Home Assistant to offer the setup of the integration nestbox (ha_announce in ha-link.sh). It does so
+# only where that integration is installed; the entry alone does nothing.
+discovery: [nestbox]
 # Options. The app reads them when it starts; a changed one is applied in the next panel window (Nestbox changes its
 # settings only from a terminal), and only when the option itself changed: a value set inside Nestbox
 # (in the Claude app or the terminal) stays until this option is changed again.

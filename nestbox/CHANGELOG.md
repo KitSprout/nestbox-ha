@@ -9,6 +9,8 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 - When an integration in Home Assistant answers the app at `/api/nestbox/state`, the app gives it Nestbox's state
   every 30 seconds and leaves the entities to it. When none answers, the app writes `sensor.nestbox_*` itself, as
   before.
+- Where the integration `nestbox` is installed in Home Assistant but not set up, the app has Home Assistant offer its
+  setup under **Settings → Devices & services**.
 - A run from an automation can name its model: `model` in the event `nestbox_run` goes to Claude Code as `--model`.
 - With two Nestbox apps on one Home Assistant, a request can name the one it is for: `app` in the event, the app's
   slug. An app does not answer a request that names another. The answer `nestbox_run_done` has `app` and `folder`.

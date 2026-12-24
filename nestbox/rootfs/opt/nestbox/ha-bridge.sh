@@ -5,6 +5,7 @@
 # - entities: while no integration has them and ha_entities is on, Nestbox's status and newest usage reading become
 #   sensor.nestbox_* states, posted through Home Assistant's REST state API when they change, all again every 60 s and
 #   after each reconnect; states that are no longer current are deleted.
+# - an integration that is installed but not set up: Home Assistant is asked to offer its setup (ha_announce).
 # - runs: one WebSocket (websocat) subscribes to the event nestbox_run; each request for this app goes to ha-run.sh,
 #   which answers with the event nestbox_run_done. The WebSocket also tells when Home Assistant restarted (it closes).
 . /opt/nestbox/ha-lib.sh
@@ -150,7 +151,7 @@ hand_over() {
   again=0; [ "$code" = 404 ] && again=1
   if [ ! -s "$NB_SELF" ] && ! nb_self "$HA_SOCK"; then
     # Without the app's slug an integration could not tell whose data they are. Not installed, none can answer.
-    if [ -e /config/custom_components/nestbox/manifest.json ]; then code=; mode=hold; else code=404; mode=own; fi
+    if [ -e "$HA_MANIFEST" ]; then code=; mode=hold; else code=404; mode=own; fi
     echo "$mode" > "$HA_DIR/mode"
     return
   fi
@@ -236,6 +237,8 @@ while :; do
     [ "$before" = own ] || renew
     write_states
   fi
+  # A 404 counts once it is decided on (own): while Home Assistant starts, the integration may be about to load.
+  if [ "$mode" = hold ]; then ha_announce ''; else ha_announce "$code"; fi
   # A first 404 is asked again soon, so that without an integration the entities do not wait.
   if [ "$mode" = hold ] && [ "$code" = 404 ] && [ "$again" = 0 ]; then pause 5; else pause "$interval"; fi
 done

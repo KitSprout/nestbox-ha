@@ -3,6 +3,8 @@
 . /opt/nestbox/env.sh
 HA_DIR=/run/nestbox/ha         # posted states, prompts and outputs of runs, the runs' lock
 HA_RUNS=/data/ha-runs          # the journal: one file per accepted run, removed once it is answered or given up
+HA_MANIFEST=/config/custom_components/nestbox/manifest.json   # there while the integration is installed
+HA_OFFER=/data/ha-discovery    # the uuid of the message that offers the integration's setup (ha_announce)
 HA_SOCK=$(cat /run/nestbox/ha-socket 2>/dev/null || true)
 mkdir -p "$HA_DIR/state" "$HA_RUNS"
 

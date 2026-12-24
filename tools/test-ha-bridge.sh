@@ -179,6 +179,12 @@ nothing_about() {
     && ! docker logs "$box" 2>&1 | grep -F " $1 "
 }
 called() { docker exec "$box" cat /data/calls 2>/dev/null | grep -qxF "$1"; }
+# announced N: how often the app offered the integration's setup so far; withdrawn N: how often it took the offer back,
+# each time a message the Supervisor held.
+announced() { [ "$(grep -c '^POST /discovery$' "$dir/log")" -eq "$1" ]; }
+withdrawn() {
+  holds "[.[] | select(.method == \"DELETE\" and (.path | startswith(\"/discovery/\"))) | .code] == [range($1) | 200]"
+}
 connected() { [ "$(grep -c '^GET /core/websocket' "$dir/log")" -ge "$1" ]; }
 
 # --- the scenarios
@@ -384,6 +390,50 @@ ask nestbox_run '{"id":"named","app":"44225ccf_nestbox","folder":"work","prompt"
   '{"id":"plain","folder":"work","prompt":"hello"}'
 within 15 "the answer" answered nestbox_run_done plain '.app == null and .status == "ok" and .folder == "work"'
 now "a request that names an app was taken" nothing_about named
+
+scenario "the integration is not installed"
+app
+within 15 "all states" all_states
+n=$(pushes); within 30 "five more rounds" pushed $((n + 5))
+now "the setup was offered" announced 0
+
+scenario "installed without an entry, then set up, then removed"
+app -e MANIFEST=1
+within 15 "the offer" announced 1
+now "the offer is not for this app" \
+  holds '[.[] | select(.path == "/discovery") | .body] == [{service: "nestbox", config: {slug: "44225ccf_nestbox"}}]'
+now "the offer came before the second 404" \
+  holds '(map(.path == "/discovery") | index(true)) as $i | [.[:$i][] | select(push)] | length >= 2'
+n=$(pushes); within 30 "five more rounds" pushed $((n + 5))
+now "the setup was offered again" announced 1
+now "the offer was taken back" withdrawn 0
+put code 200
+within 10 "the offer is taken back" withdrawn 1
+n=$(pushes); within 20 "three more rounds" pushed $((n + 3))
+now "it was taken back again" withdrawn 1
+put code 404
+within 15 "a new offer once the entry is gone" announced 2
+docker exec "$box" rm -r /config/custom_components/nestbox
+within 10 "the offer is taken back without the integration" withdrawn 2
+n=$(pushes); within 20 "three more rounds" pushed $((n + 3))
+now "the setup was offered without the integration" announced 2
+
+scenario "installed, but Home Assistant has not restarted"
+put handlers other
+app -e MANIFEST=1
+within 15 "all states" all_states
+n=$(pushes); within 20 "three more rounds" pushed $((n + 3))
+now "the setup was offered" announced 0
+put handlers nestbox
+within 10 "the offer" announced 1
+
+scenario "the offer outlasts the app's container"
+app -e MANIFEST=1
+within 15 "the offer" announced 1
+stop
+put code 200
+docker start "$box" >/dev/null
+within 15 "the offer is taken back" withdrawn 1
 
 # A reconnect starts one round at once; after it a round comes every 10 s again, not every 5.
 scenario "handed, after a reconnect"
