@@ -8,6 +8,10 @@
 # - the app comes from the repository's real address: git in the Supervisor's container reads that address from a
 #   copy of this checkout, so the app has the slug it has everywhere;
 # - without the integration the app writes its entities, and an update from the app on main changes none of them;
+# - requests from automations are answered, those that name another app are not; without a sign-in no run and no action
+#   is possible, and the answer says so;
+# - where the integration is installed without an entry the app has Home Assistant offer its setup, and takes the offer
+#   back once there is an entry;
 # - the integration, set up through its own flow, takes these entities over under their ids; after a restart of Home
 #   Assistant it has them again, and the app wrote none meanwhile;
 # - when the app stops they become unavailable, and come back with it;
@@ -56,6 +60,20 @@ core_ws() {
     | docker exec -i "$app" sh -c 'websocat -t -E --ws-c-uri=ws://supervisor/core/websocket - \
         "ws-c:unix:$(cat /run/nestbox/ha-socket)"' | grep '"id":1' | jq -e .success >/dev/null || fail "WebSocket: $1"
 }
+# answers DONE EVENT DATA...: Home Assistant fires the event once for each of the data; prints the data of the events
+# DONE that come within 10 s, by id.
+answers() {
+  local answer=$1 event=$2 n=1; shift 2
+  {
+    printf '%s\n' '{"type":"auth","access_token":"none"}' \
+      "{\"id\":1,\"type\":\"subscribe_events\",\"event_type\":\"$answer\"}"
+    for data in "$@"; do
+      n=$((n + 1)); printf '{"id":%s,"type":"fire_event","event_type":"%s","event_data":%s}\n' "$n" "$event" "$data"
+    done
+    sleep 10
+  } | docker exec -i "$app" sh -c 'websocat -t -E --ws-c-uri=ws://supervisor/core/websocket - \
+        "ws-c:unix:$(cat /run/nestbox/ha-socket)"' | jq -c 'select(.type == "event") | .event.data' | jq -s -c 'sort_by(.id)'
+}
 # Without a sign-in Nestbox is not set up: these are the entities it then has.
 entities='["sensor.nestbox_run","sensor.nestbox_status"]'
 states() { body GET /states | jq -c '[.[] | select(.entity_id | startswith("sensor.nestbox_"))] | sort_by(.entity_id)'; }
@@ -73,6 +91,14 @@ they_are_unavailable() { theirs | jq -e --argjson ids "$entities" \
 changed_at() { theirs | jq -c 'map(.last_changed)'; }
 changed_since() { the_integration_has_them && [ "$(changed_at)" != "$1" ]; }
 the_app_wrote_one() { theirs 2>/dev/null | jq -e 'any(.[]; .context.user_id != null)'; }
+# The app's discovery message, in the Supervisor's own file: only Home Assistant may ask the Supervisor for it.
+offers() { sudo jq --arg slug "$slug" '[.discovery[] | select((.app // .addon) == $slug)]' "$share/discovery.json"; }
+offered() { offers | jq -e --arg slug "$slug" 'map({service, config}) == [{service: "nestbox", config: {slug: $slug}}]'; }
+not_offered() { ! offers 2>/dev/null | jq -e 'length > 0'; }
+# The integration's entry, whether the setup below or the offer's made it.
+has_entry() {
+  entry=$(body GET '/config/config_entries/entry?domain=nestbox' | jq -r '.[0].entry_id // empty') && [ -n "$entry" ]
+}
 bridge() { docker exec "$app" /command/s6-svc "$@" /run/service/ha-bridge; }
 # The app looks every 30 s, and once more before it writes entities itself.
 soon=120
@@ -126,16 +152,34 @@ fi
 echo "app $(ha apps info "$slug" | jq -r .data.version)"
 wait_for "$soon" "its entities" the_app_has_them
 [ "$(shown)" = "$before" ] || fail "the update changed the entities: $(shown)"
+not_offered >/dev/null || fail "the app offers an integration that is not installed: $(offers)"
+
+step "requests without a sign-in"
+got=$(answers nestbox_run_done nestbox_run '{"id":"1","folder":"work","prompt":"hello"}' \
+  "{\"id\":\"2\",\"app\":\"$slug\",\"folder\":\"work\",\"prompt\":\"hello\"}" \
+  '{"id":"3","app":"another_nestbox","folder":"work","prompt":"hello"}')
+echo "$got"
+jq -e --arg slug "$slug" 'map({id, app, folder, status})
+  == [("1", "2") | {id: ., app: $slug, folder: "work", status: "not_ready"}]' <<<"$got" >/dev/null \
+  || fail "the runs were not answered like this"
+got=$(answers nestbox_action_done nestbox_action \
+  "{\"id\":\"1\",\"app\":\"$slug\",\"action\":\"backup_now\"}" '{"id":"2","app":"another_nestbox","action":"backup_now"}')
+echo "$got"
+jq -e --arg slug "$slug" 'map({id, app, action, status})
+  == [{id: "1", app: $slug, action: "backup_now", status: "error"}]' <<<"$got" >/dev/null \
+  || fail "the action was not answered like this"
 
 step "the integration takes them over"
 sudo mkdir -p "$share/homeassistant/custom_components"
 sudo cp -r "$root/custom_components/nestbox" "$share/homeassistant/custom_components/"
 ha_ok core restart
 wait_for "$soon" "installed without an entry, the app's entities" the_app_has_them
+wait_for "$soon" "the offer of the integration's setup" offered
 flow=$(body POST /config/config_entries/flow '{"handler":"nestbox"}') || fail "the setup did not answer"
-entry=$(jq -r '.result.entry_id // empty' <<<"$flow")
-[ -n "$entry" ] || fail "the setup made no entry: $flow"
+echo "the setup: $(jq -c '{type, reason}' <<<"$flow")"
+wait_for 30 "its entry" has_entry
 wait_for "$soon" "the integration's entities" the_integration_has_them
+wait_for "$soon" "the offer taken back" not_offered
 shown | jq .
 
 step "a restart of Home Assistant"

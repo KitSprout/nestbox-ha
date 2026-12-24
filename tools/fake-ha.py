@@ -4,15 +4,17 @@
     fake-ha.py SOCKET STATEDIR
 
 Serves on a unix socket what the app's link to Home Assistant uses: the REST API under /core/api/ (states, events,
-config, and nestbox/state as an integration would), the WebSocket, and the Supervisor's /addons/self/info. The test
-steers it through files in STATEDIR, each read at every request:
+config, the integrations it can set up, and nestbox/state as an integration would), the WebSocket, and the Supervisor's
+/addons/self/info and /discovery. The test steers it through files in STATEDIR, each read at every request:
 
     code         the answer to POST nestbox/state (default 404)
     delay        seconds before that answer
     core         Home Assistant's state in its config (default RUNNING)
     self         the JSON of /addons/self/info; without it the answer is 403
+    handlers     the integrations Home Assistant can set up, one per line (default nestbox)
     states       at the start: ids of states that already exist, one per line
     drop         closes the open WebSockets, and is removed
+    send         events to fire, one {"event", "data"} on each line; removed when all have a subscriber and are sent
 
 and reads what happened: `log` has one line "METHOD PATH" for each request, `requests` the same requests as JSON lines
 with the answer's code and the body, `states.json` the states as they are now.
@@ -35,6 +37,7 @@ from http.server import BaseHTTPRequestHandler
 SOCKET, DIR = sys.argv[1], pathlib.Path(sys.argv[2])
 LOCK = threading.Lock()
 STATES = {}
+MESSAGES = {}
 
 
 def setting(name, default):
@@ -106,6 +109,8 @@ class Handler(BaseHTTPRequestHandler):
             self.answer(200, {"message": "API running."})
         elif self.path == "/core/api/config":
             self.answer(200, {"state": setting("core", "RUNNING")})
+        elif self.path == "/core/api/config/config_entries/flow_handlers":
+            self.answer(200, ["mqtt", *setting("handlers", "nestbox").split()])
         elif self.path == "/core/api/states":
             with LOCK:
                 states = list(STATES.values())
@@ -126,12 +131,25 @@ class Handler(BaseHTTPRequestHandler):
                 STATES[entity] = {"entity_id": entity, **body}
                 save_states()
             self.answer(code, STATES[entity], body)
+        elif self.path == "/discovery":
+            # The same message again keeps its uuid.
+            with LOCK:
+                uuid = MESSAGES.setdefault(json.dumps(body, sort_keys=True), hashlib.md5(os.urandom(8)).hexdigest())
+            self.answer(200, {"result": "ok", "data": {"uuid": uuid}}, body)
         elif self.path.startswith("/core/api/events/"):
             self.answer(200, {"message": "fired"}, body)
         else:
             self.answer(404, {"message": "Not found"}, body)
 
     def do_DELETE(self):
+        if self.path.startswith("/discovery/"):
+            uuid = self.path.rsplit("/", 1)[1]
+            with LOCK:
+                held = [k for k, v in MESSAGES.items() if v == uuid]
+                for k in held:
+                    del MESSAGES[k]
+            self.answer(200 if held else 404, {"result": "ok" if held else "error"})
+            return
         entity = self.path.rsplit("/", 1)[1]
         with LOCK:
             known = self.path.startswith("/core/api/states/") and STATES.pop(entity, None) is not None
@@ -150,8 +168,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Sec-WebSocket-Accept", base64.b64encode(hashlib.sha1(key.encode()).digest()).decode())
         self.end_headers()
         self.close_connection = True
+        self.writing = threading.Lock()
+        self.subscribed = {}
         with LOCK:
-            OPEN.add(self.connection)
+            OPEN.add(self)
         try:
             self.say({"type": "auth_required", "ha_version": "stand-in"})
             while True:
@@ -166,11 +186,12 @@ class Handler(BaseHTTPRequestHandler):
                         self.say({"type": "auth_ok", "ha_version": "stand-in"})
                     else:
                         self.say({"id": message["id"], "type": "result", "success": True, "result": None})
+                        self.subscribed[message.get("event_type")] = message["id"]
         except (OSError, EOFError):
             pass
         finally:
             with LOCK:
-                OPEN.discard(self.connection)
+                OPEN.discard(self)
 
     def exactly(self, n):
         data = self.rfile.read(n)
@@ -191,8 +212,9 @@ class Handler(BaseHTTPRequestHandler):
     def write_frame(self, kind, data):
         head = bytes([128 | kind])
         head += bytes([len(data)]) if len(data) < 126 else bytes([126]) + struct.pack("!H", len(data))
-        self.wfile.write(head + data)
-        self.wfile.flush()
+        with self.writing:
+            self.wfile.write(head + data)
+            self.wfile.flush()
 
     def say(self, message):
         # Without spaces, as Home Assistant writes it.
@@ -202,17 +224,43 @@ class Handler(BaseHTTPRequestHandler):
 OPEN = set()
 
 
+def fire():
+    """Send the events the test asks for, all at once, when each has a subscriber."""
+    try:
+        events = [json.loads(line) for line in (DIR / "send").read_text().splitlines()]
+    except FileNotFoundError:
+        return
+    with LOCK:
+        handlers = list(OPEN)
+    if not all(any(e["event"] in h.subscribed for h in handlers) for e in events):
+        return
+    # Removed first: an event is never sent twice, whatever happens to a connection.
+    (DIR / "send").unlink()
+    for n, e in enumerate(events):
+        for h in handlers:
+            if e["event"] in h.subscribed:
+                h.say({"type": "event", "event": {
+                    "event_type": e["event"], "data": e["data"], "origin": "LOCAL",
+                    "time_fired": "2026-12-20T09:30:00+00:00",
+                    "context": {"id": f"c{n}", "parent_id": None, "user_id": "u1"},
+                }, "id": h.subscribed[e["event"]]})
+
+
 def watch():
-    """Close the open WebSockets when the test asks for it."""
+    """Fire events and close the open WebSockets when the test asks for it."""
     while True:
         time.sleep(0.1)
+        try:
+            fire()
+        except OSError:
+            pass
         if (DIR / "drop").exists():
             (DIR / "drop").unlink()
             with LOCK:
-                connections = list(OPEN)
-            for connection in connections:
+                handlers = list(OPEN)
+            for handler in handlers:
                 try:
-                    connection.shutdown(2)
+                    handler.connection.shutdown(2)
                 except OSError:
                     pass
 
