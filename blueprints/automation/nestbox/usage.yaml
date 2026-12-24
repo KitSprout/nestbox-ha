@@ -1,0 +1,66 @@
+blueprint:
+  name: "Nestbox: usage passes a threshold"
+  description: >-
+    Sends one notification when a usage limit of your Claude account rises above a percentage, and the next one when it
+    does so again after it was lower. Make one automation for each limit you want to watch.
+  domain: automation
+  author: KitSprout
+  source_url: https://github.com/KitSprout/nestbox-ha/blob/main/blueprints/automation/nestbox/usage.yaml
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    usage_sensor:
+      name: Usage limit
+      description: The usage sensor of the limit, such as "Usage, weekly, all models".
+      selector:
+        entity:
+          filter:
+            integration: nestbox
+            domain: sensor
+            unit_of_measurement: "%"
+    threshold:
+      name: Threshold
+      description: The notification comes when more than this is used.
+      default: 80
+      selector:
+        number:
+          min: 0
+          max: 99
+          unit_of_measurement: "%"
+    notify_action:
+      name: Notification action
+      description: >-
+        The action that sends the notification, such as notify.mobile_app_my_phone. It gets a title and a message.
+        Developer tools > Actions lists yours.
+      default: notify.notify
+      selector:
+        text:
+
+mode: queued
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input usage_sensor
+    above: !input threshold
+
+# The trigger also fires when a value above the threshold comes back after the sensor had none, as after each restart of
+# Home Assistant or the app. That is news only if there was no notification since the limit was last reset, which is sure
+# when there was none in the seven days before its next reset: that long is a weekly limit, and the others are shorter.
+conditions:
+  - condition: template
+    value_template: >-
+      {% set reset = as_datetime(trigger.to_state.attributes.resets_at, none) %}
+      {% set told = this.attributes.last_triggered %}
+      {{ (trigger.from_state is not none and is_number(trigger.from_state.state))
+         or told is none
+         or (reset is not none and told < reset - timedelta(days=7)) }}
+
+actions:
+  - variables:
+      resets_at: "{{ trigger.to_state.attributes.resets_at or '' }}"
+  - action: !input notify_action
+    data:
+      title: "{{ trigger.to_state.name }}: {{ trigger.to_state.state }} %"
+      message: >-
+        More than {{ '%g' | format(trigger.above) }} % is used.
+        {% if resets_at %}It resets on {{ as_timestamp(resets_at) | timestamp_custom('%Y-%m-%d %H:%M') }}.{% endif %}

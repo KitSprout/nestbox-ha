@@ -1,0 +1,60 @@
+blueprint:
+  name: "Nestbox: a session waits or has finished"
+  description: >-
+    Sends a notification when a Claude Code session in one of Nestbox's folders waits for you, or has finished what it
+    was doing. Nestbox's sessions are looked at every 30 seconds, so a shorter wait may go unnoticed.
+  domain: automation
+  author: KitSprout
+  source_url: https://github.com/KitSprout/nestbox-ha/blob/main/blueprints/automation/nestbox/session.yaml
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    event_entity:
+      name: Event
+      description: The event "Session" of your Nestbox.
+      default: event.nestbox_session
+      selector:
+        entity:
+          filter:
+            integration: nestbox
+            domain: event
+    event_types:
+      name: Notify when
+      default:
+        - waiting
+        - finished
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: A session waits for you
+              value: waiting
+            - label: A session has finished
+              value: finished
+    notify_action:
+      name: Notification action
+      description: >-
+        The action that sends the notification, such as notify.mobile_app_my_phone. It gets a title and a message.
+        Developer tools > Actions lists yours.
+      default: notify.notify
+      selector:
+        text:
+
+mode: queued
+max: 50
+
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: !input event_entity
+    options:
+      event_type: !input event_types
+
+actions:
+  - action: !input notify_action
+    data:
+      title: >-
+        Nestbox: {{ 'waits for you' if trigger.to_state.attributes.event_type == 'waiting' else 'finished' }}
+        ({{ trigger.to_state.attributes.folder }})
+      # A session may have no title, and the integration's option can hide it.
+      message: "{{ trigger.to_state.attributes.title or trigger.to_state.attributes.address or 'A session' }}"

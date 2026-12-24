@@ -49,6 +49,8 @@ Assistant with its Supervisor. A change of the app is also tried on a Home Assis
 - **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`nestbox/translations/en.yaml`** when
   an option changes.
 - **`custom_components/nestbox/translations/`**, both languages, when a text of the integration changes.
+- **`blueprints/automation/nestbox/`** when an entity they use changes: a user's import is a copy, which goes on with the
+  entity ids, attributes and event types of the day it was made.
 - **`README.md` and `README.zh-TW.md`** together, at the same place, with the same steps, options and paths. If you
   cannot write Chinese, change the English and say so in the pull request.
 - **`docs/development.md`** when the layout, the services or the release steps change.
