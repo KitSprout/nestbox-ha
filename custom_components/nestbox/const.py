@@ -10,6 +10,9 @@ CONF_SESSION_TITLES = "session_titles"
 # The events of Home Assistant by which the app is asked for a run, and answers it.
 EVENT_RUN = "nestbox_run"
 EVENT_RUN_DONE = "nestbox_run_done"
+# The same for what its buttons do.
+EVENT_ACTION = "nestbox_action"
+EVENT_ACTION_DONE = "nestbox_action_done"
 
 # The form of the data the app sends, and of the answers it gets.
 PROTOCOL = 1

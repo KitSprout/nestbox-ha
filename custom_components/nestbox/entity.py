@@ -9,11 +9,12 @@ from .const import DOMAIN
 
 if TYPE_CHECKING:
     from .hub import NestboxHub
+    from .models import EntityRef
     from .takeover import IdWish
 
 
 # The entities each folder and each usage limit has, by their keys. They go with it.
-FOLDER_KEYS = ("folder", "memory")
+FOLDER_KEYS = ("folder", "memory", "restart")
 LIMIT_KEYS = ("usage", "reset")
 
 
@@ -25,6 +26,11 @@ def limit_name(kind: str | None, scope: str | None) -> str:
 def unique_id(slug: str, key: str, folder: str | None = None) -> str:
     """Return the unique id of an entity; a folder counts by its name as it is."""
     return f"{slug}_{key}" if folder is None else f"{slug}_{key}_{folder}"
+
+
+def folder_end(ref: EntityRef) -> str:
+    """Return the folder's part of the id the app uses for its sensor."""
+    return ref.entity_id.removeprefix("sensor.nestbox_").removeprefix("folder_")
 
 
 class NestboxEntity(Entity):

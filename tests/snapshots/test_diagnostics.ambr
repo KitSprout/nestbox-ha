@@ -337,6 +337,16 @@
       }),
       dict({
         'disabled': False,
+        'shows': 'restart',
+        'state': 'unknown',
+      }),
+      dict({
+        'disabled': False,
+        'shows': 'restart',
+        'state': 'unknown',
+      }),
+      dict({
+        'disabled': False,
         'shows': 'run',
         'state': 'running',
       }),

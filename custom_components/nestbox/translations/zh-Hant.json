@@ -62,6 +62,17 @@
     }
   },
   "entity": {
+    "button": {
+      "backup_now": {
+        "name": "立即備份"
+      },
+      "check_update": {
+        "name": "檢查並安裝 Claude Code 更新"
+      },
+      "restart": {
+        "name": "重新啟動資料夾 {folder}"
+      }
+    },
     "event": {
       "attention": {
         "name": "需要你處理",
@@ -503,11 +514,17 @@
     }
   },
   "exceptions": {
+    "action_failed": {
+      "message": "{app} 沒有完成這項要求：{message}"
+    },
     "app_not_running": {
       "message": "{app} app 沒有執行。請到「設定 > 應用程式」啟動它。"
     },
     "login_invalid": {
       "message": "Nestbox 沒有登入 Claude。請開啟 {app} 的面板，按 + 開新視窗，就能重新登入。"
+    },
+    "no_answer": {
+      "message": "{app} 在 {seconds} 秒內沒有回應。app 的日誌可能會說明原因。"
     },
     "no_data": {
       "message": "Home Assistant 沒有 {app} 目前的資料。請到「設定 > 應用程式」確認 app 正在執行，而且是最新版本。app 或 Home Assistant 啟動後，大約一分鐘內會收到資料。"

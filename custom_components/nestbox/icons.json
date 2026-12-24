@@ -1,5 +1,16 @@
 {
   "entity": {
+    "button": {
+      "backup_now": {
+        "default": "mdi:cloud-upload-outline"
+      },
+      "check_update": {
+        "default": "mdi:package-up"
+      },
+      "restart": {
+        "default": "mdi:restart"
+      }
+    },
     "event": {
       "attention": {
         "default": "mdi:bell-alert-outline"

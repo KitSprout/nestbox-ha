@@ -62,6 +62,17 @@
     }
   },
   "entity": {
+    "button": {
+      "backup_now": {
+        "name": "Back up now"
+      },
+      "check_update": {
+        "name": "Check for and install Claude Code updates"
+      },
+      "restart": {
+        "name": "Restart folder {folder}"
+      }
+    },
     "event": {
       "attention": {
         "name": "Needs you",
@@ -503,11 +514,17 @@
     }
   },
   "exceptions": {
+    "action_failed": {
+      "message": "{app} did not do it: {message}"
+    },
     "app_not_running": {
       "message": "The app {app} does not run. Start it under Settings > Apps."
     },
     "login_invalid": {
       "message": "Nestbox is not signed in to Claude. Open the panel of {app} and start a new window there with +: it lets you sign in again."
+    },
+    "no_answer": {
+      "message": "{app} did not answer within {seconds} seconds. Its log may say why."
     },
     "no_data": {
       "message": "Home Assistant has no current data of {app}. Check under Settings > Apps that the app runs and is up to date. After a start of the app or Home Assistant the data come within about a minute."
