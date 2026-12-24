@@ -1,0 +1,45 @@
+# The checks of the Home Assistant integration in custom_components/nestbox: pytest, ruff and mypy.
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]
+# respx changes httpx when it loads, and nothing here uses it.
+addopts = "-p no:respx"
+
+[tool.coverage.run]
+source = ["custom_components/nestbox"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+# The stand-in for Home Assistant of the app's own test, not part of the integration.
+extend-exclude = ["tools"]
+
+[tool.ruff.lint]
+select = ["ASYNC", "B", "C", "D", "E", "F", "I", "N", "PERF", "PL", "PT", "RET", "RUF", "SIM", "TRY", "UP", "W"]
+ignore = [
+  "E501", # the formatter breaks the lines
+  "PLR2004", # numbers in comparisons
+  "TRY003", # messages stand where they are raised
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components", "tests"]
+combine-as-imports = true
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+explicit_package_bases = true

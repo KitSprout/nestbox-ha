@@ -7,10 +7,11 @@
 # Checked:
 # - the app comes from the repository's real address: git in the Supervisor's container reads that address from a
 #   copy of this checkout, so the app has the slug it has everywhere;
-# - without an integration the app writes its entities;
-# - a view of an integration (tools/ha-probe) is reached from the app through the Supervisor, and takes over these
-#   entities under their ids; it answers again after a restart of Home Assistant, and no 404 is answered meanwhile;
-# - a disabled and a removed entry answer 404, and the app's bridge, started again, writes its entities.
+# - without the integration the app writes its entities, and an update from the app on main changes none of them;
+# - the integration, set up through its own flow, takes these entities over under their ids; after a restart of Home
+#   Assistant it has them again, and the app wrote none meanwhile;
+# - when the app stops they become unavailable, and come back with it;
+# - with the entry disabled or removed the app writes them itself; enabled again, the integration has them.
 # Not reached: Home Assistant OS, a sign-in to Claude, the Marketplace's pages.
 set -euo pipefail
 
@@ -55,14 +56,24 @@ core_ws() {
     | docker exec -i "$app" sh -c 'websocat -t -E --ws-c-uri=ws://supervisor/core/websocket - \
         "ws-c:unix:$(cat /run/nestbox/ha-socket)"' | grep '"id":1' | jq -e .success >/dev/null || fail "WebSocket: $1"
 }
-bridge() { docker exec "$app" /command/s6-svc "$@" /run/service/ha-bridge; }
-
+# Without a sign-in Nestbox is not set up: these are the entities it then has.
 entities='["sensor.nestbox_run","sensor.nestbox_status"]'
-hand_over() { code POST /nestbox/state "{\"entities\":$entities}"; }
-hands_over() { [ "$(hand_over)" = 200 ]; }
 states() { body GET /states | jq -c '[.[] | select(.entity_id | startswith("sensor.nestbox_"))] | sort_by(.entity_id)'; }
-ids_are_ours() { [ "$(states | jq -c 'map(.entity_id)')" = "$entities" ]; }
-written_by() { ids_are_ours && [ "$(states | jq -c 'map(.attributes.written_by) | unique')" = "$1" ]; }
+# What a state shows, without its times.
+shown() { states | jq -c 'map({entity_id, state, attributes})'; }
+# A state the app wrote through Home Assistant's API names the user it came from; an entity's own state names none.
+the_app_has_them() { states | jq -e --argjson ids "$entities" \
+  'map(.entity_id) == $ids and all(.[]; .context.user_id != null and .state != "unavailable")'; }
+# The integration has more entities than these.
+theirs() { states | jq -c --argjson ids "$entities" 'map(select(.entity_id | IN($ids[])))'; }
+the_integration_has_them() { theirs | jq -e --argjson ids "$entities" \
+  'map(.entity_id) == $ids and all(.[]; .context.user_id == null and .state != "unavailable")'; }
+they_are_unavailable() { theirs | jq -e --argjson ids "$entities" \
+  'map(.entity_id) == $ids and all(.[]; .context.user_id == null and .state == "unavailable")'; }
+the_app_wrote_one() { theirs 2>/dev/null | jq -e 'any(.[]; .context.user_id != null)'; }
+bridge() { docker exec "$app" /command/s6-svc "$@" /run/service/ha-bridge; }
+# The app looks every 30 s, and once more before it writes entities itself.
+soon=120
 
 step "Supervisor"
 versions=$(curl -fsS --retry 3 https://version.home-assistant.io/stable.json)
@@ -70,7 +81,8 @@ image=ghcr.io/home-assistant/amd64-hassio-supervisor:$(jq -r .supervisor <<<"$ve
 mkdir -p "$share"
 git init -q --bare "$share/nestbox-ha.git"
 git -C "$share/nestbox-ha.git" symbolic-ref HEAD refs/heads/main
-git -C "$root" push -q "$share/nestbox-ha.git" HEAD:refs/heads/main
+# First the app on main, then this checkout's.
+git -C "$root" push -q "$share/nestbox-ha.git" origin/main:refs/heads/main
 docker run -d --name hassio_supervisor --privileged \
   --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
   -v /run/docker.sock:/run/docker.sock:rw -v /run/dbus:/run/dbus:ro -v /run/supervisor:/run/os:rw \
@@ -98,46 +110,59 @@ ha_ok store add "$address"
 ha_ok apps install "$slug"
 ha_ok apps start "$slug"
 echo "app $(ha apps info "$slug" | jq -r .data.version), slug $slug"
-wait_for 180 "the app's entities" ids_are_ours
-states | jq .
+wait_for "$soon" "the entities of the app on main" the_app_has_them
+before=$(shown); jq . <<<"$before"
 
-step "an integration takes them over"
-[ "$(hand_over)" = 404 ] || fail "without the integration the path should answer 404"
+step "the update to this checkout's app"
+git -C "$root" push -q --force "$share/nestbox-ha.git" HEAD:refs/heads/main
+if [ "$(ha apps info "$slug" | jq -r .data.version)" != "$(sed -n 's/^version: "\(.*\)"$/\1/p' "$root/nestbox/config.yaml")" ]; then
+  ha_ok store reload
+  ha_ok apps update "$slug"
+fi
+echo "app $(ha apps info "$slug" | jq -r .data.version)"
+wait_for "$soon" "its entities" the_app_has_them
+[ "$(shown)" = "$before" ] || fail "the update changed the entities: $(shown)"
+
+step "the integration takes them over"
 sudo mkdir -p "$share/homeassistant/custom_components"
-sudo cp -r "$root/tools/ha-probe/nestbox" "$share/homeassistant/custom_components/"
+sudo cp -r "$root/custom_components/nestbox" "$share/homeassistant/custom_components/"
 ha_ok core restart
-# The bridge is stopped, so that it does not write these entities; the requests come from here.
-bridge -wD -T 20000 -d
-entry=$(body POST /config/config_entries/flow '{"handler":"nestbox"}' | jq -r '.result.entry_id // empty')
-[ -n "$entry" ] || fail "the entry was not created"
-wait_for 30 "the first 200" hands_over
-written_by '["probe"]' || fail "the entities were not taken over: $(states)"
+wait_for "$soon" "installed without an entry, the app's entities" the_app_has_them
+flow=$(body POST /config/config_entries/flow '{"handler":"nestbox"}') || fail "the setup did not answer"
+entry=$(jq -r '.result.entry_id // empty' <<<"$flow")
+[ -n "$entry" ] || fail "the setup made no entry: $flow"
+wait_for "$soon" "the integration's entities" the_integration_has_them
+shown | jq .
 
 step "a restart of Home Assistant"
-codes=$(mktemp)
 ha_ok core restart &
 restart=$!
-while kill -0 "$restart" 2>/dev/null; do hand_over >> "$codes" || true; sleep 1; done
+while kill -0 "$restart" 2>/dev/null; do
+  the_app_wrote_one >/dev/null 2>&1 && fail "the app wrote an entity during the restart: $(states)"
+  sleep 1
+done
 wait "$restart" || fail "the restart failed"
-# Also right after the restart: until then the Supervisor itself answers, with 502.
-again() { hand_over | tee -a "$codes" | grep -qx 200; }
-wait_for 60 "200 again" again
-echo "answers during the restart:"; uniq -c "$codes"
-grep -qx 502 "$codes" || fail "no 502 was seen, so the restart was not observed"
-grep -qx 404 "$codes" && fail "a 404 reached the app during the restart"
-written_by '["probe"]' || fail "the entities did not come back: $(states)"
+wait_for "$soon" "the integration's entities again" the_integration_has_them
+
+step "the app stops and starts"
+bridge -wD -T 20000 -d
+wait_for 10 "unavailable" they_are_unavailable
+bridge -u
+wait_for "$soon" "back" the_integration_has_them
+ha_ok apps restart "$slug"
+wait_for "$soon" "back after a restart of the app" the_integration_has_them
 
 step "disabled, enabled, removed"
 core_ws "{\"id\":1,\"type\":\"config_entries/disable\",\"entry_id\":\"$entry\",\"disabled_by\":\"user\"}"
-[ "$(hand_over)" = 404 ] || fail "a disabled entry should answer 404"
+wait_for "$soon" "disabled: the app's entities" the_app_has_them
 core_ws "{\"id\":1,\"type\":\"config_entries/disable\",\"entry_id\":\"$entry\",\"disabled_by\":null}"
-wait_for 30 "200 after enabling" hands_over
-written_by '["probe"]' || fail "the entities did not come back: $(states)"
+wait_for "$soon" "enabled: the integration's entities" the_integration_has_them
 [ "$(code DELETE "/config/config_entries/entry/$entry")" = 200 ] || fail "the entry was not removed"
-[ "$(hand_over)" = 404 ] || fail "a removed entry should answer 404"
-bridge -u
-wait_for 120 "the app's entities again" written_by '[null]'
+wait_for "$soon" "removed: the app's entities" the_app_has_them
+[ "$(shown)" = "$before" ] || fail "they are not as they were: $(shown)"
 
+step "the logs"
+docker logs "$app" 2>&1 | grep ha-bridge || true
 # Home Assistant always warns about a custom integration: without that line its log was not read.
 docker logs homeassistant 2>&1 | grep 'custom integration nestbox' >/dev/null || fail "Home Assistant's log was not read"
 docker logs homeassistant 2>&1 | grep -i nestbox | grep ERROR && fail "Home Assistant logged errors about nestbox"
