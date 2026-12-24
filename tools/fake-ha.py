@@ -13,6 +13,7 @@ steers it through files in STATEDIR, each read at every request:
     self         the JSON of /addons/self/info; without it the answer is 403
     states       at the start: ids of states that already exist, one per line
     drop         closes the open WebSockets, and is removed
+    send         events to fire, one {"event", "data"} on each line; removed when all have a subscriber and are sent
 
 and reads what happened: `log` has one line "METHOD PATH" for each request, `requests` the same requests as JSON lines
 with the answer's code and the body, `states.json` the states as they are now.
@@ -150,8 +151,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Sec-WebSocket-Accept", base64.b64encode(hashlib.sha1(key.encode()).digest()).decode())
         self.end_headers()
         self.close_connection = True
+        self.writing = threading.Lock()
+        self.subscribed = {}
         with LOCK:
-            OPEN.add(self.connection)
+            OPEN.add(self)
         try:
             self.say({"type": "auth_required", "ha_version": "stand-in"})
             while True:
@@ -166,11 +169,12 @@ class Handler(BaseHTTPRequestHandler):
                         self.say({"type": "auth_ok", "ha_version": "stand-in"})
                     else:
                         self.say({"id": message["id"], "type": "result", "success": True, "result": None})
+                        self.subscribed[message.get("event_type")] = message["id"]
         except (OSError, EOFError):
             pass
         finally:
             with LOCK:
-                OPEN.discard(self.connection)
+                OPEN.discard(self)
 
     def exactly(self, n):
         data = self.rfile.read(n)
@@ -191,8 +195,9 @@ class Handler(BaseHTTPRequestHandler):
     def write_frame(self, kind, data):
         head = bytes([128 | kind])
         head += bytes([len(data)]) if len(data) < 126 else bytes([126]) + struct.pack("!H", len(data))
-        self.wfile.write(head + data)
-        self.wfile.flush()
+        with self.writing:
+            self.wfile.write(head + data)
+            self.wfile.flush()
 
     def say(self, message):
         # Without spaces, as Home Assistant writes it.
@@ -202,17 +207,43 @@ class Handler(BaseHTTPRequestHandler):
 OPEN = set()
 
 
+def fire():
+    """Send the events the test asks for, all at once, when each has a subscriber."""
+    try:
+        events = [json.loads(line) for line in (DIR / "send").read_text().splitlines()]
+    except FileNotFoundError:
+        return
+    with LOCK:
+        handlers = list(OPEN)
+    if not all(any(e["event"] in h.subscribed for h in handlers) for e in events):
+        return
+    # Removed first: an event is never sent twice, whatever happens to a connection.
+    (DIR / "send").unlink()
+    for n, e in enumerate(events):
+        for h in handlers:
+            if e["event"] in h.subscribed:
+                h.say({"type": "event", "event": {
+                    "event_type": e["event"], "data": e["data"], "origin": "LOCAL",
+                    "time_fired": "2026-12-20T09:30:00+00:00",
+                    "context": {"id": f"c{n}", "parent_id": None, "user_id": "u1"},
+                }, "id": h.subscribed[e["event"]]})
+
+
 def watch():
-    """Close the open WebSockets when the test asks for it."""
+    """Fire events and close the open WebSockets when the test asks for it."""
     while True:
         time.sleep(0.1)
+        try:
+            fire()
+        except OSError:
+            pass
         if (DIR / "drop").exists():
             (DIR / "drop").unlink()
             with LOCK:
-                connections = list(OPEN)
-            for connection in connections:
+                handlers = list(OPEN)
+            for handler in handlers:
                 try:
-                    connection.shutdown(2)
+                    handler.connection.shutdown(2)
                 except OSError:
                     pass
 

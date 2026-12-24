@@ -1,6 +1,7 @@
 #!/bin/bash
 # One request of the Home Assistant event nestbox_run (ha-bridge.sh hands its WebSocket line on stdin): check it,
-# queue it in the journal, run `nestbox claude -p` in the folder with the prompt on stdin, answer nestbox_run_done.
+# queue it in the journal, run `nestbox claude -p` in the folder with the prompt on stdin (and --model when the request
+# names one), answer nestbox_run_done. The bridge hands on only requests that are for this app.
 # Limits: one run per folder, 2 at once, 3 waiting; the timeout counts from acceptance, queue time included.
 . /opt/nestbox/ha-lib.sh
 ev=$(cat)
@@ -17,6 +18,11 @@ msg() { m=$(mktemp "$HA_DIR/msg.XXXXXX"); printf '%s\n' "$1" > "$m"; ha_answer "
 case ${limit:-900} in *[!0-9]*) msg "timeout must be a whole number of seconds." ;; esac
 limit=$((10#${limit:-900}))
 [ "$limit" -ge 1 ] && [ "$limit" -le 3600 ] || msg "timeout must be between 1 and 3600 seconds."
+# An empty name is none, as a script's template gives it.
+model=$(field '.event.data.model | strings')
+printf '%s' "$ev" | jq -e '.event.data.model // "" | . == "" or (type == "string"
+    and test("\\A[A-Za-z0-9][A-Za-z0-9._\\[\\]-]*\\z"))' >/dev/null 2>&1 \
+  || msg "The model name may hold letters, digits, dots, hyphens, underscores and brackets only."
 nb_installed || no not_ready
 folders=$(nb folders --json 2>/dev/null) || no not_ready
 path=$(printf '%s' "$folders" | jq -r --arg f "$folder" '.folders[] | select(.short == $f) | .path' | head -n 1)
@@ -67,7 +73,7 @@ done
 
 # Run, in a process group of its own so that a stop ends Claude Code too.
 left=$((deadline - $(date +%s))); [ $left -ge 1 ] || left=1
-( cd "$path" && exec setsid timeout -k 10 "$left" nestbox claude -p ) \
+( cd "$path" && exec setsid timeout -k 10 "$left" nestbox claude -p ${model:+--model "$model"} ) \
   < "$HA_DIR/$seq.prompt" > "$HA_DIR/$seq.out" 2> "$HA_DIR/$seq.err" &
 cpid=$!
 wait $cpid; rc=$?

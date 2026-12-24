@@ -19,6 +19,16 @@ ha_api() {
 # nestbox with a time limit: a keeper that does not answer must not stop the bridge.
 nb() { timeout -k 5 30 nestbox "$@"; }
 
+# ha_slug: this app's slug; nothing while the Supervisor has not told it.
+ha_slug() { jq -r '.slug // empty' "$NB_SELF" 2>/dev/null; }
+
+# ha_ours: whether the request on stdin (an event as the WebSocket gives it) is for this app: it names no app, or this
+# one. Two apps on one Home Assistant hear the same events. While the slug is unknown a request that names an app is
+# nobody's here.
+ha_ours() {
+  jq -e --arg me "$(ha_slug)" '.event.data.app as $app | $app == null or $app == "" or $app == $me' >/dev/null 2>&1
+}
+
 # ha_answer ID STATUS EXIT_CODE DURATION_S FOLDER USER [RESULT-FILE]: the event nestbox_run_done, and one log line.
 # The result is cut so that the whole event, as JSON, stays within 30000 bytes (Home Assistant stores event data up to
 # 32 KB, larger as {}), measured after escaping and without a broken character at the end. Tried 3 times; an answer
@@ -28,10 +38,12 @@ ha_answer() {
   if [ -n "${7:-}" ] && [ -s "$7" ]; then head -c 200000 "$7" > "$a.r"; else : > "$a.r"; fi
   more=false
   [ -n "${7:-}" ] && [ -s "$7" ] && [ "$(wc -c < "$7")" -gt 200000 ] && more=true
-  jq -n --arg id "$1" --arg s "$2" --arg c "$3" --arg d "$4" --argjson more "$more" --rawfile r "$a.r" '
+  jq -n --arg id "$1" --arg s "$2" --arg c "$3" --arg d "$4" --arg f "$5" --arg app "$(ha_slug)" \
+    --argjson more "$more" --rawfile r "$a.r" '
     def size: tojson | utf8bytelength;
     def fit: if size <= 30000 then . else .result |= .[0:(length * 9 / 10 | floor)] | .truncated = true | fit end;
-    {id: $id, status: $s, exit_code: ($c | tonumber? // null), duration_s: ($d | tonumber? // 0),
+    {id: $id, app: (if $app == "" then null else $app end), folder: $f[0:255], status: $s,
+     exit_code: ($c | tonumber? // null), duration_s: ($d | tonumber? // 0),
      result: ($r | sub("\ufffd+$"; "")), truncated: $more} | fit' > "$a"
   i=0
   until ha_api POST /events/nestbox_run_done "$a" >/dev/null 2>&1; do

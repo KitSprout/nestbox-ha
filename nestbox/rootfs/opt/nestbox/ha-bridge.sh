@@ -5,8 +5,8 @@
 # - entities: while no integration has them and ha_entities is on, Nestbox's status and newest usage reading become
 #   sensor.nestbox_* states, posted through Home Assistant's REST state API when they change, all again every 60 s and
 #   after each reconnect; states that are no longer current are deleted.
-# - runs: one WebSocket (websocat) subscribes to the event nestbox_run; each request goes to ha-run.sh, which answers
-#   with the event nestbox_run_done. The WebSocket also tells when Home Assistant restarted (it closes).
+# - runs: one WebSocket (websocat) subscribes to the event nestbox_run; each request for this app goes to ha-run.sh,
+#   which answers with the event nestbox_run_done. The WebSocket also tells when Home Assistant restarted (it closes).
 . /opt/nestbox/ha-lib.sh
 . /opt/nestbox/ha-link.sh
 interval=${HA_INTERVAL:-30}      # seconds from one round to the next; only tools/test-ha-bridge.sh sets another
@@ -61,6 +61,8 @@ listen() {
               *'"type":"auth_ok"'*) touch "$HA_DIR/connected" "$HA_DIR/resync" ;;
               *'"type":"auth_invalid"'*) echo "[nestbox] ha-bridge: Home Assistant refused the WebSocket's login" ;;
               *'"type":"event"'*)
+                # What another app is asked is left to it: no answer and no log line from here.
+                printf '%s' "$line" | ha_ours || continue
                 # A burst of requests: at most 8 handled at once; the others are answered busy here.
                 if [ "$(jobs -rp | wc -l)" -lt 8 ]; then
                   printf '%s\n' "$line" | /opt/nestbox/ha-run.sh &

@@ -253,14 +253,14 @@ actions:
           message: "{{ r.result }}"
 ```
 
-The answer has `id`, `status`, `result` (Claude Code's output), `exit_code`, `truncated` and `duration_s`; the
-script's own `no_answer` has only `id` and `status`, so read the others with a default, such as
-`r.result | default('')`. `status` is one of:
+The answer has `id`, `app` (the slug of the app that answers), `folder`, `status`, `result` (Claude Code's output),
+`exit_code`, `truncated` and `duration_s`; the script's own `no_answer` has only `id` and `status`, so read the others
+with a default, such as `r.result | default('')`. `status` is one of:
 
 | `status` | Meaning |
 | --- | --- |
 | `ok` | Claude Code finished; `result` is its answer |
-| `error` | it ended with an error, or the request was refused (a folder Nestbox does not list, no prompt, a bad timeout); `result` says why |
+| `error` | it ended with an error, or the request was refused (a folder Nestbox does not list, no prompt, a bad timeout or model name); `result` says why |
 | `timeout` | the time ran out, while waiting or while running |
 | `busy` | already 2 runs and 3 waiting |
 | `disabled` | `ha_runs` is off |
@@ -268,6 +268,10 @@ script's own `no_answer` has only `id` and `status`, so read the others with a d
 | `interrupted` | the app stopped or restarted during the run |
 | `no_answer` | (from the script) no answer came; the app may not be running |
 
+- The event takes two more fields, which the script leaves out. `model`: the model for this run, such as `opus`, given
+  to Claude Code as `--model`; without it the folder's settings decide. `app`: the slug of the app that is to answer,
+  such as `44225ccf_nestbox`, as in the address of its page in Home Assistant. Two Nestbox apps on one Home Assistant
+  both answer a request that names none.
 - One run at a time in a folder, at most 2 at once and 3 waiting. The timeout counts from the request.
 - `result` is cut at about 24 KB (`truncated` then is `true`), because Home Assistant does not store larger events.
 - Each run is one line in the app's log: its id, folder, the Home Assistant user who asked, and its status.

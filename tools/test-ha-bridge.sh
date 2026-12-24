@@ -34,7 +34,8 @@ docker build --build-arg BUILD_ARCH=amd64 -t "$image" "$root/nestbox" || exit 1
 mkdir "$work/app"
 cat > "$work/app/nestbox" <<'STANDIN'
 #!/bin/sh
-# A stand-in for nestbox: the fixed answers of the queries the bridge asks, or no answer while the test says so.
+# A stand-in for nestbox: the fixed answers of the queries the app asks, or no answer while the test says so. What a run
+# is given is noted in /data/calls, and it answers with its prompt, `sleep N` after that time.
 [ ! -e /test/ha/state/nestbox-down ] || { echo '{"error":{"code":"not_running","message":"","exit":4}}'; exit 4; }
 case "$*" in
   "status --json") cat /test/answers/status.json ;;
@@ -42,13 +43,19 @@ case "$*" in
   "login --json") cat /test/answers/login.json ;;
   "backup --json") cat /test/answers/backup.json ;;
   "usage history --limit 1 --json") cat /test/answers/usage.json ;;
+  "folders --json") echo '{"schema":1,"folders":[{"short":"work","path":"/data/work"}]}' ;;
+  "claude -p"*)
+    echo "$PWD: $*" >> /data/calls
+    prompt=$(cat)
+    case $prompt in "sleep "*) sleep "${prompt#sleep }" ;; esac
+    echo "answer to $prompt" ;;
   *) echo "$*" >> /test/unknown; exit 2 ;;
 esac
 STANDIN
 cat > "$work/app/start" <<'START'
 #!/bin/sh
 # What the app's other services have done before the bridge starts, then the service itself.
-mkdir -p /run/nestbox /data/nestbox/bin /data/nestbox/state
+mkdir -p /run/nestbox /data/nestbox/bin /data/nestbox/state /data/work
 echo /test/ha/ha.sock > /run/nestbox/ha-socket
 cp /test/app/nestbox /data/nestbox/bin/nestbox
 chmod 755 /data/nestbox/bin/nestbox
@@ -154,6 +161,24 @@ nothing_of_the_apps() {
 }
 logged_once() { [ "$(docker logs "$box" 2>&1 | grep -cF "($1)")" -eq 1 ]; }
 asked_who_it_is() { [ "$(grep -c '^GET /addons/self/info' "$dir/log")" -ge "$1" ]; }
+# ask EVENT DATA...: Home Assistant fires the event once for each of the data, all at once.
+ask() {
+  local event=$1; shift
+  within 10 "the events before" test ! -e "$dir/send"
+  put send "$(printf '%s\n' "$@" | jq -c --arg e "$event" '{event: $e, data: .}')"
+}
+# answered DONE ID FILTER: exactly one event DONE answers the request, and its data are so.
+answered() {
+  holds "[.[] | select(.path == \"/core/api/events/$1\" and .body.id == \"$2\") | .body] | length == 1 and (.[0] | $3)"
+}
+# In the answers of all runs: whose they are.
+from_here='.app == "44225ccf_nestbox"'
+# nothing_about ID: neither an answer nor a line in the log.
+nothing_about() {
+  holds "[.[] | select(.path | startswith(\"/core/api/events/\")) | select(.body.id == \"$1\")] == []" \
+    && ! docker logs "$box" 2>&1 | grep -F " $1 "
+}
+called() { docker exec "$box" cat /data/calls 2>/dev/null | grep -qxF "$1"; }
 connected() { [ "$(grep -c '^GET /core/websocket' "$dir/log")" -ge "$1" ]; }
 
 # --- the scenarios
@@ -305,6 +330,60 @@ within 10 "the data" pushed_with 500 3
 now "states were written after the first 500" nothing_written_after 500
 stop
 now "the states are not unavailable" all_unavailable
+
+scenario "runs"
+app
+ask nestbox_run '{"id":"plain","folder":"work","prompt":"hello"}'
+within 15 "the answer" answered nestbox_run_done plain "$from_here"' and .status == "ok" and .folder == "work"
+  and .result == "answer to hello\n" and .exit_code == 0 and .truncated == false and .duration_s >= 0'
+now "Claude Code was not called in the folder, with nothing more" called "/data/work: claude -p"
+ask nestbox_run '{"id":"another","app":"32eb3618_nestbox","folder":"work","prompt":"hello"}' \
+  '{"id":"named","app":"44225ccf_nestbox","folder":"work","prompt":"hello","model":"opus"}'
+within 15 "the answer to a request that names the app" answered nestbox_run_done named "$from_here"' and .status == "ok"'
+now "the model did not reach Claude Code" called "/data/work: claude -p --model opus"
+now "another app's request was taken" nothing_about another
+ask nestbox_run '{"id":"long","folder":"work","prompt":"hello","model":"claude-opus-5[1m]"}'
+within 15 "the answer with a longer model name" answered nestbox_run_done long "$from_here"' and .status == "ok"'
+now "the longer model name did not reach Claude Code" called "/data/work: claude -p --model claude-opus-5[1m]"
+ask nestbox_run '{"id":"two","folder":"work","prompt":"hello","model":"a b"}' \
+  '{"id":"option","folder":"work","prompt":"hello","model":"-x"}' \
+  '{"id":"number","folder":"work","prompt":"hello","model":5}'
+for i in two option number; do
+  within 15 "the refusal of a model" answered nestbox_run_done "$i" "$from_here"' and .status == "error"
+    and .folder == "work" and .result ==
+      "The model name may hold letters, digits, dots, hyphens, underscores and brackets only.\n"'
+done
+ask nestbox_run '{"id":"unlisted","folder":"elsewhere","prompt":"hello"}'
+within 15 "the refusal of a folder" \
+  answered nestbox_run_done unlisted "$from_here"' and .status == "error" and .folder == "elsewhere"'
+
+scenario "runs, more than fit"
+app
+data=()
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do data+=("{\"id\":\"b$i\",\"folder\":\"work\",\"prompt\":\"sleep 1\"}"); done
+ask nestbox_run "${data[@]}" '{"id":"another","app":"32eb3618_nestbox","folder":"work","prompt":"hello"}'
+all_answered() {
+  holds '[.[] | select(.path == "/core/api/events/nestbox_run_done") | .body] | (map(.id) | unique | length) == 12
+    and length == 12 and all(.[]; '"$from_here"' and .folder == "work" and IN(.status; "ok", "busy"))
+    and any(.[]; .status == "ok") and any(.[]; .status == "busy")'
+}
+within 60 "an answer for each" all_answered
+now "another app's request was taken" nothing_about another
+
+scenario "ha_runs off"
+app -e OPTIONS='{"ha_runs":false}'
+ask nestbox_run '{"id":"another","app":"32eb3618_nestbox","folder":"work","prompt":"hello"}' \
+  '{"id":"plain","folder":"work","prompt":"hello"}'
+within 15 "the answer" answered nestbox_run_done plain "$from_here"' and .status == "disabled" and .folder == "work"'
+now "another app's request was taken" nothing_about another
+
+scenario "runs, no slug"
+rm "$dir/self"
+app
+ask nestbox_run '{"id":"named","app":"44225ccf_nestbox","folder":"work","prompt":"hello"}' \
+  '{"id":"plain","folder":"work","prompt":"hello"}'
+within 15 "the answer" answered nestbox_run_done plain '.app == null and .status == "ok" and .folder == "work"'
+now "a request that names an app was taken" nothing_about named
 
 # A reconnect starts one round at once; after it a round comes every 10 s again, not every 5.
 scenario "handed, after a reconnect"
