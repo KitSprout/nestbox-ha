@@ -1,5 +1,6 @@
 """Helpers of the Nestbox integration's tests."""
 
+import asyncio
 from collections.abc import Iterator
 from contextlib import contextmanager
 import json
@@ -8,10 +9,16 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
-from aiohasupervisor.models import AddonState
+from aiohasupervisor import (
+    StoreRepositoryAlreadyAddedError,
+    SupervisorBadRequestError,
+    SupervisorNotFoundError,
+)
+from aiohasupervisor.models import AddonState, StoreAddRepository
 from aiohttp.test_utils import TestClient
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import ClientSessionGenerator
@@ -22,44 +29,108 @@ SLUG = "44225ccf_nestbox"
 URL = "/api/nestbox/state"
 FIXTURES = Path(__file__).parent / "fixtures"
 TRANSLATIONS = (
-    Path(__file__).parent.parent
-    / "custom_components"
-    / "nestbox"
-    / "translations"
-    / "en.json"
+    Path(__file__).parent.parent / "custom_components" / "nestbox" / "translations"
 )
+
+
+class FakeSupervisor:
+    """The Supervisor as the integration uses it: a store, and the installed apps."""
+
+    def __init__(
+        self, apps: tuple[tuple[str, str, str], ...], error: Exception | None
+    ) -> None:
+        """Start with these installed apps: slug, name, state."""
+        self.apps = {slug: [name, state] for slug, name, state in apps}
+        self.in_store = False
+        # Cleared, a build does not end until it is set.
+        self.built = asyncio.Event()
+        self.built.set()
+        self.add_repository = AsyncMock(side_effect=self._add_repository)
+        self.app_in_store = AsyncMock(side_effect=self._app_in_store)
+        self.install = AsyncMock(side_effect=self._install)
+        self.set_options = AsyncMock()
+        self.start = AsyncMock(side_effect=self._start)
+        self.client = SimpleNamespace(
+            addons=SimpleNamespace(
+                list=AsyncMock(side_effect=error or self._list),
+                set_addon_options=self.set_options,
+                start_addon=self.start,
+            ),
+            store=SimpleNamespace(
+                add_repository=self.add_repository,
+                addon_info=self.app_in_store,
+                install_addon=self.install,
+            ),
+        )
+
+    def has_changed(self) -> bool:
+        """Return whether anything but a question came."""
+        return any(
+            call.called
+            for call in (
+                self.add_repository,
+                self.install,
+                self.set_options,
+                self.start,
+            )
+        )
+
+    async def _list(self) -> list[SimpleNamespace]:
+        return [
+            SimpleNamespace(slug=slug, name=name, state=AddonState(state))
+            for slug, (name, state) in self.apps.items()
+        ]
+
+    async def _add_repository(self, options: StoreAddRepository) -> None:
+        if self.in_store:
+            raise StoreRepositoryAlreadyAddedError("already in the store")
+        self.in_store = True
+
+    async def _app_in_store(self, slug: str) -> None:
+        if not self.in_store:
+            raise SupervisorNotFoundError(f"App {slug} does not exist in the store")
+
+    async def _install(self, slug: str) -> None:
+        # Not in the list of installed apps before its end.
+        await self.built.wait()
+        if slug in self.apps:
+            raise SupervisorBadRequestError(f"App {slug} is already installed")
+        self.apps[slug] = ["Nestbox", "stopped"]
+
+    async def _start(self, slug: str) -> None:
+        self.apps[slug][1] = "started"
 
 
 @contextmanager
 def supervisor(
     *apps: tuple[str, str, str], error: Exception | None = None
-) -> Iterator[None]:
+) -> Iterator[FakeSupervisor]:
     """Stand in for the Supervisor with these installed apps: slug, name, state."""
-    client = SimpleNamespace(
-        addons=SimpleNamespace(
-            list=AsyncMock(
-                side_effect=error,
-                return_value=[
-                    SimpleNamespace(slug=slug, name=name, state=AddonState(state))
-                    for slug, name, state in apps
-                ],
-            )
-        )
-    )
+    fake = FakeSupervisor(apps, error)
     with (
         patch("custom_components.nestbox.app.is_hassio", return_value=True),
         patch(
-            "homeassistant.components.hassio.get_supervisor_client", return_value=client
+            "homeassistant.components.hassio.get_supervisor_client",
+            return_value=fake.client,
         ),
     ):
-        yield
+        yield fake
 
 
-def text(result: ConfigFlowResult) -> str:
-    """Return the English text a flow ends with, its placeholders filled in."""
-    texts = json.loads(TRANSLATIONS.read_text("utf-8"))["config"]["abort"]
-    message: str = texts[result["reason"]]
-    return message.format(**(result["description_placeholders"] or {}))
+def text(result: ConfigFlowResult, language: str = "en") -> str:
+    """Return the text a flow shows, its placeholders filled in."""
+    texts = json.loads((TRANSLATIONS / f"{language}.json").read_text("utf-8"))["config"]
+    match result["type"]:
+        case FlowResultType.ABORT:
+            message = texts["abort"][result["reason"]]
+        case FlowResultType.CREATE_ENTRY:
+            message = texts["create_entry"]["default"]
+        case FlowResultType.SHOW_PROGRESS:
+            message = texts["progress"][result["progress_action"]]
+        case _:
+            message = texts["step"][result["step_id"]]["description"]
+    shown: str = message.format(**(result["description_placeholders"] or {}))
+    return shown
 
 
 def load_payload(name: str = "payload") -> dict[str, Any]:

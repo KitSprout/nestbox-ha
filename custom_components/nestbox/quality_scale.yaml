@@ -86,5 +86,5 @@ rules:
     comment: The integration needs no library.
   inject-websession:
     status: exempt
-    comment: The integration makes no web requests.
+    comment: The integration's only requests go to the Supervisor, through Home Assistant's own client.
   strict-typing: done

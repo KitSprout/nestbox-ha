@@ -2,18 +2,48 @@
   "config": {
     "flow_title": "{name}",
     "step": {
+      "confirm": {
+        "title": "安裝 Nestbox",
+        "description": "Nestbox 以自己的 app 執行。這會把儲存庫 {repository} 加入你的 app 商店，再安裝並啟動 app。\n\n這個 app 可以管理其他 app，也可以讀取與變更你的 Home Assistant 設定。app 會在這個系統上建置，需要數分鐘。\n\n你需要能使用 Remote Control 的 Claude 帳號；安裝後在 Nestbox 面板登入。",
+        "data": {
+          "sidebar": "在側邊欄顯示"
+        },
+        "data_description": {
+          "sidebar": "在 Home Assistant 的側邊欄加入 Nestbox 面板。之後可以在 app 的頁面變更。"
+        }
+      },
+      "choose": {
+        "title": "選擇 Nestbox app",
+        "description": "安裝了多個 Nestbox app。每個 app 各自設定；沒有執行的 app 會先啟動。",
+        "data": {
+          "slug": "App"
+        },
+        "data_description": {
+          "slug": "要設定的 app。"
+        }
+      },
+      "progress": {
+        "title": "Nestbox app"
+      },
       "confirm_discovery": {
         "title": "設定 Nestbox",
         "description": "{app} app 正在這個 Home Assistant 上執行。要為它設定整合嗎？app 目前寫入的實體會保留原本的 id 與歷史紀錄。"
       }
     },
+    "progress": {
+      "install": "正在安裝並啟動 Nestbox app，需要數分鐘。請保持此頁開啟。若關閉此頁，安裝仍會繼續：再新增一次 Nestbox 整合即可完成設定。",
+      "start": "正在啟動 Nestbox app。"
+    },
+    "create_entry": {
+      "default": "接下來：開啟 [Nestbox 面板]({panel})。若這是第一次在這個系統使用 Nestbox，請在面板登入 Claude，再加入第一個資料夾。"
+    },
     "abort": {
       "already_configured": "這個 Nestbox app 已經設定過了。",
       "app_not_running": "Nestbox app 已安裝但沒有執行。請到「設定 > App」啟動，再新增一次這個整合。",
+      "install_failed": "無法安裝 Nestbox app。原因：\n\n{reason}\n\n請再新增一次這個整合重試，或[從 app 商店安裝 app]({url})，再新增這個整合。",
       "invalid_discovery": "這個設定提示不是來自已安裝的 Nestbox app。",
-      "no_app": "尚未安裝 Nestbox app。請把 {url} 加入 app 商店的儲存庫，安裝並啟動 app，再新增一次這個整合。",
       "not_supported": "這個整合需要能執行 app 的 Home Assistant OS。Nestbox 也能在 Linux 與 macOS 上執行：{url}",
-      "several_apps": "安裝了多個 Nestbox app。只有一個時才能設定這個整合。",
+      "start_failed": "Nestbox app 已安裝但沒有執行。原因：\n\n{reason}\n\napp 的日誌在[它的頁面]({url})。再新增一次這個整合即可重新啟動 app。",
       "supervisor_silent": "Supervisor 沒有回應，請稍後再試。"
     }
   },
