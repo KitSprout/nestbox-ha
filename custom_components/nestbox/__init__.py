@@ -22,7 +22,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: NestboxConfigEntry) -> bool:
     """Set up the app of an entry."""
-    entry.runtime_data = NestboxHub(hass, entry)
+    hub = entry.runtime_data = NestboxHub(hass, entry)
+    entry.async_on_unload(hub.async_close)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

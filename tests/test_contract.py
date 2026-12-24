@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import ClientSessionGenerator
@@ -31,3 +32,19 @@ async def test_the_integration_takes_what_the_app_sends(
         for entity_id, state in shown.items()
         if state is None or state.state in ("unavailable", "from_app")
     } == set()
+
+
+async def test_the_apps_own_states_are_known_as_such(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Every state the app writes itself goes once it gives them up."""
+    client = await start(hass, hass_client, config_entry)
+    written = json.loads((SENT.parent / "want.json").read_text("utf-8"))
+    for state in written:
+        hass.states.async_set(state["entity_id"], state["state"], state["attributes"])
+    freezer.tick(181)
+    assert await post(client, {"protocol": 2}) == 426
+    assert not hass.states.async_entity_ids("sensor")

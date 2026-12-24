@@ -17,7 +17,7 @@ from homeassistant.loader import async_get_loaded_integration
 
 from .const import CONF_SLUG, DOMAIN, PROTOCOL
 from .models import Payload, PayloadError, ProtocolError, parse_payload
-from .takeover import async_clear_foreign_state
+from .takeover import async_clear_foreign_state, async_clear_left_states
 
 if TYPE_CHECKING:
     from .hub import NestboxConfigEntry
@@ -75,6 +75,7 @@ def _accept(hass: HomeAssistant, raw: Any) -> tuple[NestboxConfigEntry, Payload]
     )
     if not entries:
         raise RefusedError(HTTPStatus.NOT_FOUND, "No entry is enabled")
+    async_clear_left_states(hass)
     try:
         payload = parse_payload(raw)
     except ProtocolError as err:

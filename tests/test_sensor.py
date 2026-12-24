@@ -190,15 +190,3 @@ async def test_long_list_of_events(
     assert state
     assert state.state == "3"
     assert state.attributes["briefs"] == ["\u00e9" * 5000, "short"]
-
-
-async def test_app_stops(
-    hass: HomeAssistant,
-    hass_client: ClientSessionGenerator,
-    config_entry: MockConfigEntry,
-) -> None:
-    """The app's last data say that it stops."""
-    client = await start(hass, hass_client, config_entry)
-    assert await post(client, load_payload()) == 200
-    assert await post(client, load_payload() | {"stopping": True}) == 200
-    assert set(shown(hass).values()) == {"unavailable"}

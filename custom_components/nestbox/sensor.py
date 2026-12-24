@@ -17,7 +17,7 @@ from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfInformation
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .entity import NestboxEntity, unique_id
+from .entity import NestboxEntity, limit_name, unique_id
 from .hub import NestboxConfigEntry, NestboxHub
 from .models import EntityRef, Folder, Payload, Quota, Session, Status
 
@@ -337,7 +337,7 @@ def _sibling(ref: EntityRef, key: str, sibling: str) -> str:
 
 
 def _usage_key(sensor: NestboxSensorDescription[Quota], ref: EntityRef) -> str:
-    return "_".join(filter(None, (sensor.key, ref.kind, ref.scope)))
+    return f"{sensor.key}_{limit_name(ref.kind, ref.scope)}"
 
 
 class NestboxSensor[SourceT](NestboxEntity, SensorEntity):

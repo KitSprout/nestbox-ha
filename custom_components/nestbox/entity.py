@@ -12,6 +12,16 @@ if TYPE_CHECKING:
     from .takeover import IdWish
 
 
+# The entities each folder and each usage limit has, by their keys. They go with it.
+FOLDER_KEYS = ("folder", "memory")
+LIMIT_KEYS = ("usage", "reset")
+
+
+def limit_name(kind: str | None, scope: str | None) -> str:
+    """Return what tells a usage limit apart in the unique ids of its entities."""
+    return "_".join(filter(None, (kind, scope)))
+
+
 def unique_id(slug: str, key: str, folder: str | None = None) -> str:
     """Return the unique id of an entity; a folder counts by its name as it is."""
     return f"{slug}_{key}" if folder is None else f"{slug}_{key}_{folder}"

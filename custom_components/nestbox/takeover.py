@@ -7,18 +7,47 @@ state, so such a state is removed right before the entity is added.
 import asyncio
 from collections.abc import Collection
 from dataclasses import dataclass
+from datetime import timedelta
 from enum import Enum, auto
 
-from homeassistant.const import ATTR_RESTORED, MAX_LENGTH_STATE_ENTITY_ID
-from homeassistant.core import HomeAssistant, callback, split_entity_id
+from homeassistant.const import (
+    ATTR_FRIENDLY_NAME,
+    ATTR_ICON,
+    ATTR_RESTORED,
+    MAX_LENGTH_STATE_ENTITY_ID,
+    STATE_UNAVAILABLE,
+)
+from homeassistant.core import HomeAssistant, State, callback, split_entity_id
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import entity_sources
+from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, LOGGER
+from .const import DOMAIN, LOGGER, SILENCE_LIMIT
 from .entity import NestboxEntity
 
 # Seconds the app waits at most for its entities; its request ends after 15.
 HAND_OVER_LIMIT = 10
+
+
+# How the app writes its states itself: the start of the id, the start of the name and
+# the icon.
+WRITTEN_BY_THE_APP = (
+    ("sensor.nestbox_status", "Nestbox status", "mdi:feather"),
+    ("sensor.nestbox_login", "Nestbox login", "mdi:account-key"),
+    (
+        "sensor.nestbox_events_open",
+        "Nestbox events that need you",
+        "mdi:bell-outline",
+    ),
+    (
+        "sensor.nestbox_sessions_waiting",
+        "Nestbox sessions waiting for you",
+        "mdi:account-clock",
+    ),
+    ("sensor.nestbox_folder_", "Nestbox folder ", "mdi:folder-outline"),
+    ("sensor.nestbox_usage_", "Nestbox usage ", "mdi:gauge"),
+    ("sensor.nestbox_run", "Nestbox run", "mdi:play-circle-outline"),
+)
 
 
 class IdWish(Enum):
@@ -53,6 +82,41 @@ def async_clear_foreign_state(hass: HomeAssistant, entity_id: str) -> None:
         and entity_id not in entity_sources(hass)
     ):
         hass.states.async_remove(entity_id)
+
+
+@callback
+def async_clear_left_states(hass: HomeAssistant) -> None:
+    """Remove the states the app wrote and nobody goes on writing.
+
+    With an enabled entry the app writes none, whatever it is answered, and does not
+    clean up either: a folder that went right before, or data the integration cannot
+    read, would leave a value that never changes. An app that writes its states itself
+    writes each at least every 60 seconds, so a state that is older has no writer.
+    """
+    registry = er.async_get(hass)
+    oldest = dt_util.utcnow() - timedelta(seconds=SILENCE_LIMIT)
+    for state in hass.states.async_all("sensor"):
+        if (
+            state.last_reported < oldest
+            and state.state != STATE_UNAVAILABLE
+            and _is_written_by_the_app(state)
+            and (
+                (entry := registry.async_get(state.entity_id)) is None
+                or entry.platform == DOMAIN
+            )
+        ):
+            async_clear_foreign_state(hass, state.entity_id)
+
+
+def _is_written_by_the_app(state: State) -> bool:
+    name = state.attributes.get(ATTR_FRIENDLY_NAME)
+    icon = state.attributes.get(ATTR_ICON)
+    return isinstance(name, str) and any(
+        state.entity_id.startswith(id_start)
+        and name.startswith(name_start)
+        and icon == app_icon
+        for id_start, name_start, app_icon in WRITTEN_BY_THE_APP
+    )
 
 
 @callback

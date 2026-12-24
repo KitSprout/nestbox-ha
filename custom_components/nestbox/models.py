@@ -143,7 +143,7 @@ class Quota:
 
 @dataclass(frozen=True)
 class Usage:
-    """The newest usage reading; `read` is false when it brought no figures."""
+    """The newest usage reading; `read` is false when it could not be read."""
 
     read: bool
     quotas: tuple[Quota, ...]
@@ -307,9 +307,9 @@ def _usage(value: Any) -> Usage | None:
     if not isinstance(value, dict):
         return None
     record = _first(value.get("records"))
+    quotas = _rows(record.get("quotas"), _quota)
     return Usage(
-        read=record.get("state") == "ok",
-        quotas=_rows(record.get("quotas"), _quota) or (),
+        read=record.get("state") == "ok" and quotas is not None, quotas=quotas or ()
     )
 
 

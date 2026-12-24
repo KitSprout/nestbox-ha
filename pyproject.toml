@@ -30,6 +30,9 @@ ignore = [
   "TRY003", # messages stand where they are raised
 ]
 
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR0913", "PLR0917"] # a test's fixtures are its parameters
+
 [tool.ruff.lint.pydocstyle]
 convention = "pep257"
 
