@@ -26,7 +26,7 @@ How the repository is laid out and how the app moves to a new Nestbox release is
     bash -n tools/test-ha-bridge.sh
     tools/test-ha-entities.sh                          # the mapping to Home Assistant entities (needs jq)
     tools/test-ha-payload.sh                           # the data for an integration in Home Assistant (needs jq)
-    tools/test-ha-link.sh                              # who writes the entities, by Home Assistant's answer
+    tools/test-ha-link.sh                              # who writes the entities, by Home Assistant's answer, and which actions Nestbox allows
 
 and for the Home Assistant integration, after `python -m pip install -r requirements_test.txt` (Python 3.14.2 or later):
 

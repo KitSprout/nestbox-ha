@@ -34,7 +34,7 @@ ha_announce() {
       200)
         jq -r '.data.uuid | strings' "$HA_DIR/offer.body" > "$HA_OFFER"
         announced=1
-        echo "[nestbox] ha-bridge: the integration is installed but not set up: Home Assistant offers its setup" ;;
+        echo "[nestbox] ha-bridge: no entry of the integration is enabled: Home Assistant is asked to offer its setup" ;;
       4??)
         announced=1
         echo "[nestbox] ha-bridge: the Supervisor did not take the offer of the integration's setup ($c)" ;;

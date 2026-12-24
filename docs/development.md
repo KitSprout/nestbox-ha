@@ -55,7 +55,8 @@ started by hand on a pushed branch:
 `tools/test-ha-entities.sh` checks the mapping from Nestbox's answers to Home Assistant's entity states against the
 fixed answers in `tools/ha-entities/`; after a deliberate change, `--write` rewrites `expected.json` for review.
 `tools/test-ha-payload.sh` checks in the same way, with `tools/ha-payload/`, the data the app gives an integration in
-Home Assistant, and `tools/test-ha-link.sh` who writes the entities after each of Home Assistant's answers.
+Home Assistant, and `tools/test-ha-link.sh` who writes the entities after each of Home Assistant's answers, and which
+actions Nestbox allows.
 
 `tools/test-ha-bridge.sh` builds the image and runs the service `ha-bridge` in it against `tools/fake-ha.py`, a stand-in
 for Home Assistant, with fixed answers of Nestbox: once for each answer an integration can give, for none in time, for

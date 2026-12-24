@@ -168,6 +168,9 @@ integration and nothing to set up, and they keep history, so automations and his
 integration in Home Assistant takes the app's data, these entities are the integration's, under the same entity ids;
 the app offers its data to Home Assistant with `ha_entities` off too.
 
+Where the integration `nestbox` is installed but not set up, the app has Home Assistant offer its setup under
+**Settings → Devices & services**. Nothing is set up until you confirm it there.
+
 | Entity | State | Attributes |
 | --- | --- | --- |
 | `sensor.nestbox_status` | the worst folder state, such as `online` or `down`; `not_set_up` before the first setup; `not_running` while Nestbox does not answer | `reason`, `nestbox_version`, `claude_code_version`, `schema_supported` (false when Nestbox answers in a form this app does not know) |
