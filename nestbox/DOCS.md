@@ -151,7 +151,9 @@ other than 0, are in the app's log.
 ### Option: `ha_entities`
 
 On (the default), Nestbox appears in Home Assistant as entities, with history: see
-[Nestbox in Home Assistant](#nestbox-in-home-assistant). Off, the app removes them. Applied at the app's start.
+[Nestbox in Home Assistant](#nestbox-in-home-assistant). Off, the app removes them. When an integration in Home
+Assistant answers the app and takes its data, that integration has the entities, whatever this option says. Applied at
+the app's start.
 
 ### Option: `ha_runs`
 

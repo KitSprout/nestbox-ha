@@ -23,15 +23,16 @@ How the repository is laid out and how the app moves to a new Nestbox release is
     for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish tools/smoke-test.sh tools/test-ha-entities.sh tools/test-ha-payload.sh tools/test-ha-link.sh; do sh -n "$f"; done
     bash -n tools/check-public.sh
     bash -n tools/test-ha-supervisor.sh
+    bash -n tools/test-ha-bridge.sh
     tools/test-ha-entities.sh                          # the mapping to Home Assistant entities (needs jq)
     tools/test-ha-payload.sh                           # the data for an integration in Home Assistant (needs jq)
     tools/test-ha-link.sh                              # who writes the entities, by Home Assistant's answer
 
 GitHub Actions runs these on every pull request and every push to `main`, and `tools/smoke-test.sh` for amd64 and
-aarch64, each on a machine of that architecture (see [Checks](docs/development.md#checks)); started by hand on a
-branch, they can also run the app in a complete Home Assistant with its Supervisor. A change of the
-app is also tried on a Home Assistant host (see [Trying a change](docs/development.md#trying-a-change)); say in the
-pull request what was tried.
+aarch64, each on a machine of that architecture, and `tools/test-ha-bridge.sh`, the app's link to Home Assistant
+against a stand-in (see [Checks](docs/development.md#checks)); started by hand on a branch, they can also run the app
+in a complete Home Assistant with its Supervisor. A change of the app is also tried on a Home Assistant host (see
+[Trying a change](docs/development.md#trying-a-change)); say in the pull request what was tried.
 
 ## What a change updates
 

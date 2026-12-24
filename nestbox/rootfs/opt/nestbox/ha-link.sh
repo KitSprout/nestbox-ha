@@ -1,12 +1,13 @@
 # The app and an integration in Home Assistant (sourced after ha-lib.sh; only defines functions): the app gives it
 # Nestbox's state, and the answer says who writes the entities.
 
-# ha_push FILE [SECONDS]: gives the data in the file; prints the HTTP code, 000 when no whole answer came in time (15 s).
-# The answer's body is left in $HA_DIR/push.body.
+# ha_push FILE [SECONDS]: gives the data in the file; prints the HTTP code, or 000 when no whole answer came in time
+# (15 s). The answer's body is left in $HA_DIR/push.body.
 ha_push() {
   : > "$HA_DIR/push.body"
   if c=$(curl -sS --max-time "${2:-15}" --unix-socket "$HA_SOCK" -X POST -H 'Content-Type: application/json' \
-      --data-binary "@$1" -o "$HA_DIR/push.body" -w '%{http_code}' http://supervisor/core/api/nestbox/state 2>/dev/null); then
+      --data-binary "@$1" -o "$HA_DIR/push.body" -w '%{http_code}' \
+      http://supervisor/core/api/nestbox/state 2>/dev/null); then
     echo "$c"
   else
     echo 000

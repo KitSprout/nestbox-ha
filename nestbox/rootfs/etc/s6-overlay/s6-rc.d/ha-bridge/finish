@@ -1,7 +1,16 @@
 #!/bin/sh
-# After the bridge stops: the states it posted become unavailable (each try at most 2 s; s6 allows the finish 5 s).
+# After the bridge stops (each request at most 2 s; s6 allows the finish 5 s). While an integration in Home Assistant has
+# the entities it is told that the app stops, and marks them itself. Else the states the bridge posted become
+# unavailable.
 . /opt/nestbox/ha-lib.sh
-[ -n "$HA_SOCK" ] && [ -s "$HA_DIR/posted" ] || exit 0
+. /opt/nestbox/ha-link.sh
+[ -n "$HA_SOCK" ] || exit 0
+if [ "$(cat "$HA_DIR/mode" 2>/dev/null)" = handed ]; then
+  jq -c '.stopping = true' "$HA_DIR/payload.json" > "$HA_DIR/payload.stop" 2>/dev/null \
+    && ha_push "$HA_DIR/payload.stop" 2 >/dev/null
+  exit 0
+fi
+[ -s "$HA_DIR/posted" ] || exit 0
 while read -r e; do
   [ -n "$e" ] || continue
   printf '{"state":"unavailable","attributes":%s}' "$(jq -c '.attributes' "$HA_DIR/state/$e.json" 2>/dev/null || echo '{}')" \

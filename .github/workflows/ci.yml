@@ -1,8 +1,9 @@
 # Checks every pull request into main or into a version's branch (feat/<version>), and every push to main:
 # the public-text rules, the shell scripts' syntax, the mapping to Home Assistant entities, and for each architecture, on a machine of that
 # architecture, a build of the app's image (which fails unless the Nestbox release's signature and SHA-256
-# check out) and a run of it: tools/smoke-test.sh. Started by hand on a branch, it can also run the app in a complete
-# Home Assistant, its Supervisor included: tools/test-ha-supervisor.sh.
+# check out) and a run of it: tools/smoke-test.sh. The app's link to Home Assistant runs against a stand-in on amd64:
+# tools/test-ha-bridge.sh. Started by hand on a branch, it can also run the app in a complete Home Assistant, its
+# Supervisor included: tools/test-ha-supervisor.sh.
 name: CI
 
 on:
@@ -15,7 +16,7 @@ on:
       job:
         description: What to run
         type: choice
-        options: [all, checks, build, supervisor]
+        options: [all, checks, build, bridge, supervisor]
         default: all
 
 permissions:
@@ -48,6 +49,7 @@ jobs:
           done
           bash -n tools/check-public.sh
           bash -n tools/test-ha-supervisor.sh
+          bash -n tools/test-ha-bridge.sh
       - name: Home Assistant entity mapping
         run: tools/test-ha-entities.sh
       - name: Data for an integration in Home Assistant
@@ -71,6 +73,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and run the app's image
         run: tools/smoke-test.sh ${{ matrix.arch }}
+
+  bridge:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'bridge'
+    name: link to Home Assistant
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the app's link to Home Assistant against a stand-in
+        run: tools/test-ha-bridge.sh
 
   supervisor:
     if: github.event_name == 'workflow_dispatch' && (inputs.job == 'all' || inputs.job == 'supervisor')

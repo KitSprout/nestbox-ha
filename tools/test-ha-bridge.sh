@@ -1,0 +1,324 @@
+#!/bin/bash
+# Runs the app's link to Home Assistant (the service ha-bridge) in the app's image against a stand-in for Home
+# Assistant, once for each answer an integration can give, and checks who writes the entities.
+#
+#   tools/test-ha-bridge.sh        runs on GitHub Actions only
+#
+# In a container of the running app the bridge would use the app's own files and its real Home Assistant, so this never
+# runs there. The stand-in (tools/fake-ha.py) runs on the machine itself, since the app's image has no Python; its
+# socket reaches the container in a mounted folder. In the container nestbox is a script that prints the fixed answers
+# in tools/ha-payload/, and the service is started and stopped as s6 does it: run, a TERM, then finish within 5 s.
+set -uo pipefail
+
+[ "${GITHUB_ACTIONS:-}" = true ] || { echo "runs on GitHub Actions only: it starts the app's bridge" >&2; exit 2; }
+root=$(cd "$(dirname "$0")/.." && pwd)
+image=nestbox-app-bridge
+box=nestbox-bridge
+work=$(mktemp -d)
+fake=
+count=0
+bad=0
+self='{"slug":"44225ccf_nestbox","version":"0.2.3.2"}'
+
+cleanup() {
+  docker rm -f "$box" >/dev/null 2>&1
+  [ -n "$fake" ] && kill "$fake" 2>/dev/null
+  rm -rf "$work"
+  docker rmi -f "$image" >/dev/null 2>&1
+}
+trap cleanup EXIT
+
+echo "== build"
+docker build --build-arg BUILD_ARCH=amd64 -t "$image" "$root/nestbox" || exit 1
+
+mkdir "$work/app"
+cat > "$work/app/nestbox" <<'STANDIN'
+#!/bin/sh
+# A stand-in for nestbox: the fixed answers of the queries the bridge asks, or no answer while the test says so.
+[ ! -e /test/ha/state/nestbox-down ] || { echo '{"error":{"code":"not_running","message":"","exit":4}}'; exit 4; }
+case "$*" in
+  "status --json") cat /test/answers/status.json ;;
+  "sessions --limit 0 --json") cat /test/answers/sessions.json ;;
+  "login --json") cat /test/answers/login.json ;;
+  "backup --json") cat /test/answers/backup.json ;;
+  "usage history --limit 1 --json") cat /test/answers/usage.json ;;
+  *) echo "$*" >> /test/unknown; exit 2 ;;
+esac
+STANDIN
+cat > "$work/app/start" <<'START'
+#!/bin/sh
+# What the app's other services have done before the bridge starts, then the service itself.
+mkdir -p /run/nestbox /data/nestbox/bin /data/nestbox/state
+echo /test/ha/ha.sock > /run/nestbox/ha-socket
+cp /test/app/nestbox /data/nestbox/bin/nestbox
+chmod 755 /data/nestbox/bin/nestbox
+touch /data/nestbox/state/s6-keeper.env
+printf '%s\n' "$OPTIONS" > /data/options.json
+if [ -n "$MANIFEST" ]; then
+  mkdir -p /config/custom_components/nestbox
+  echo '{}' > /config/custom_components/nestbox/manifest.json
+fi
+service=/etc/s6-overlay/s6-rc.d/ha-bridge
+"$service/run" &
+pid=$!
+stop() {
+  kill -TERM "$pid"; wait "$pid"
+  timeout 5 "$service/finish" || echo "finish ended with $?"
+  exit 0
+}
+trap stop TERM
+wait "$pid"
+echo "the bridge ended by itself"
+START
+
+# --- the scenarios' tools
+
+# scenario NAME: a new stand-in for Home Assistant, which answers 404 until `put code` says otherwise.
+scenario() {
+  close
+  name=$1 count=$((count + 1)) failed=
+  dir=$work/$count/state
+  mkdir -p "$dir"
+  put self "$self"
+  echo; echo "== $name"
+}
+# put FILE TEXT: steers the stand-in (see tools/fake-ha.py).
+put() { printf '%s\n' "$2" > "$dir/.new" && mv "$dir/.new" "$dir/$1"; }
+# app [DOCKER-OPTION...]: starts both. The rounds come every second unless HA_INTERVAL is given.
+app() {
+  python3 "$root/tools/fake-ha.py" "$work/$count/ha.sock" "$dir" &
+  fake=$!
+  within 10 "the stand-in for Home Assistant" test -S "$work/$count/ha.sock"
+  docker run -d --name "$box" --network none -v "$work/$count:/test/ha" -v "$work/app:/test/app:ro" \
+    -v "$root/tools/ha-payload:/test/answers:ro" -e HA_INTERVAL=1 -e OPTIONS='{}' -e MANIFEST= "$@" \
+    --entrypoint sh "$image" /test/app/start >/dev/null || fail "the container did not start"
+}
+stop() { docker stop -t 40 "$box" >/dev/null; }
+# In every scenario: the bridge asks nestbox only what the stand-in knows, goes on until it is stopped, and finish
+# ends in time.
+close() {
+  if [ -n "$fake" ]; then
+    local unknown; unknown=$(docker exec "$box" cat /test/unknown 2>/dev/null)
+    [ -z "$unknown" ] || fail "the stand-in for nestbox does not know: $unknown"
+    if docker logs "$box" 2>&1 | grep -q 'ended by itself'; then fail "the bridge ended"; fi
+    if docker logs "$box" 2>&1 | grep -q 'finish ended with'; then fail "finish did not end well"; fi
+    [ -n "$failed" ] || echo ok
+    kill "$fake" 2>/dev/null; wait "$fake" 2>/dev/null
+  fi
+  fake=
+  docker rm -f "$box" >/dev/null 2>&1
+}
+fail() {
+  echo "FAIL: $name: $*"; bad=1
+  if [ -z "$failed" ]; then
+    failed=1
+    echo "--- requests"; tail -n 60 "$dir/log"
+    echo "--- the bridge"; docker logs --tail 40 "$box" 2>&1
+  fi
+}
+# within SECONDS WHAT COMMAND...: until the command succeeds.
+within() {
+  local limit=$1 what=$2 end=$((SECONDS + $1)); shift 2
+  until "$@"; do
+    [ "$SECONDS" -lt "$end" ] || { fail "$what: not within $limit s"; return 1; }
+    sleep 0.2
+  done
+}
+# now WHAT-IS-WRONG COMMAND...: the command succeeds now.
+now() { local what=$1; shift; "$@" || fail "$what"; }
+
+# requests FILTER: jq on the list of all requests so far (a line that is still being written is left out).
+requests() {
+  jq -R 'fromjson? // empty' "$dir/requests" | jq -s "def push: .path == \"/core/api/nestbox/state\";
+    def state: .path | startswith(\"/core/api/states/\"); $1"
+}
+holds() { [ "$(requests "$1")" = true ]; }
+pushes() { requests '[.[] | select(push)] | length'; }
+pushed() { [ "$(pushes)" -ge "$1" ]; }
+pushed_with() { holds "([.[] | select(push and .code == $1)] | length) >= $2"; }
+# last_push FILTER: the newest data the app gave.
+last_push() { holds "[.[] | select(push)] | last | .body | $1"; }
+nothing_written() { ! grep -E '^(POST|DELETE) /core/api/states/' "$dir/log"; }
+nothing_written_after() { holds "(map(push and .code == $1) | index(true)) as \$i | [.[\$i:][] | select(state)] == []"; }
+posts() { grep -c '^POST /core/api/states/' "$dir/log"; }
+state_posted() { [ "$(posts)" -gt 0 ]; }
+# now_states FILTER: jq on the states Home Assistant has now, by entity id.
+now_states() { jq -e "$1" "$dir/states.json" >/dev/null 2>&1; }
+ids=$(jq -c '[.[].entity_id] | sort' "$root/tools/ha-payload/want.json")
+all_states() { now_states "[keys[] | select(startswith(\"sensor.nestbox_\"))] == $ids"; }
+all_unavailable() {
+  all_states && now_states '[.[] | select(.entity_id | startswith("sensor.nestbox_")) | .state] | unique == ["unavailable"]'
+}
+nothing_of_the_apps() {
+  docker exec "$box" sh -c '[ ! -s /run/nestbox/ha/posted ] && ! ls /run/nestbox/ha/state/*.json 2>/dev/null'
+}
+logged_once() { [ "$(docker logs "$box" 2>&1 | grep -cF "($1)")" -eq 1 ]; }
+asked_who_it_is() { [ "$(grep -c '^GET /addons/self/info' "$dir/log")" -ge "$1" ]; }
+connected() { [ "$(grep -c '^GET /core/websocket' "$dir/log")" -ge "$1" ]; }
+
+# --- the scenarios
+
+scenario "no integration"
+put states 'sensor.nestbox_old
+sensor.other'
+app
+within 10 "the first state" state_posted
+within 5 "all states" all_states
+now "the old states were not looked for" grep -q '^GET /core/api/states$' "$dir/log"
+now "another state was touched" now_states 'has("sensor.other")'
+now "a state came before the second 404" holds '(map(state) | index(true)) as $i | [.[:$i][] | select(push)] | length >= 2'
+now "a state has more than a state and attributes" \
+  holds 'all(.[] | select(state and .method == "POST"); .body | keys == ["attributes", "state"])'
+now "a state is not the mapping's" \
+  now_states '."sensor.nestbox_folder_my_work" | .state == "down"
+    and .attributes.folder == "my \"work\" \u7b46\u8a18"'
+# The WebSocket's login has all states posted once more; from then on only those that change.
+sleep 7; n=$(posts); sleep 5
+now "states that did not change were posted again" test "$(posts)" -eq "$n"
+
+scenario "handed from the start"
+put code 200
+put states sensor.nestbox_old
+app
+within 10 "the data" pushed 3
+now "the data are not whole" last_push '.protocol == 1 and .app.slug == "44225ccf_nestbox" and .interval == 1
+  and .installed and (.stopping | not) and .status.host.name == "example-host" and .sessions.total == 2
+  and (.login.logins | length) == 1 and .backup.keep_count == 7 and .usage.records[0].id == 40
+  and .runs == {enabled: true, running: 0, queued: 0} and .actions == []'
+now "the entities are not the app's" last_push "([.entities[].entity_id] | sort) == $ids"
+put nestbox-down 1
+within 10 "the data without an answer of nestbox" \
+  last_push '.status == null and .sessions == null and .usage == null and .installed'
+rm "$dir/nestbox-down"
+within 10 "the data with nestbox again" last_push '.status != null and .sessions != null'
+now "states were written" nothing_written
+
+scenario "integration installed later"
+app
+within 15 "all states" all_states
+put code 200
+within 10 "the data" pushed_with 200 3
+now "states were written after the first 200" nothing_written_after 200
+now "the app still has states of its own" nothing_of_the_apps
+
+scenario "integration removed"
+put code 200
+app
+within 10 "the data" pushed_with 200 2
+now "states were written" nothing_written
+put code 404
+within 15 "all states" all_states
+
+scenario "loading"
+put code 503
+app
+within 10 "the data" pushed 4
+stop
+now "states were written" nothing_written
+
+scenario "timeout"
+put delay 16
+app
+within 50 "two requests without an answer" pushed 2
+now "states were written" nothing_written
+put delay 0
+within 40 "all states once answers come" all_states
+
+scenario "ha_entities off, no integration"
+put states 'sensor.nestbox_old
+sensor.other'
+app -e OPTIONS='{"ha_entities":false}'
+within 10 "the old state goes" now_states 'keys == ["sensor.other"]'
+within 10 "the data" pushed 4
+now "the entities are not in the data" last_push "([.entities[].entity_id] | sort) == $ids"
+stop
+now "states were posted" test "$(posts)" -eq 0
+
+scenario "another app has the entry"
+put code 409
+app
+within 10 "the data" pushed 4
+now "states were written" nothing_written
+
+for c in 426 400 401; do
+  scenario "refused with $c"
+  put code "$c"
+  app
+  within 10 "the data" pushed 4
+  now "states were written" nothing_written
+  now "the refusal is not once in the log" logged_once "$c"
+done
+
+scenario "no slug yet, the integration is installed"
+rm "$dir/self"
+app -e MANIFEST=1
+within 10 "the question for the slug" asked_who_it_is 4
+now "data went without a slug" test "$(pushes)" -eq 0
+now "states were written" nothing_written
+put self "$self"
+within 10 "the data" pushed 1
+within 15 "all states" all_states
+
+scenario "no slug, no integration"
+rm "$dir/self"
+app
+within 10 "all states" all_states
+now "data went without a slug" test "$(pushes)" -eq 0
+
+scenario "Home Assistant starts"
+put core STARTING
+app
+within 20 "the data" pushed 5
+now "states were written" nothing_written
+put core RUNNING
+within 10 "all states" all_states
+
+scenario "ha_entities off, integration"
+put code 200
+app -e OPTIONS='{"ha_entities":false}'
+within 10 "the data" pushed 3
+now "the entities are not in the data" last_push "([.entities[].entity_id] | sort) == $ids"
+now "states were written" nothing_written
+
+scenario "stop while handed"
+put code 200
+app
+within 10 "the data" pushed 2
+stop
+now "the last request does not say that the app stops" \
+  holds 'last | push and .body.stopping and .body.status.host.name == "example-host"'
+now "states were written" nothing_written
+
+scenario "stop while the app writes"
+app
+within 15 "all states" all_states
+stop
+now "the states are not unavailable" all_unavailable
+now "an attribute was lost" now_states '."sensor.nestbox_folder_entry".attributes.folder == "entry"'
+now "an integration was told of the stop" holds '[.[] | select(push and .body.stopping)] == []'
+
+scenario "the app writes, then an error, then a stop"
+app
+within 15 "all states" all_states
+put code 500
+within 10 "the data" pushed_with 500 3
+now "states were written after the first 500" nothing_written_after 500
+stop
+now "the states are not unavailable" all_unavailable
+
+# A reconnect starts one round at once; after it a round comes every 10 s again, not every 5.
+scenario "handed, after a reconnect"
+put code 200
+app -e HA_INTERVAL=10
+within 10 "the data" pushed 1
+within 10 "the WebSocket" connected 1
+sleep 12
+put drop 1
+within 15 "the WebSocket again" connected 2
+n=$(pushes); sleep 30; n=$(($(pushes) - n))
+now "$n rounds in 30 s, not 2 to 4" test "$n" -ge 2 -a "$n" -le 4
+
+close
+echo
+[ "$bad" = 0 ] && echo PASS
+exit "$bad"

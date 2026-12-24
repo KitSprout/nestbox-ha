@@ -1,11 +1,15 @@
 #!/bin/bash
 # The app's link to Home Assistant (s6 longrun ha-bridge), by the options ha_entities and ha_runs:
-# - entities: every 30 s Nestbox's status and newest usage reading become sensor.nestbox_* states, posted through
-#   Home Assistant's REST state API when they change, all again every 60 s and after each reconnect; states that are no
-#   longer current are deleted.
+# - the data: every 30 s Nestbox's answers go to an integration in Home Assistant (ha-payload.jq, ha-link.sh). What
+#   comes back says who writes the entities; until then nobody does.
+# - entities: while no integration has them and ha_entities is on, Nestbox's status and newest usage reading become
+#   sensor.nestbox_* states, posted through Home Assistant's REST state API when they change, all again every 60 s and
+#   after each reconnect; states that are no longer current are deleted.
 # - runs: one WebSocket (websocat) subscribes to the event nestbox_run; each request goes to ha-run.sh, which answers
 #   with the event nestbox_run_done. The WebSocket also tells when Home Assistant restarted (it closes).
 . /opt/nestbox/ha-lib.sh
+. /opt/nestbox/ha-link.sh
+interval=${HA_INTERVAL:-30}      # seconds from one round to the next; only tools/test-ha-bridge.sh sets another
 ents=$(nb_option ha_entities true)
 runs=$(nb_option ha_runs true)
 forever() { exec sleep 2147483647; }
@@ -14,6 +18,9 @@ if [ -z "$HA_SOCK" ]; then
   echo "[nestbox] ha-bridge: the Supervisor gave no socket: no Home Assistant entities or runs"
   forever
 fi
+# Who writes the entities (ha_mode), for the service's finish: not known yet.
+mode=hold
+echo "$mode" > "$HA_DIR/mode"
 until ha_api GET / >/dev/null 2>&1; do sleep 10; done
 
 # Runs left from before: a run still going (the bridge restarted) is stopped and answers itself; one whose process is
@@ -25,7 +32,7 @@ for f in "$HA_RUNS"/*.json; do
   rm -f "$f"
 done
 
-# want.json: the states that should exist now. sweep: delete sensor.nestbox_* states not in it.
+# want.json: the states the app should have written now. sweep: delete sensor.nestbox_* states not in it.
 sweep() {
   ha_api GET /states 2>/dev/null | jq -r --slurpfile w "$HA_DIR/want.json" \
     '($w[0] | map(.entity_id)) as $keep | .[].entity_id | select(startswith("sensor.nestbox_")) | select(IN($keep[]) | not)' \
@@ -34,7 +41,7 @@ sweep() {
     done
 }
 
-[ "$ents" = true ] || echo "[nestbox] ha-bridge: ha_entities is off: no entities"
+[ "$ents" = true ] || echo "[nestbox] ha-bridge: ha_entities is off: the app writes no entities"
 [ "$runs" = true ] || echo "[nestbox] ha-bridge: ha_runs is off: requests are answered disabled"
 
 # The WebSocket: authenticate (the Supervisor's socket needs no token), subscribe, hand each request on; reconnect
@@ -76,7 +83,7 @@ listen() {
 listen &
 lpid=$!
 
-# A stop: runs in progress answer interrupted, then the service's finish posts the states unavailable.
+# A stop: runs in progress answer interrupted, then the service's finish has the entities marked unavailable.
 on_stop() {
   kill "$lpid" "$(cat "$HA_DIR/ws-hold.pid" 2>/dev/null)" 2>/dev/null
   rm -f "$HA_DIR/ws-hold.pid"
@@ -88,31 +95,105 @@ on_stop() {
 }
 trap on_stop TERM INT
 
-last_full=0
-while :; do
-  st=null; us=null; installed=false
-  if [ "$ents" = true ] && nb_installed; then
+# query NAME ARGS...: the answer of one nestbox query, an object, in answer/NAME.json; else fails and leaves that file.
+mkdir -p "$HA_DIR/answer"
+query() {
+  out=$HA_DIR/answer/$1.json; shift
+  if nb "$@" --json > "$out.new" 2>/dev/null && jq -e 'type == "object"' "$out.new" >/dev/null 2>&1; then
+    mv "$out.new" "$out"
+  else
+    rm -f "$out.new"; return 1
+  fi
+}
+
+# collect: Nestbox's answers, whatever ha_entities says; null for one that failed. When the status fails Nestbox does
+# not answer (st is null), and the others are not asked: each could take its whole time limit. Then entities.json, the
+# states made from them, and want.json, those of them the app may write: none with ha_entities off.
+mapping=$(cat /opt/nestbox/ha-entities.jq)
+[ -s "$HA_DIR/entities.json" ] || echo '[]' > "$HA_DIR/entities.json"
+collect() {
+  st=null; installed=false
+  for n in status sessions login backup usage; do echo null > "$HA_DIR/answer/$n.json"; done
+  if nb_installed; then
     installed=true
-    s=$(nb status --json 2>/dev/null) && printf '%s' "$s" | jq -e 'type == "object"' >/dev/null 2>&1 && st=$s
-    u=$(nb usage history --json --limit 1 2>/dev/null) && printf '%s' "$u" | jq -e 'type == "object"' >/dev/null 2>&1 && us=$u
+    if query status status; then
+      st=ok
+      query sessions sessions --limit 0
+      query login login
+      query backup backup
+      query usage usage history --limit 1
+    fi
   fi
   running=$(grep -l '"state":"running"' "$HA_RUNS"/*.json 2>/dev/null | wc -l)
   queued=$(grep -l '"state":"queued"' "$HA_RUNS"/*.json 2>/dev/null | wc -l)
-  if [ "$st" != null ] && [ "$(printf '%s' "$st" | jq '.schema')" != 1 ] && [ -z "${schema_logged:-}" ]; then
-    echo "[nestbox] ha-bridge: nestbox status gives a form this app does not know (schema $(printf '%s' "$st" | jq '.schema'))"
+  schema=$(jq '.schema?' "$HA_DIR/answer/status.json")
+  if [ "$st" != null ] && [ "$schema" != 1 ] && [ -z "${schema_logged:-}" ]; then
+    echo "[nestbox] ha-bridge: nestbox status gives a form this app does not know (schema $schema)"
     schema_logged=1
   fi
-  ctx=$(jq -n -c --argjson i "$installed" --arg e "$ents" --arg r "$runs" --argjson n "$running" --argjson q "$queued" \
-    '{installed: $i, entities: ($e == "true"), runs: ($r == "true"), running: $n, queued: $q}')
-  jq -n -c --argjson st "$st" --argjson us "$us" --argjson ctx "$ctx" -f /opt/nestbox/ha-entities.jq \
-    > "$HA_DIR/want.new" 2>/dev/null && mv "$HA_DIR/want.new" "$HA_DIR/want.json"
+  ctx=$(jq -n -c --argjson i "$installed" --arg r "$runs" --argjson n "$running" --argjson q "$queued" \
+    '{installed: $i, entities: true, limits: true, runs: ($r == "true"), running: $n, queued: $q}')
+  # From files: an argument ends at 128 KB.
+  if jq -n -c --slurpfile a "$HA_DIR/answer/status.json" --slurpfile b "$HA_DIR/answer/usage.json" \
+      --argjson ctx "$ctx" "\$a[0] as \$st | \$b[0] as \$us | $mapping" > "$HA_DIR/entities.new" 2>/dev/null; then
+    mv "$HA_DIR/entities.new" "$HA_DIR/entities.json"
+    if [ "$ents" = true ]; then cp "$HA_DIR/entities.json" "$HA_DIR/want.new"; else echo '[]' > "$HA_DIR/want.new"; fi
+    mv "$HA_DIR/want.new" "$HA_DIR/want.json"
+  fi
+}
 
-  now=$(date +%s); full=
-  if [ -e "$HA_DIR/resync" ]; then rm -f "$HA_DIR/resync"; full=1; [ "$st" != null ] || [ "$ents" != true ] || [ "$installed" = false ] && sweep; fi
+# hand_over: gives the data to an integration and sets mode from the answer (ha_mode). code is the answer's, or what
+# stands in for one, and again whether the answer before was 404 too.
+code=; said=
+hand_over() {
+  again=0; [ "$code" = 404 ] && again=1
+  if [ ! -s "$NB_SELF" ] && ! nb_self "$HA_SOCK"; then
+    # Without the app's slug an integration could not tell whose data they are. Not installed, none can answer.
+    if [ -e /config/custom_components/nestbox/manifest.json ]; then code=; mode=hold; else code=404; mode=own; fi
+    echo "$mode" > "$HA_DIR/mode"
+    return
+  fi
+  ctx=$(jq -n -c --slurpfile self "$NB_SELF" --argjson v "$interval" --argjson i "$installed" --arg r "$runs" \
+    --argjson n "$running" --argjson q "$queued" '$self[0] + {interval: $v, installed: $i, stopping: false,
+      runs: {enabled: ($r == "true"), running: $n, queued: $q}, actions: []}')
+  a=$HA_DIR/answer
+  jq -n -c --slurpfile st "$a/status.json" --slurpfile se "$a/sessions.json" --slurpfile lo "$a/login.json" \
+    --slurpfile ba "$a/backup.json" --slurpfile us "$a/usage.json" --slurpfile want "$HA_DIR/entities.json" \
+    --argjson ctx "$ctx" -f /opt/nestbox/ha-payload.jq > "$HA_DIR/payload.new" \
+    && mv "$HA_DIR/payload.new" "$HA_DIR/payload.json"
+  code=$(ha_push "$HA_DIR/payload.json")
+  core=
+  [ "$code" = 404 ] && [ "$again" = 1 ] && core=$(ha_api GET /config 2>/dev/null | jq -r '.state // empty' 2>/dev/null)
+  mode=$(ha_mode "$code" "$core" "$again")
+  echo "$mode" > "$HA_DIR/mode"
+  # The integration is there: the states are its own from here on, and the service's finish must leave them alone. After
+  # another error the list stays, so that finish still marks what the app wrote.
+  case $code in 200|409|426|503) rm -f "$HA_DIR/posted" "$HA_DIR/state"/*.json ;; esac
+  case $code in
+    200) say "an integration in Home Assistant takes Nestbox's state and has the entities" ;;
+    404) [ "$mode" != own ] || [ -z "$said" ] || say "no integration takes Nestbox's state any more" ;;
+    409) say "the integration in Home Assistant belongs to another Nestbox app: this one writes no entities (409)" ;;
+    426) say "the integration in Home Assistant does not know this app's form of the data: update it (426)" ;;
+    4??) say "Home Assistant refused Nestbox's state ($code): $(head -c 300 "$HA_DIR/push.body" | tr '\n' ' ')" ;;
+  esac
+}
+# say TEXT: one log line for each answer that stays.
+say() { [ "$said" = "$code" ] || echo "[nestbox] ha-bridge: $1"; said=$code; }
+
+# write_states: the entities, while the app has them (mode own). renew asks for every state to be posted, not only what
+# changed, and for a sweep, which waits until it is known what should exist.
+last_full=0; full_due=; sweep_due=
+renew() { full_due=1; sweep_due=1; }
+write_states() {
+  [ -s "$HA_DIR/want.json" ] || return
+  # What should exist is only known while Nestbox answers, or when there is nothing to ask.
+  judged=; { [ "$st" != null ] || [ "$ents" != true ] || [ "$installed" = false ]; } && judged=1
+  now=$(date +%s); full=$full_due; full_due=
+  [ -n "$sweep_due" ] && [ -n "$judged" ] && { sweep_due=; sweep; }
   [ $((now - last_full)) -ge 60 ] && full=1
   [ -n "$full" ] && last_full=$now
-  # States that went (a folder removed, a usage kind gone): only judged while Nestbox answered.
-  if [ "$st" != null ] || [ "$installed" = false ]; then
+  # States that went: a folder removed, a usage kind gone.
+  if [ -n "$judged" ]; then
     jq -r '.[].entity_id' "$HA_DIR/want.json" > "$HA_DIR/posted.want"
     grep -vxF -f "$HA_DIR/posted.want" "$HA_DIR/posted" 2>/dev/null | while read -r e; do
       [ -n "$e" ] && ha_api DELETE "/states/$e" >/dev/null 2>&1; rm -f "$HA_DIR/state/$e.json"
@@ -130,11 +211,30 @@ while :; do
     fi
     rm -f "$HA_DIR/state/$e.new"
   done
-  { jq -r '.[].entity_id' "$HA_DIR/want.json"; [ "$st" = null ] && [ "$installed" = true ] && cat "$HA_DIR/posted" 2>/dev/null; } \
+  { jq -r '.[].entity_id' "$HA_DIR/want.json"; [ -z "$judged" ] && cat "$HA_DIR/posted" 2>/dev/null; } \
     | sort -u > "$HA_DIR/posted.new" && mv "$HA_DIR/posted.new" "$HA_DIR/posted"
-  # 30 s, cut short by a reconnect.
-  for _ in 1 2 3 4 5 6; do
-    sleep 5 & wait $!
+}
+
+# pause SECONDS: until the next round, cut short by a reconnect (looked for every 5 s).
+pause() {
+  left=$1
+  while [ "$left" -gt 0 ]; do
+    step=$((left < 5 ? left : 5)); left=$((left - step))
+    sleep "$step" & wait $!
     [ -e "$HA_DIR/resync" ] && break
   done
+}
+
+while :; do
+  collect
+  # The mark goes in every mode, or each pause would be cut short.
+  if [ -e "$HA_DIR/resync" ]; then rm -f "$HA_DIR/resync"; renew; fi
+  before=$mode
+  hand_over
+  if [ "$mode" = own ]; then
+    [ "$before" = own ] || renew
+    write_states
+  fi
+  # A first 404 is asked again soon, so that without an integration the entities do not wait.
+  if [ "$mode" = hold ] && [ "$code" = 404 ] && [ "$again" = 0 ]; then pause 5; else pause "$interval"; fi
 done
