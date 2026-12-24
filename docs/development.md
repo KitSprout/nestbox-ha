@@ -17,6 +17,7 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 | `tools/check-public.sh` | Guards the public text, as in Nestbox |
 | `tools/test-ha-entities.sh`, `tools/ha-entities/` | Checks `ha-entities.jq` against fixed answers (see [Checks](#checks)) |
 | `tools/smoke-test.sh` | Builds and runs the app's image for one architecture (see [Checks](#checks)) |
+| `tools/test-ha-supervisor.sh`, `tools/ha-probe/` | Runs the app in a complete Home Assistant, with a small integration made for this test (see [Checks](#checks)) |
 
 ## Trying a change
 
@@ -34,10 +35,18 @@ sign-in, which needs a terminal. GitHub Actions runs it for amd64 and aarch64 on
 What it cannot reach is the Supervisor's part (ingress, the sidebar, options from the app's page), the sign-in and
 Remote Control; those are the same on both architectures and are tried on a Home Assistant host.
 
+`tools/test-ha-supervisor.sh` starts the published Supervisor and Home Assistant on a GitHub Actions runner, lets the
+Supervisor build and start the app from this checkout, and checks that the app writes its entities, that an
+integration in Home Assistant can be reached from the app and take these entities over, and what the app is answered
+while Home Assistant restarts and after the integration is disabled or removed. It takes over the machine's Docker, so
+it runs on GitHub Actions only, started by hand on a pushed branch:
+
+    gh workflow run ci.yml --ref <branch> -f job=supervisor
+
 `tools/test-ha-entities.sh` checks the mapping from Nestbox's answers to Home Assistant's entity states against the
 fixed answers in `tools/ha-entities/`; after a deliberate change, `--write` rewrites `expected.json` for review. The
-link to Home Assistant itself (entities written, runs received and answered) needs the Supervisor and is tried on a
-Home Assistant host.
+link to Home Assistant itself needs the Supervisor: that entities are written is checked by
+`tools/test-ha-supervisor.sh`; runs received and answered are tried on a Home Assistant host.
 
 ## Versions
 
