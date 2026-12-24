@@ -11,11 +11,12 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 | `nestbox/config.yaml` | The app: version, panel, options, mapped folders |
 | `nestbox/Dockerfile` | Fetches the Nestbox release binary, checks its signature and SHA-256, fetches the pinned Home Assistant CLI (`ha`) and checks its SHA-256, adds the panel's programs |
 | `nestbox/rootfs/etc/s6-overlay/s6-rc.d/` | The services: `init-nestbox` (first-setup seed), `init-startup` (the options `apk_packages` and `init_commands`), `nestbox` (the keeper, Nestbox's s6 service), `nestbox-update` (moves an install to the image's Nestbox), `terminal` (ttyd and tmux), `ingress` (nginx, accepting only the Supervisor), `ha-bridge` (Nestbox in Home Assistant: entities and runs; its `finish` marks the entities unavailable) |
-| `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `startup.sh` (packages and commands at each start), `update.sh` (after an app update), `env.sh` (shared environment), `ha-bridge.sh` (entities, and the WebSocket that receives runs), `ha-run.sh` (one run: queue, `nestbox claude -p`, answer), `ha-lib.sh` (shared by them), `ha-entities.jq` (Nestbox's answers to entity states) |
+| `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `startup.sh` (packages and commands at each start), `update.sh` (after an app update), `env.sh` (shared environment), `ha-bridge.sh` (entities, and the WebSocket that receives runs), `ha-run.sh` (one run: queue, `nestbox claude -p`, answer), `ha-lib.sh` (shared by them), `ha-entities.jq` (Nestbox's answers to entity states), `ha-payload.jq` (the same answers to the data for an integration in Home Assistant) |
 | `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux), `profile.d/nestbox.sh` (the app's folders on `PATH` in the panel's login shell), `nginx/nestbox.conf` (the ingress front), `claude-code/managed-settings.json` (what Claude Code may not read) |
 | `nestbox/DOCS.md`, `nestbox/README.md`, `nestbox/CHANGELOG.md`, `nestbox/translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
 | `tools/check-public.sh` | Guards the public text, as in Nestbox |
 | `tools/test-ha-entities.sh`, `tools/ha-entities/` | Checks `ha-entities.jq` against fixed answers (see [Checks](#checks)) |
+| `tools/test-ha-payload.sh`, `tools/ha-payload/` | Checks `ha-payload.jq` against fixed answers (see [Checks](#checks)) |
 | `tools/smoke-test.sh` | Builds and runs the app's image for one architecture (see [Checks](#checks)) |
 | `tools/test-ha-supervisor.sh`, `tools/ha-probe/` | Runs the app in a complete Home Assistant, with a small integration made for this test (see [Checks](#checks)) |
 
@@ -44,8 +45,9 @@ it runs on GitHub Actions only, started by hand on a pushed branch:
     gh workflow run ci.yml --ref <branch> -f job=supervisor
 
 `tools/test-ha-entities.sh` checks the mapping from Nestbox's answers to Home Assistant's entity states against the
-fixed answers in `tools/ha-entities/`; after a deliberate change, `--write` rewrites `expected.json` for review. The
-link to Home Assistant itself needs the Supervisor: that entities are written is checked by
+fixed answers in `tools/ha-entities/`; after a deliberate change, `--write` rewrites `expected.json` for review.
+`tools/test-ha-payload.sh` checks in the same way, with `tools/ha-payload/`, the data the app gives an integration in
+Home Assistant. The link to Home Assistant itself needs the Supervisor: that entities are written is checked by
 `tools/test-ha-supervisor.sh`; runs received and answered are tried on a Home Assistant host.
 
 ## Versions

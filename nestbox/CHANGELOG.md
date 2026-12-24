@@ -2,6 +2,14 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
+## 0.2.3.2
+
+### Added
+
+- When an integration in Home Assistant answers the app at `/api/nestbox/state`, the app gives it Nestbox's state
+  every 30 seconds and leaves the entities to it. When none answers, the app writes `sensor.nestbox_*` itself, as
+  before.
+
 ## 0.2.3.1
 
 ### Added

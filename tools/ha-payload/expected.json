@@ -1,0 +1,309 @@
+{
+  "protocol": 1,
+  "app": {
+    "slug": "44225ccf_nestbox",
+    "version": "0.2.3.2"
+  },
+  "interval": 30,
+  "installed": true,
+  "stopping": false,
+  "status": {
+    "schema": 1,
+    "host": {
+      "name": "example-host",
+      "summary": "down",
+      "schema": 1,
+      "nestbox_version": "0.2.3",
+      "observed_at": "2026-12-20T09:30:00Z",
+      "claude_code": {
+        "state": "ok",
+        "reason": "",
+        "version": "2.1.352"
+      },
+      "keeper": {
+        "state": "running",
+        "since": "2026-12-18T07:00:00Z"
+      },
+      "logins": [
+        {
+          "state": "valid",
+          "expires": {
+            "earlier": "2027-01-10T00:00:00Z",
+            "later": "2027-01-12T00:00:00Z"
+          }
+        }
+      ],
+      "unread_messages": {
+        "count": 1,
+        "per_target": {
+          "example-host/entry": 1
+        }
+      }
+    },
+    "folders": [
+      {
+        "short": "entry",
+        "state": "online",
+        "reason": null,
+        "version": "2.1.352",
+        "pending_version": null,
+        "needs_restart": false,
+        "last_restart": null,
+        "expires": null,
+        "memory_mb": 412,
+        "logs_mb": 3,
+        "sessions": [],
+        "observed_at": "2026-12-20T09:30:00Z"
+      },
+      {
+        "short": "my \"work\" \u7b46\u8a18",
+        "state": "down",
+        "reason": "unreachable",
+        "version": "2.1.350",
+        "pending_version": "2.1.352",
+        "needs_restart": true,
+        "last_restart": {
+          "at": "2026-12-19T22:15:00Z",
+          "reason": "exited"
+        },
+        "expires": {
+          "at": "2026-12-31T00:00:00Z",
+          "action": "disable"
+        },
+        "memory_mb": null,
+        "logs_mb": 1,
+        "sessions": [
+          {
+            "id": "5b1e0c9a-7d3f-4c2e-9a41-2f6d8e0b7c11",
+            "address": "example-host/my \"work\" \u7b46\u8a18/1",
+            "title": "Sort the \"notes\"",
+            "activity": "waiting",
+            "last_signal_at": "2026-12-20T09:28:10Z"
+          },
+          {
+            "id": "0c7e5a3b-1f2d-4e6a-8b9c-3d4e5f6a7b8c",
+            "address": "example-host/my \"work\" \u7b46\u8a18/2",
+            "title": null,
+            "activity": "turn",
+            "last_signal_at": "2026-12-20T09:29:55Z"
+          }
+        ],
+        "observed_at": "2026-12-20T09:30:00Z"
+      }
+    ],
+    "events": [
+      {
+        "id": "17",
+        "code": "folder_down",
+        "kind": "action",
+        "known": true,
+        "host": "example-host",
+        "folder": "my \"work\" \u7b46\u8a18",
+        "what": "The folder cannot be reached from the Claude app.",
+        "todo": "Restart the folder.",
+        "brief": "cannot be reached",
+        "text": "The folder cannot be reached from the Claude app. Restart the folder.",
+        "needs_user": true,
+        "state": "open",
+        "started_at": "2026-12-20T09:10:00Z",
+        "updated_at": "2026-12-20T09:10:00Z",
+        "ended_at": null,
+        "marked_by": ""
+      }
+    ],
+    "pending_changes": 2
+  },
+  "sessions": {
+    "schema": 1,
+    "host": "example-host",
+    "observed_at": "2026-12-20T09:30:00Z",
+    "truncated": false,
+    "total": 2,
+    "sessions": [
+      {
+        "id": "5b1e0c9a-7d3f-4c2e-9a41-2f6d8e0b7c11",
+        "address": "example-host/my \"work\" \u7b46\u8a18/1",
+        "title": "Sort the \"notes\"",
+        "folder": "my \"work\" \u7b46\u8a18",
+        "kind": "service",
+        "state": "active",
+        "activity": "waiting",
+        "last_signal_at": "2026-12-20T09:28:10Z",
+        "started_at": "2026-12-20T08:00:00Z",
+        "ended_at": null,
+        "turns": 4,
+        "model": "claude-opus-5",
+        "context": {
+          "used_tokens": 52000,
+          "window_tokens": 200000,
+          "window_source": "default",
+          "percent": 26,
+          "response_at": "2026-12-20T09:28:00Z",
+          "cache_until": "2026-12-20T10:28:00Z",
+          "cache_ttl": 3600
+        }
+      },
+      {
+        "id": "0c7e5a3b-1f2d-4e6a-8b9c-3d4e5f6a7b8c",
+        "address": "example-host/my \"work\" \u7b46\u8a18/2",
+        "title": null,
+        "folder": "my \"work\" \u7b46\u8a18",
+        "kind": "manual",
+        "state": "active",
+        "activity": "turn",
+        "last_signal_at": "2026-12-20T09:29:55Z",
+        "started_at": "2026-12-20T09:29:50Z",
+        "ended_at": null,
+        "turns": 1,
+        "model": null,
+        "context": null
+      }
+    ]
+  },
+  "login": {
+    "schema": 1,
+    "host": "example-host",
+    "logins": [
+      {
+        "state": "valid",
+        "expires": {
+          "earlier": "2027-01-10T00:00:00Z",
+          "later": "2027-01-12T00:00:00Z"
+        },
+        "source": "claude auth status",
+        "observed_at": "2026-12-20T09:00:00Z",
+        "account_changed": false
+      }
+    ],
+    "renewing": false
+  },
+  "backup": {
+    "destination": "/share/nestbox-backup",
+    "schedule": "03:30",
+    "keep_count": 7,
+    "keep_age": "90d",
+    "running": false,
+    "next_at": "2026-12-21T03:30:00Z",
+    "last": {
+      "at": "2026-12-20T03:30:00Z",
+      "trigger": "schedule",
+      "destination": "/share/nestbox-backup",
+      "run_dir": "/share/nestbox-backup/example-host/20261220-033000",
+      "files": 120,
+      "copied": 8,
+      "bytes": 40960,
+      "result": "ok"
+    },
+    "schema": 1
+  },
+  "usage": {
+    "schema": 1,
+    "host": "example-host",
+    "truncated": true,
+    "total": 40,
+    "records": [
+      {
+        "id": 40,
+        "trigger": "record",
+        "summary": "weekly_all 74%, weekly_scoped (Opus 5) no figure",
+        "login": "a1b2c3",
+        "state": "ok",
+        "reason": null,
+        "read_at": "2026-12-20T09:00:00Z",
+        "reused": false,
+        "reuse_reason": null,
+        "cached": null,
+        "source": "claude",
+        "quotas": [
+          {
+            "kind": "weekly_all",
+            "scope": null,
+            "percent": 74,
+            "resets_at": "2026-12-22T12:00:00Z",
+            "severity": "normal",
+            "raw": {
+              "kind": "weekly_all",
+              "percent": 74,
+              "is_active": true
+            }
+          },
+          {
+            "kind": "weekly_scoped",
+            "scope": "Opus 5",
+            "percent": null,
+            "resets_at": null,
+            "severity": null
+          }
+        ]
+      }
+    ],
+    "recording": {
+      "on": true,
+      "interval": "1h",
+      "retention": "90d",
+      "session_reads_per_hour": 4
+    }
+  },
+  "runs": {
+    "enabled": true,
+    "running": 1,
+    "queued": 0
+  },
+  "actions": [],
+  "entities": [
+    {
+      "entity_id": "sensor.nestbox_status",
+      "folder": null,
+      "kind": null,
+      "scope": null
+    },
+    {
+      "entity_id": "sensor.nestbox_login",
+      "folder": null,
+      "kind": null,
+      "scope": null
+    },
+    {
+      "entity_id": "sensor.nestbox_events_open",
+      "folder": null,
+      "kind": null,
+      "scope": null
+    },
+    {
+      "entity_id": "sensor.nestbox_sessions_waiting",
+      "folder": null,
+      "kind": null,
+      "scope": null
+    },
+    {
+      "entity_id": "sensor.nestbox_folder_entry",
+      "folder": "entry",
+      "kind": null,
+      "scope": null
+    },
+    {
+      "entity_id": "sensor.nestbox_folder_my_work",
+      "folder": "my \"work\" \u7b46\u8a18",
+      "kind": null,
+      "scope": null
+    },
+    {
+      "entity_id": "sensor.nestbox_usage_weekly_all",
+      "folder": null,
+      "kind": "weekly_all",
+      "scope": null
+    },
+    {
+      "entity_id": "sensor.nestbox_usage_weekly_scoped_opus_5",
+      "folder": null,
+      "kind": "weekly_scoped",
+      "scope": "Opus 5"
+    },
+    {
+      "entity_id": "sensor.nestbox_run",
+      "folder": null,
+      "kind": null,
+      "scope": null
+    }
+  ]
+}

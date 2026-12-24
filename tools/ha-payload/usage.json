@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "host": "example-host",
+  "truncated": true,
+  "total": 40,
+  "records": [
+    {
+      "id": 40,
+      "trigger": "record",
+      "summary": "weekly_all 74%, weekly_scoped (Opus 5) no figure",
+      "login": "a1b2c3",
+      "state": "ok",
+      "reason": null,
+      "read_at": "2026-12-20T09:00:00Z",
+      "reused": false,
+      "reuse_reason": null,
+      "cached": null,
+      "source": "claude",
+      "quotas": [
+        {
+          "kind": "weekly_all",
+          "scope": null,
+          "percent": 74,
+          "resets_at": "2026-12-22T12:00:00Z",
+          "severity": "normal",
+          "raw": {"kind": "weekly_all", "percent": 74, "is_active": true}
+        },
+        {"kind": "weekly_scoped", "scope": "Opus 5", "percent": null, "resets_at": null, "severity": null}
+      ]
+    }
+  ],
+  "recording": {"on": true, "interval": "1h", "retention": "90d", "session_reads_per_hour": 4}
+}

@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "host": {
+    "name": "example-host",
+    "summary": "down",
+    "schema": 1,
+    "nestbox_version": "0.2.3",
+    "observed_at": "2026-12-20T09:30:00Z",
+    "claude_code": {"state": "ok", "reason": "", "version": "2.1.352"},
+    "keeper": {"state": "running", "since": "2026-12-18T07:00:00Z"},
+    "logins": [{"state": "valid", "expires": {"earlier": "2027-01-10T00:00:00Z", "later": "2027-01-12T00:00:00Z"}}],
+    "unread_messages": {"count": 1, "per_target": {"example-host/entry": 1}},
+    "limits": [
+      {"name": "no_active_notification", "text": "A sentence about what holds on this host."},
+      {"name": "ha-addon", "text": "Another one."}
+    ]
+  },
+  "folders": [
+    {
+      "short": "entry",
+      "state": "online",
+      "reason": null,
+      "version": "2.1.352",
+      "pending_version": null,
+      "needs_restart": false,
+      "last_restart": null,
+      "expires": null,
+      "memory_mb": 412,
+      "logs_mb": 3,
+      "sessions": [],
+      "observed_at": "2026-12-20T09:30:00Z"
+    },
+    {
+      "short": "my \"work\" \u7b46\u8a18",
+      "state": "down",
+      "reason": "unreachable",
+      "version": "2.1.350",
+      "pending_version": "2.1.352",
+      "needs_restart": true,
+      "last_restart": {"at": "2026-12-19T22:15:00Z", "reason": "exited"},
+      "expires": {"at": "2026-12-31T00:00:00Z", "action": "disable"},
+      "memory_mb": null,
+      "logs_mb": 1,
+      "sessions": [
+        {
+          "id": "5b1e0c9a-7d3f-4c2e-9a41-2f6d8e0b7c11",
+          "address": "example-host/my \"work\" \u7b46\u8a18/1",
+          "title": "Sort the \"notes\"",
+          "activity": "waiting",
+          "last_signal_at": "2026-12-20T09:28:10Z"
+        },
+        {
+          "id": "0c7e5a3b-1f2d-4e6a-8b9c-3d4e5f6a7b8c",
+          "address": "example-host/my \"work\" \u7b46\u8a18/2",
+          "title": null,
+          "activity": "turn",
+          "last_signal_at": "2026-12-20T09:29:55Z"
+        }
+      ],
+      "observed_at": "2026-12-20T09:30:00Z"
+    }
+  ],
+  "events": [
+    {
+      "id": "17",
+      "code": "folder_down",
+      "kind": "action",
+      "known": true,
+      "host": "example-host",
+      "folder": "my \"work\" \u7b46\u8a18",
+      "what": "The folder cannot be reached from the Claude app.",
+      "todo": "Restart the folder.",
+      "brief": "cannot be reached",
+      "text": "The folder cannot be reached from the Claude app. Restart the folder.",
+      "needs_user": true,
+      "state": "open",
+      "started_at": "2026-12-20T09:10:00Z",
+      "updated_at": "2026-12-20T09:10:00Z",
+      "ended_at": null,
+      "marked_by": ""
+    }
+  ],
+  "sources": {
+    "host.name": {"source": "nestbox settings", "read_at": "2026-12-20T09:30:00Z"},
+    "folders.entry.state": {"source": "online verdict", "read_at": "2026-12-20T09:30:00Z"}
+  },
+  "pending_changes": 2
+}

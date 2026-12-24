@@ -37,6 +37,18 @@ nb_set_applied() {
   { cat "$NB_APPLIED" 2>/dev/null || echo '{}'; } | jq --arg k "$1" --arg v "$2" '.[$k] = $v' > "$NB_APPLIED.new" \
     && mv "$NB_APPLIED.new" "$NB_APPLIED"
 }
+# This app as the Supervisor knows it, {"slug", "version"}, asked through its socket (the path $1; no token is needed)
+# and kept in NB_SELF: the slug depends on the repository's address as it was added. Fails when the Supervisor gives none.
+NB_SELF=/run/nestbox/ha-self
+nb_self() {
+  if curl -fsS --max-time 5 --unix-socket "$1" http://supervisor/addons/self/info 2>/dev/null \
+      | jq -c '.data | select(.slug | type == "string" and length > 0) | {slug, version: (.version // "" | tostring)}' \
+        > "$NB_SELF.new" 2>/dev/null && [ -s "$NB_SELF.new" ]; then
+    mv "$NB_SELF.new" "$NB_SELF"
+  else
+    rm -f "$NB_SELF.new"; return 1
+  fi
+}
 # Claude Code's update channel in its user settings, written directly (nestbox's claude-set asks every time).
 # Only the one key is changed; the rest of the file stays.
 nb_write_channel() {

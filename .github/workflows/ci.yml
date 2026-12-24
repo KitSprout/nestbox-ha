@@ -42,7 +42,7 @@ jobs:
         run: |
           for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* \
                    nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish \
-                   tools/smoke-test.sh tools/test-ha-entities.sh; do
+                   tools/smoke-test.sh tools/test-ha-entities.sh tools/test-ha-payload.sh; do
             [ -e "$f" ] || continue
             sh -n "$f"
           done
@@ -50,6 +50,8 @@ jobs:
           bash -n tools/test-ha-supervisor.sh
       - name: Home Assistant entity mapping
         run: tools/test-ha-entities.sh
+      - name: Data for an integration in Home Assistant
+        run: tools/test-ha-payload.sh
 
   build:
     if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'build'

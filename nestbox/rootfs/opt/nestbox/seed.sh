@@ -31,6 +31,10 @@ ce=/run/s6/container_environment
 # this option says; only the path, no token.
 mkdir -p /run/nestbox
 if [ -s "$ce/SUPERVISOR_SOCKET" ]; then cp "$ce/SUPERVISOR_SOCKET" /run/nestbox/ha-socket; else rm -f /run/nestbox/ha-socket; fi
+# The app's slug and version, for what ha-bridge.sh gives an integration in Home Assistant; the bridge asks again when
+# the Supervisor gives none here.
+rm -f "$NB_SELF"
+[ ! -s /run/nestbox/ha-socket ] || nb_self "$(cat /run/nestbox/ha-socket)" || true
 api_vars="SUPERVISOR_SOCKET HOMEASSISTANT_API_SOCKET SUPERVISOR_TOKEN"
 if [ "$(nb_option supervisor_api true)" != true ]; then
   rm -f "$NB_API_ENV" "$NB_API_ENV.new"
