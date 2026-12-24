@@ -46,8 +46,10 @@ the Supervisor build and start the app on `main`, then update it to this checkou
 none of the app's entities; that requests from automations are answered, without a sign-in by a refusal; that the app
 offers the integration's setup while the integration is installed without an entry, and that no entry is made before
 that is confirmed, nor again after it was removed; that the integration takes the entities over, has them again after
-a restart of Home Assistant and of the app, and marks them when the app stops; and that the app writes them itself
-once the integration is disabled or removed. It takes over the machine's Docker, so it runs on GitHub Actions only,
+a restart of Home Assistant and of the app, and marks them when the app stops; that the app writes them itself once the
+integration is disabled or removed; that the integration's setup, on a system without the app, installs and starts it
+only after the confirmation, and once, also when its page is closed during the build and the setup is started again; and
+that with two Nestbox apps it asks which one. It takes over the machine's Docker, so it runs on GitHub Actions only,
 started by hand on a pushed branch:
 
     gh workflow run ci.yml --ref <branch> -f job=supervisor

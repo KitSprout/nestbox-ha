@@ -16,7 +16,10 @@
 # - the integration, set up by confirming the offer, takes these entities over under their ids; after a restart of Home
 #   Assistant it has them again, and the app wrote none meanwhile;
 # - when the app stops they become unavailable, and come back with it;
-# - with the entry disabled or removed the app writes them itself; enabled again, the integration has them.
+# - with the entry disabled or removed the app writes them itself; enabled again, the integration has them;
+# - with no app and no repository the integration's setup asks, and only then installs and starts the app and shows it in
+#   the sidebar; closed during the build and started again it goes on with the same installation;
+# - with two Nestbox apps installed the setup asks which, and starts the chosen one.
 # Not reached: Home Assistant OS, a sign-in to Claude, the Marketplace's pages.
 set -euo pipefail
 
@@ -24,8 +27,11 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 share=/tmp/supervisor/data
 address=https://github.com/KitSprout/nestbox-ha
-slug=$(printf %s "$address" | tr '[:upper:]' '[:lower:]' | sha1sum | cut -c1-8)_nestbox
+# slug_from ADDRESS: the slug the app has when its repository is added by this address.
+slug_from() { echo "$(printf %s "$1" | tr '[:upper:]' '[:lower:]' | sha1sum | cut -c1-8)_nestbox"; }
+slug=$(slug_from "$address")
 app=app_$slug
+version=$(sed -n 's/^version: "\(.*\)"$/\1/p' "$root/nestbox/config.yaml")
 
 step() { echo; echo "== $*"; }
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -55,6 +61,12 @@ core() {
 }
 body() { core "$@" | sed '$d'; }
 code() { core "$@" 2>/dev/null | tail -n 1; }
+# api METHOD PATH [JSON]: the same API without an app, by the socket Home Assistant opens for the Supervisor. Prints the
+# body.
+api() {
+  docker exec homeassistant sh -c 'curl -sS --max-time 60 --unix-socket "$SUPERVISOR_CORE_API_SOCKET" -X "$1" \
+    -H "Content-Type: application/json" ${3:+--data-binary "$3"} "http://localhost/api$2"' sh "$@"
+}
 # One command on Home Assistant's WebSocket, for what its REST API does not offer. Prints its answer.
 core_ws() {
   { printf '%s\n' '{"type":"auth","access_token":"none"}' "$1"; sleep 5; } \
@@ -104,6 +116,18 @@ offer_shown() {
     | select(.handler == "nestbox" and .step_id == "confirm_discovery" and .context.unique_id == $slug)]
     | if length == 1 then .[0].flow_id else empty end') && [ -n "$flow" ]
 }
+# The integration's setup as a user has it on the page. Each sets page to what the page shows, and flow to its id.
+page_shows() { jq -e "$1" <<<"$page" >/dev/null; }
+open_setup() { page=$(api POST /config/config_entries/flow '{"handler":"nestbox"}'); flow=$(jq -r .flow_id <<<"$page"); }
+submit() { page=$(api POST "/config/config_entries/flow/$flow" "$1"); }
+close_setup() { api DELETE "/config/config_entries/flow/$flow" >/dev/null; }
+# While the setup works its page shows the progress.
+setup_ended() { page=$(api GET "/config/config_entries/flow/$flow") && page_shows '.type != "progress"'; }
+nestbox_apps() { ha apps | jq -c '[(.data.addons // .data.apps)[].slug | select(endswith("_nestbox"))] | sort'; }
+repository_added() { ha store | jq -e --arg url "$address" 'any(.data.repositories[]; .source == $url)'; }
+being_installed() { ha jobs info | jq -e --arg slug "$slug" \
+  'any(.data.jobs[]; .name == "app_manager_install" and .reference == $slug and (.done | not))'; }
+installations() { docker logs hassio_supervisor 2>&1 | grep -c "App '$slug' successfully installed" || true; }
 bridge() { docker exec "$app" /command/s6-svc "$@" /run/service/ha-bridge; }
 # The app looks every 30 s, and once more before it writes entities itself.
 soon=120
@@ -123,6 +147,8 @@ docker run -d --name hassio_supervisor --privileged \
   -e SUPERVISOR_SHARE="$share" -e SUPERVISOR_NAME=hassio_supervisor -e SUPERVISOR_MACHINE=qemux86-64 \
   "$image" >/dev/null
 docker exec hassio_supervisor git config --system "url.file:///data/nestbox-ha.git.insteadOf" "$address"
+# The same repository by another address, as some add it: the longer of the two addresses counts.
+docker exec hassio_supervisor git config --system --add "url.file:///data/nestbox-ha.git.insteadOf" "$address.git"
 docker exec hassio_supervisor git config --system safe.directory '*'
 core_runs() {
   ha core info | jq -e '(.data.version // "landingpage") != "landingpage"' \
@@ -148,7 +174,7 @@ before=$(shown); jq . <<<"$before"
 
 step "the update to this checkout's app"
 git -C "$root" push -q --force "$share/nestbox-ha.git" HEAD:refs/heads/main
-if [ "$(ha apps info "$slug" | jq -r .data.version)" != "$(sed -n 's/^version: "\(.*\)"$/\1/p' "$root/nestbox/config.yaml")" ]; then
+if [ "$(ha apps info "$slug" | jq -r .data.version)" != "$version" ]; then
   ha_ok store reload
   ha_ok apps update "$slug"
 elif ! git -C "$root" diff --quiet origin/main HEAD -- nestbox; then
@@ -225,6 +251,51 @@ wait_for "$soon" "removed: the app's entities" the_app_has_them
 [ "$(shown)" = "$before" ] || fail "they are not as they were: $(shown)"
 wait_for "$soon" "removed: the offered setup again" offer_shown
 [ "$(entries)" = '[]' ] || fail "the removed entry came back by itself: $(entries)"
+
+step "the setup without an app"
+ha_ok apps uninstall "$slug"
+ha_ok store delete "${slug%_nestbox}"
+# As on a system that never built the app: the build is long enough to close the page meanwhile.
+wait_for 60 "the build cache emptied" docker builder prune --all --force
+installed=$(installations)
+open_setup
+page_shows '.type == "form" and .step_id == "confirm"' || fail "the setup does not ask: $page"
+sleep 5
+{ repository_added || being_installed; } >/dev/null && fail "the setup began before the user agreed"
+[ "$(nestbox_apps)" = '[]' ] || fail "an app is installed: $(nestbox_apps)"
+submit '{"sidebar":true}'
+page_shows '.type == "progress" and .progress_action == "install"' || fail "no progress after the agreement: $page"
+wait_for 120 "the installation begun" being_installed
+close_setup
+open_setup
+page_shows '.type == "progress" and .progress_action == "install"' || fail "the setup does not go on: $page"
+being_installed >/dev/null || fail "the installation ended with the page"
+wait_for 600 "the setup's end" setup_ended
+page_shows '.type == "create_entry"' || fail "the setup made no entry: $page"
+entry=$(jq -r .result.entry_id <<<"$page")
+ha apps info "$slug" | jq -c '.data | {version, state, ingress_panel}'
+ha apps info "$slug" | jq -e --arg version "$version" \
+  '.data | .version == $version and .state == "started" and .ingress_panel == true' >/dev/null \
+  || fail "the app is not this checkout's, does not run or is not in the sidebar"
+[ "$(nestbox_apps)" = "[\"$slug\"]" ] || fail "not one app: $(nestbox_apps)"
+[ "$(installations)" -eq $((installed + 1)) ] || fail "installed $(($(installations) - installed)) times"
+wait_for "$soon" "the integration's entities" the_integration_has_them
+[ "$(entries)" = "[\"$entry\"]" ] || fail "not one entry: $(entries)"
+
+step "the setup with two apps"
+[ "$(code DELETE "/config/config_entries/entry/$entry")" = 200 ] || fail "the entry was not removed"
+other=$(slug_from "$address.git")
+ha_ok store add "$address.git"
+ha_ok apps install "$other"
+open_setup
+jq -e --arg slug "$slug" --arg other "$other" '.type == "form" and .step_id == "choose"
+  and ([.data_schema[] | select(.name == "slug") | .options[][0]] | sort) == ([$slug, $other] | sort)' <<<"$page" >/dev/null \
+  || fail "the setup does not offer both apps: $page"
+submit "{\"slug\":\"$other\"}"
+page_shows '.type == "progress" and .progress_action == "start"' || fail "the chosen app is not started: $page"
+wait_for 120 "the setup's end" setup_ended
+page_shows '.type == "create_entry"' || fail "the setup made no entry: $page"
+ha apps info "$other" | jq -e '.data.state == "started"' >/dev/null || fail "the chosen app does not run"
 
 step "the logs"
 docker logs "$app" 2>&1 | grep ha-bridge || true
