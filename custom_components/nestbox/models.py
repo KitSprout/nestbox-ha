@@ -28,6 +28,12 @@ class PayloadError(ValueError):
 class ProtocolError(PayloadError):
     """The data are of another protocol."""
 
+    def __init__(self, protocol: int, slug: str | None) -> None:
+        """Note the protocol, and the app that sent the data."""
+        super().__init__(f"protocol: {PROTOCOL} is needed, not {protocol}")
+        self.protocol = protocol
+        self.slug = slug
+
 
 @dataclass(frozen=True)
 class AppInfo:
@@ -180,10 +186,10 @@ def parse_payload(raw: dict[str, Any]) -> Payload:
     protocol = raw.get("protocol")
     if type(protocol) is not int:
         raise PayloadError("protocol: a number is needed")
-    if protocol != PROTOCOL:
-        raise ProtocolError(f"protocol: {PROTOCOL} is needed, not {protocol}")
     app = _object(raw.get("app"))
     slug = _string(app.get("slug"))
+    if protocol != PROTOCOL:
+        raise ProtocolError(protocol, slug)
     if not slug:
         raise PayloadError("app.slug: a text is needed")
     installed = _boolean(raw.get("installed"))

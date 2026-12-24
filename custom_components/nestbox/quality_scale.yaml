@@ -5,7 +5,7 @@ rules:
   action-setup: todo
   appropriate-polling:
     status: exempt
-    comment: The app sends its data; nothing is polled.
+    comment: The app sends its data. Only while it sends none is the Supervisor asked for its state, once a minute.
   brands: done
   common-modules: done
   config-flow: done
@@ -75,7 +75,7 @@ rules:
   reconfiguration-flow:
     status: exempt
     comment: An entry holds the app's slug only; another app is another entry.
-  repair-issues: todo
+  repair-issues: done
   stale-devices:
     status: exempt
     comment: Each entry is one app and one device, which goes with the entry.

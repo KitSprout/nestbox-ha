@@ -1,7 +1,6 @@
 """The setup of the Nestbox integration."""
 
 import asyncio
-from contextlib import suppress
 from typing import Any, override
 
 from homeassistant.config_entries import (
@@ -13,7 +12,6 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 import probatio
 
@@ -29,6 +27,7 @@ from .app import (
     async_get_work,
     async_install_and_start,
     async_start,
+    async_wait_for,
     find_apps,
 )
 from .const import CONF_SESSION_TITLES, CONF_SLUG, DOMAIN
@@ -129,15 +128,10 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
         """Show the work on an app until it ends."""
         await self.async_set_unique_id(slug, raise_on_progress=False)
 
-        async def wait() -> None:
-            """Wait for the work, which goes on when Home Assistant cancels this."""
-            with suppress(HomeAssistantError):
-                await asyncio.shield(work)
-
         self._action = action
         self._work = work
         self._wait = self.hass.async_create_background_task(
-            wait(), f"{DOMAIN}: setup of {slug}"
+            async_wait_for(work), f"{DOMAIN}: setup of {slug}"
         )
         return self._show_progress()
 
@@ -212,6 +206,11 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="confirm_discovery", description_placeholders={"app": app.name}
         )
+
+    async def async_step_import(self, data: dict[str, str]) -> ConfigFlowResult:
+        """Make the entry of an app the user adds from a repair."""
+        await self.async_set_unique_id(data[CONF_SLUG], raise_on_progress=False)
+        return await self.async_step_confirm_discovery({})
 
     async def _async_find_apps(self) -> list[FoundApp]:
         """Return the installed Nestbox apps, or end the setup."""

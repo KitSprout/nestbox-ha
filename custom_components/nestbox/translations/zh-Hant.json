@@ -335,5 +335,94 @@
         }
       }
     }
+  },
+  "issues": {
+    "setup_unfinished": {
+      "title": "完成 {app} 的設定",
+      "description": "Nestbox 尚未設定。請開啟 [Nestbox 面板]({panel})：\n\n1. 依畫面上的步驟操作，並登入 Claude。\n2. 加入第一個資料夾：在面板執行 `nestbox add` 加上資料夾路徑，或在 Claude app 中請 Nestbox 的 entry 加入。"
+    },
+    "no_folder": {
+      "title": "為 {app} 加入資料夾",
+      "description": "Nestbox 已設定完成，但清單中只有 entry，也就是 Nestbox 自己的資料夾。請加入第一個資料夾：在 [Nestbox 面板]({panel})執行 `nestbox add` 加上資料夾路徑，或在 Claude app 中請 entry 加入。\n\n如果只需要 entry，請忽略這個修復提示。"
+    },
+    "login_invalid": {
+      "title": "{app} 沒有登入 Claude",
+      "description": "Nestbox 回報 Claude 的登入已過期或不存在。請開啟 [Nestbox 面板]({panel})，按 **+** 開新視窗，就能重新登入。"
+    },
+    "app_outdated": {
+      "title": "{app} 沒有送來資料",
+      "description": "{app} app 正在執行，但 Home Assistant 沒有收到可以使用的資料。舊版的 app 不會送資料：請到 [app 頁面]({page})更新。如果沒有可用的更新，該頁面的日誌可能會說明原因。"
+    },
+    "protocol_app": {
+      "title": "{app} 的版本對整合來說太舊",
+      "description": "{app} app 送來的資料格式比 Nestbox 整合能讀取的舊。請到 [app 頁面]({page})更新 app。"
+    },
+    "protocol_integration": {
+      "title": "Nestbox 整合的版本對 {app} 來說太舊",
+      "description": "{app} app 送來的資料格式比 Nestbox 整合能讀取的新。請更新整合，再重新啟動 Home Assistant。"
+    },
+    "app_stopped": {
+      "title": "{app} 因錯誤而結束",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "啟動 {app}",
+            "description": "{app} app 因錯誤而結束，目前沒有執行。按下**傳送**會重新啟動。如果又結束，[app 頁面]({page})上的日誌會說明原因。"
+          }
+        },
+        "progress": {
+          "start": "正在啟動 {app} app。"
+        },
+        "abort": {
+          "started": "{app} app 已啟動，正在執行。",
+          "start_failed": "{app} app 沒有執行。原因：\n\n{reason}\n\n日誌在 [app 頁面]({page})。",
+          "supervisor_silent": "Supervisor 沒有回應，請稍後再試。"
+        }
+      }
+    },
+    "app_missing": {
+      "title": "{app} 已不在這個系統上",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "沒有安裝 {app}",
+            "description": "這筆整合設定對應的 app 已經沒有安裝。\n\n**重新安裝 app**：如果 app 商店沒有 Nestbox 儲存庫就先加入，再建置並啟動 app（需要數分鐘），並在側邊欄顯示。之後與全新安裝相同，請在面板設定 Nestbox。\n\n**移除整合設定**：不再需要在這裡使用 Nestbox 時選擇。",
+            "menu_options": {
+              "install": "重新安裝 app",
+              "remove": "移除整合設定"
+            }
+          },
+          "remove": {
+            "title": "移除 {app} 的整合設定",
+            "description": "{app} app（{slug}）已經沒有安裝。按下**傳送**會移除它的整合設定，連同裝置與實體；使用這些實體的自動化會失效。如果要保留，請關閉此視窗，再從 app 商店重新安裝 {slug}。"
+          }
+        },
+        "progress": {
+          "install": "正在安裝並啟動 Nestbox app，需要數分鐘。關閉此視窗後，安裝仍會繼續。"
+        },
+        "abort": {
+          "installed": "Nestbox app 已重新安裝並執行。請開啟 [Nestbox 面板]({panel})設定 Nestbox。",
+          "install_failed": "無法安裝 Nestbox app。原因：\n\n{reason}",
+          "start_failed": "Nestbox app 已安裝但沒有執行。原因：\n\n{reason}\n\n日誌在 [app 頁面]({page})。",
+          "supervisor_silent": "Supervisor 沒有回應，請稍後再試。",
+          "removed": "已移除 {app} 的整合設定，連同裝置與實體。"
+        }
+      }
+    },
+    "other_app": {
+      "title": "另一個 Nestbox app 正在執行，但尚未設定整合",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "設定 {slug} app",
+            "description": "這個 Home Assistant 上也在執行 Nestbox app {slug}，但整合中沒有它的設定，因此 Home Assistant 不會顯示它的任何內容。按下**傳送**會為它新增設定。如果不需要，請關閉此視窗並忽略這個修復提示。"
+          }
+        },
+        "abort": {
+          "set_up": "已為 {slug} app 新增整合設定。它的裝置與實體會在一分鐘內出現。",
+          "not_set_up": "沒有為 {slug} app 新增設定：app 沒有執行、已經移除，或 Supervisor 沒有回應。如果 app 已停止，請先啟動，再到「設定 > 裝置與服務」為它新增 Nestbox 整合。"
+        }
+      }
+    }
   }
 }

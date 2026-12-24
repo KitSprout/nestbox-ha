@@ -16,6 +16,7 @@ from homeassistant.exceptions import Unauthorized
 from homeassistant.loader import async_get_loaded_integration
 
 from .const import CONF_SLUG, DOMAIN, PROTOCOL
+from .issues import async_set_other_app
 from .models import Payload, PayloadError, ProtocolError, parse_payload
 from .takeover import async_clear_foreign_state, async_clear_left_states
 
@@ -79,11 +80,13 @@ def _accept(hass: HomeAssistant, raw: Any) -> tuple[NestboxConfigEntry, Payload]
     try:
         payload = parse_payload(raw)
     except ProtocolError as err:
+        _note_protocol(entries, err)
         raise RefusedError(HTTPStatus.UPGRADE_REQUIRED, str(err)) from err
     except PayloadError as err:
         raise RefusedError(HTTPStatus.BAD_REQUEST, str(err)) from err
     for entry in entries:
         if entry.data[CONF_SLUG] == payload.app.slug:
+            async_set_other_app(hass, payload.app.slug, there=False)
             if entry.state is not ConfigEntryState.LOADED:
                 raise RefusedError(
                     HTTPStatus.SERVICE_UNAVAILABLE, "The entry is not loaded"
@@ -92,4 +95,13 @@ def _accept(hass: HomeAssistant, raw: Any) -> tuple[NestboxConfigEntry, Payload]
     # The app writes no states any more; its last ones would stay for ever.
     for ref in payload.entities:
         async_clear_foreign_state(hass, ref.entity_id)
+    async_set_other_app(hass, payload.app.slug, there=not payload.stopping)
     raise RefusedError(HTTPStatus.CONFLICT, "Another Nestbox app has the entry")
+
+
+@callback
+def _note_protocol(entries: list[NestboxConfigEntry], err: ProtocolError) -> None:
+    """Tell the entry of the app that its data came in another form."""
+    for entry in entries:
+        if entry.data[CONF_SLUG] == err.slug and entry.state is ConfigEntryState.LOADED:
+            entry.runtime_data.issues.async_note_protocol(err.protocol)

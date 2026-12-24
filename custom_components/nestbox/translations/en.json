@@ -335,5 +335,94 @@
         }
       }
     }
+  },
+  "issues": {
+    "setup_unfinished": {
+      "title": "Finish setting up {app}",
+      "description": "Nestbox is not set up yet. Open the [Nestbox panel]({panel}):\n\n1. Follow the steps there and sign in to Claude.\n2. Add your first folder: run `nestbox add` with the folder's path in the panel, or ask Nestbox's entry in the Claude app."
+    },
+    "no_folder": {
+      "title": "Add a folder to {app}",
+      "description": "Nestbox is set up, but its list holds only the entry, its own folder. Add your first folder: run `nestbox add` with the folder's path in the [Nestbox panel]({panel}), or ask the entry in the Claude app.\n\nIf the entry is all you want, ignore this repair."
+    },
+    "login_invalid": {
+      "title": "{app} is not signed in to Claude",
+      "description": "Nestbox reports that its sign-in to Claude has expired or is missing. Open the [Nestbox panel]({panel}) and start a new window there with **+**: it lets you sign in again."
+    },
+    "app_outdated": {
+      "title": "{app} sends no data",
+      "description": "The app {app} runs, but Home Assistant gets no data from it that it can use. An older version of the app does not send any: update the app on [its page]({page}). If there is no update, the app's log on that page can say why."
+    },
+    "protocol_app": {
+      "title": "{app} is too old for its integration",
+      "description": "The app {app} sends its data in an older form than the integration Nestbox reads. Update the app on [its page]({page})."
+    },
+    "protocol_integration": {
+      "title": "The Nestbox integration is too old for {app}",
+      "description": "The app {app} sends its data in a newer form than the integration Nestbox reads. Update the integration, then restart Home Assistant."
+    },
+    "app_stopped": {
+      "title": "{app} ended with an error",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Start {app}",
+            "description": "The app {app} ended with an error and does not run. **Submit** starts it again. If it ends again, its log on [its page]({page}) says why."
+          }
+        },
+        "progress": {
+          "start": "The app {app} is being started."
+        },
+        "abort": {
+          "started": "The app {app} was started and runs.",
+          "start_failed": "The app {app} does not run. The reason:\n\n{reason}\n\nIts log is on [its page]({page}).",
+          "supervisor_silent": "The Supervisor did not answer. Try again in a moment."
+        }
+      }
+    },
+    "app_missing": {
+      "title": "{app} is not installed any more",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{app} is not installed",
+            "description": "The app of this entry is not installed any more.\n\n**Install the app again** adds the Nestbox repository to your app store if it is missing, builds and starts the app, which takes several minutes, and shows it in the sidebar. As on a new system, you then set Nestbox up in its panel.\n\n**Remove the entry** is for when you do not want Nestbox here any more.",
+            "menu_options": {
+              "install": "Install the app again",
+              "remove": "Remove the entry"
+            }
+          },
+          "remove": {
+            "title": "Remove the entry of {app}",
+            "description": "The app {app} ({slug}) is not installed any more. **Submit** removes its entry with its device and entities; automations that use them stop working. If you want to keep the entry, close this and install the app {slug} again from the app store."
+          }
+        },
+        "progress": {
+          "install": "The Nestbox app is being installed and started, which takes several minutes. If you close this, the installation goes on."
+        },
+        "abort": {
+          "installed": "The Nestbox app is installed again and runs. Open the [Nestbox panel]({panel}) and set Nestbox up there.",
+          "install_failed": "The Nestbox app could not be installed. The reason:\n\n{reason}",
+          "start_failed": "The Nestbox app is installed but does not run. The reason:\n\n{reason}\n\nIts log is on [its page]({page}).",
+          "supervisor_silent": "The Supervisor did not answer. Try again in a moment.",
+          "removed": "The entry of {app} was removed with its device and entities."
+        }
+      }
+    },
+    "other_app": {
+      "title": "Another Nestbox app runs without an entry",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Set up the app {slug}",
+            "description": "The Nestbox app {slug} runs on this Home Assistant too, but has no entry in the integration, so Home Assistant shows nothing of it. **Submit** adds an entry for it. If you do not need it here, close this and ignore the repair."
+          }
+        },
+        "abort": {
+          "set_up": "The app {slug} has an entry now. Its device and entities appear within a minute.",
+          "not_set_up": "The app {slug} got no entry: it does not run, is not installed any more, or the Supervisor did not answer. Start the app if it is stopped, then add the integration Nestbox for it under Settings > Devices & services."
+        }
+      }
+    }
   }
 }

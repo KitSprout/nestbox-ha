@@ -6,6 +6,7 @@ functions: where there is no Supervisor, the library it needs may be missing.
 
 import asyncio
 from collections.abc import Coroutine
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any
 
@@ -25,6 +26,7 @@ SLUG_ENDING = "_nestbox"
 DEVELOPMENT_SLUG = "local_nestbox_dev"
 
 STATE_STARTED = "started"
+STATE_ERROR = "error"
 
 # Seconds an added repository's app may take to come into the store, and between two
 # looks. Home Assistant's request to add it ends after 10; the Supervisor goes on.
@@ -83,6 +85,25 @@ async def find_apps(hass: HomeAssistant) -> list[FoundApp]:
     ]
 
 
+async def has_boot_issue(hass: HomeAssistant, slug: str) -> bool:
+    """Return whether the Supervisor itself reports that the app did not start."""
+    from aiohasupervisor import SupervisorError  # noqa: PLC0415
+    from aiohasupervisor.models import ContextType, IssueType  # noqa: PLC0415
+    from homeassistant.components.hassio import (  # noqa: PLC0415
+        get_supervisor_client,
+    )
+
+    try:
+        info = await get_supervisor_client(hass).resolution.info()
+    except SupervisorError as err:
+        raise SupervisorSilentError(str(err)) from err
+    return any(
+        (issue.type, issue.context, issue.reference)
+        == (IssueType.BOOT_FAIL, ContextType.ADDON, slug)
+        for issue in info.issues
+    )
+
+
 @callback
 def async_get_work(hass: HomeAssistant, slug: str) -> asyncio.Task[FoundApp] | None:
     """Return the work on an app that goes on now."""
@@ -123,6 +144,15 @@ def _async_begin(
     tasks[slug] = task
     task.add_done_callback(ended)
     return task
+
+
+async def async_wait_for(work: asyncio.Task[FoundApp]) -> None:
+    """Wait for the end of the work, which goes on when this wait is cancelled.
+
+    A failure is left in the work, for who reads its result.
+    """
+    with suppress(HomeAssistantError):
+        await asyncio.shield(work)
 
 
 async def _find_app(hass: HomeAssistant, slug: str) -> FoundApp | None:

@@ -1,0 +1,200 @@
+"""The fixes of the repairs that can be made from Home Assistant."""
+
+import asyncio
+from typing import Any
+
+from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
+from homeassistant.config_entries import SOURCE_IMPORT
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
+import probatio
+
+from .app import (
+    STORE_SLUG,
+    FoundApp,
+    InstallFailedError,
+    StartFailedError,
+    async_install_and_start,
+    async_start,
+    async_wait_for,
+)
+from .const import CONF_SLUG, DOMAIN
+from .issues import APP_MISSING, APP_STOPPED
+
+FAILURES = {InstallFailedError: "install_failed", StartFailedError: "start_failed"}
+
+
+async def async_create_fix_flow(
+    hass: HomeAssistant,
+    issue_id: str,
+    data: dict[str, str | int | float | None] | None,
+) -> RepairsFlow:
+    """Return the fix of a repair."""
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert data is not None
+    assert issue is not None
+    names = issue.translation_placeholders or {}
+    if data["repair"] == APP_STOPPED:
+        return AppStoppedFlow(names)
+    if data["repair"] == APP_MISSING:
+        return AppMissingFlow(names)
+    return OtherAppFlow(names)
+
+
+class NestboxRepairFlow(RepairsFlow):
+    """A fix that ends by telling what was done.
+
+    Home Assistant shows one text of its own at the end of every fix that worked. So
+    each ends in the way that has a text for its reason, and closes the repair itself.
+    """
+
+    # The work on the app, and this flow's own wait for it, which ends with the dialog.
+    _work: asyncio.Task[FoundApp]
+    _wait: asyncio.Task[None]
+    _action: str
+
+    def __init__(self, names: dict[str, str]) -> None:
+        """Keep what the texts name: the repair may close by itself meanwhile."""
+        self._names = names
+
+    @callback
+    def _ask(self, step_id: str) -> RepairsFlowResult:
+        """Say what is about to be done, and wait for the user."""
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=probatio.Schema({}),
+            description_placeholders=self._names,
+        )
+
+    @callback
+    def _end(self, how: str, why: str = "") -> RepairsFlowResult:
+        """Say how it ended."""
+        return self.async_abort(
+            reason=how, description_placeholders=self._names | {"reason": why}
+        )
+
+    @callback
+    def _end_fixed(self, how: str) -> RepairsFlowResult:
+        """Say what was done, and close the repair."""
+        ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
+        return self._end(how)
+
+    @callback
+    def _async_wait_for(
+        self, action: str, work: asyncio.Task[FoundApp]
+    ) -> RepairsFlowResult:
+        """Show the work on the app until it ends."""
+        self._action = action
+        self._work = work
+        self._wait = self.hass.async_create_background_task(
+            async_wait_for(work), f"{DOMAIN}: repair of {self.issue_id}"
+        )
+        return self._show_progress()
+
+    @callback
+    def _show_progress(self) -> RepairsFlowResult:
+        return self.async_show_progress(
+            step_id="progress",
+            progress_action=self._action,
+            progress_task=self._wait,
+            description_placeholders=self._names,
+        )
+
+    async def async_step_progress(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Go on when the work has ended."""
+        if self._wait.done():
+            return self.async_show_progress_done(next_step_id="finish")
+        return self._show_progress()
+
+    async def async_step_finish(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Say whether the app runs again."""
+        try:
+            self._work.result()
+        except HomeAssistantError as err:
+            return self._end(FAILURES.get(type(err), "supervisor_silent"), str(err))
+        return self._end_fixed("installed" if self._action == "install" else "started")
+
+
+class AppStoppedFlow(NestboxRepairFlow):
+    """Starts an app that ended with an error."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Ask first."""
+        return self._ask("confirm")
+
+    async def async_step_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Start the app."""
+        return self._async_wait_for(
+            "start", async_start(self.hass, self._names["slug"])
+        )
+
+
+class AppMissingFlow(NestboxRepairFlow):
+    """Installs the app again, or removes the entry it left."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Let the user choose; only the published app can be installed from here."""
+        if self._names["slug"] != STORE_SLUG:
+            return self._ask("remove")
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["install", "remove"],
+            description_placeholders=self._names,
+        )
+
+    async def async_step_install(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Install and start the app."""
+        return self._async_wait_for(
+            "install", async_install_and_start(self.hass, sidebar=True)
+        )
+
+    async def async_step_remove(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Remove the entry once the user agrees."""
+        if user_input is None:
+            return self._ask("remove")
+        assert self.data is not None
+        await self.hass.config_entries.async_remove(str(self.data["entry_id"]))
+        return self._end_fixed("removed")
+
+
+class OtherAppFlow(NestboxRepairFlow):
+    """Makes the entry of another app."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Ask first."""
+        return self._ask("confirm")
+
+    async def async_step_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Set the app up."""
+        result = await self.hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": SOURCE_IMPORT},
+            data={CONF_SLUG: self._names["slug"]},
+        )
+        # The user may have added it elsewhere while this was open.
+        if (
+            result["type"] is FlowResultType.CREATE_ENTRY
+            or result["reason"] == "already_configured"
+        ):
+            return self._end_fixed("set_up")
+        return self._end("not_set_up")

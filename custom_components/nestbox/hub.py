@@ -22,6 +22,7 @@ from .const import (
 )
 from .differ import Known, Occurrence, diff, run_finished
 from .entity import FOLDER_KEYS, LIMIT_KEYS, NestboxEntity, limit_name, unique_id
+from .issues import NestboxIssues
 from .models import Payload
 from .takeover import (
     HandOver,
@@ -53,6 +54,7 @@ class NestboxHub:
         self.entry = entry
         self.slug: str = entry.data[CONF_SLUG]
         self.shows_titles: bool = entry.options.get(CONF_SESSION_TITLES, True)
+        self.issues = NestboxIssues(hass, entry)
         # The newest data, and the same with each part that could not be read as it was
         # read last.
         self.data: Payload | None = None
@@ -78,6 +80,7 @@ class NestboxHub:
         self.entry.async_on_unload(
             self.hass.bus.async_listen(EVENT_RUN_DONE, self._async_note_run)
         )
+        self.issues.async_open()
 
     @callback
     def async_add_platform(
@@ -105,8 +108,9 @@ class NestboxHub:
 
     @callback
     def async_close(self) -> None:
-        """Wait for no more data."""
+        """Wait for no more data, and close the repairs."""
         self._async_end_wait()
+        self.issues.async_close()
 
     @callback
     def async_report_to(
@@ -219,6 +223,7 @@ class NestboxHub:
         if not self.shows_titles:
             payload = payload.without_titles()
         self._async_take(payload)
+        self.issues.async_take(payload)
         before = self._known
         self._known, occurrences = diff(before, payload)
         self._untold += occurrences

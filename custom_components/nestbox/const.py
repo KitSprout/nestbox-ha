@@ -16,4 +16,9 @@ PROTOCOL = 1
 # Seconds after which data are no longer current; the app sends them every 30.
 SILENCE_LIMIT = 180
 
+# While an app sends nothing the Supervisor is asked for its state every LOOK_EVERY
+# seconds. A state that lasts APP_LIMIT seconds is reported.
+LOOK_EVERY = 60
+APP_LIMIT = 600
+
 LOGGER = logging.getLogger(__package__)
