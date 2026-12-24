@@ -1,0 +1,187 @@
+"""What one Nestbox app sent, for the entities that show it."""
+
+from collections.abc import Callable, Mapping
+from dataclasses import replace
+from datetime import datetime
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_call_later
+
+from .const import CONF_SLUG, LOGGER, SILENCE_LIMIT
+from .entity import FOLDER_KEYS, LIMIT_KEYS, NestboxEntity, limit_name, unique_id
+from .models import Payload
+from .takeover import (
+    HandOver,
+    async_clear_foreign_state,
+    async_hand_over,
+    async_prepare,
+)
+
+type NestboxConfigEntry = ConfigEntry[NestboxHub]
+
+# The entities a platform has for the app's data: how to make each, by its unique id.
+type Wanted = Mapping[str, Callable[[], NestboxEntity]]
+
+
+class NestboxHub:
+    """The app of one entry: its newest data, and the entities made for them."""
+
+    def __init__(self, hass: HomeAssistant, entry: NestboxConfigEntry) -> None:
+        """Start without data: the app sends them."""
+        self.hass = hass
+        self.entry = entry
+        self.slug: str = entry.data[CONF_SLUG]
+        # The newest data, and the same with each part that could not be read as it was
+        # read last.
+        self.data: Payload | None = None
+        self.last_good: Payload | None = None
+        # Whether the data are current.
+        self.available = False
+        self._cancel_silence: CALLBACK_TYPE | None = None
+        self.entities: dict[str, NestboxEntity] = {}
+        self._platforms: list[
+            tuple[Callable[[Payload], Wanted], AddConfigEntryEntitiesCallback]
+        ] = []
+        self._listeners: list[CALLBACK_TYPE] = []
+
+    @callback
+    def async_add_platform(
+        self,
+        wanted: Callable[[Payload], Wanted],
+        async_add_entities: AddConfigEntryEntitiesCallback,
+    ) -> None:
+        """Let a platform say which entities the app's data ask for."""
+        self._platforms.append((wanted, async_add_entities))
+
+    @callback
+    def async_add_listener(self, listener: CALLBACK_TYPE) -> CALLBACK_TYPE:
+        """Call the listener after each data; return what ends that."""
+        self._listeners.append(listener)
+        return lambda: self._listeners.remove(listener)
+
+    @callback
+    def async_forget(self, entity: NestboxEntity) -> None:
+        """Drop an entity that was removed."""
+        self.entities = {
+            known_as: known
+            for known_as, known in self.entities.items()
+            if known is not entity
+        }
+
+    @callback
+    def async_close(self) -> None:
+        """Wait for no more data."""
+        if self._cancel_silence is not None:
+            self._cancel_silence()
+            self._cancel_silence = None
+
+    @callback
+    def _async_take(self, payload: Payload) -> None:
+        """Keep the data, and note whether more are to come."""
+        self.async_close()
+        before = self.data
+        self.data = payload
+        self.last_good = _with_last_good(payload, self.last_good)
+        if payload.stopping:
+            if self.available:
+                LOGGER.info("%s stops: its entities are unavailable", self.entry.title)
+            self.available = False
+            return
+        if before is not None and not self.available:
+            LOGGER.info("%s sends data again", self.entry.title)
+        self.available = True
+        self._cancel_silence = async_call_later(
+            self.hass, SILENCE_LIMIT, self._async_note_silence
+        )
+
+    @callback
+    def _async_note_silence(self, _now: datetime) -> None:
+        """Show nothing as current any more: the app was killed, or cannot send."""
+        self._cancel_silence = None
+        self.available = False
+        LOGGER.info(
+            "%s has sent no data for %s seconds: its entities are unavailable",
+            self.entry.title,
+            SILENCE_LIMIT,
+        )
+        self._async_notify()
+
+    @callback
+    def _async_notify(self) -> None:
+        for listener in list(self._listeners):
+            listener()
+
+    def _gone(self, payload: Payload) -> Callable[[str], bool]:
+        """Return what tells the unique ids of folders and usage limits that went.
+
+        Only a list that was read tells that. An empty one does not: the entry is always
+        among the folders, and a reading without limits brought nothing.
+        """
+        left: dict[str, set[str]] = {}
+        if payload.installed and payload.status and payload.status.folders:
+            folders = {folder.short for folder in payload.status.folders}
+            left |= dict.fromkeys(FOLDER_KEYS, folders)
+        if payload.installed and payload.usage and payload.usage.read:
+            limits = {
+                limit_name(limit.kind, limit.scope) for limit in payload.usage.quotas
+            }
+            if limits:
+                left |= dict.fromkeys(LIMIT_KEYS, limits)
+        starts = {unique_id(self.slug, key, ""): names for key, names in left.items()}
+
+        def gone(candidate: str) -> bool:
+            return any(
+                candidate.startswith(start)
+                and candidate.removeprefix(start) not in names
+                for start, names in starts.items()
+            )
+
+        return gone
+
+    async def async_receive(self, payload: Payload) -> HandOver:
+        """Take the app's data; add the entities they ask for, drop what they lack."""
+        self._async_take(payload)
+        gone = self._gone(payload)
+        for entry in er.async_entries_for_config_entry(
+            er.async_get(self.hass), self.entry.entry_id
+        ):
+            if gone(entry.unique_id):
+                self.entities.pop(entry.unique_id, None)
+                er.async_get(self.hass).async_remove(entry.entity_id)
+        for ref in payload.entities:
+            async_clear_foreign_state(self.hass, ref.entity_id)
+        self._async_notify()
+        for wanted, async_add_entities in self._platforms:
+            new = {
+                known_as: make()
+                for known_as, make in wanted(payload).items()
+                if known_as not in self.entities and not gone(known_as)
+            }
+            for entity in new.values():
+                async_prepare(self.hass, entity)
+            self.entities |= new
+            async_add_entities(new.values())
+        entities = list(self.entities.values())
+        hand_over = await async_hand_over(self.hass, entities)
+        for entity in entities:
+            if entity.refused:
+                self.async_forget(entity)
+        return hand_over
+
+
+def _with_last_good(payload: Payload, last: Payload | None) -> Payload:
+    """Return the data with each part that was not read as it was read last."""
+    if last is None:
+        return payload
+    usage = payload.usage
+    return replace(
+        payload,
+        status=payload.status or last.status,
+        sessions=last.sessions if payload.sessions is None else payload.sessions,
+        login=payload.login or last.login,
+        backup=payload.backup or last.backup,
+        usage=usage if usage and usage.read else last.usage or usage,
+    )

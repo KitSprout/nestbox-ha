@@ -1,0 +1,75 @@
+{
+  "entity": {
+    "sensor": {
+      "claude_code_version": {
+        "default": "mdi:tag-outline"
+      },
+      "events_open": {
+        "default": "mdi:bell-outline"
+      },
+      "folder": {
+        "default": "mdi:folder-outline"
+      },
+      "last_backup": {
+        "default": "mdi:backup-restore"
+      },
+      "login": {
+        "default": "mdi:account-key"
+      },
+      "login_expires": {
+        "default": "mdi:calendar-clock"
+      },
+      "memory": {
+        "default": "mdi:memory"
+      },
+      "messages_left_unread": {
+        "default": "mdi:email-alert-outline"
+      },
+      "nestbox_version": {
+        "default": "mdi:tag-outline"
+      },
+      "pending_changes": {
+        "default": "mdi:file-document-check-outline"
+      },
+      "reset_other": {
+        "default": "mdi:timer-refresh-outline"
+      },
+      "reset_session": {
+        "default": "mdi:timer-refresh-outline"
+      },
+      "reset_weekly_all": {
+        "default": "mdi:timer-refresh-outline"
+      },
+      "reset_weekly_scoped": {
+        "default": "mdi:timer-refresh-outline"
+      },
+      "run": {
+        "default": "mdi:play-circle-outline"
+      },
+      "sessions": {
+        "default": "mdi:format-list-bulleted"
+      },
+      "sessions_waiting": {
+        "default": "mdi:account-clock"
+      },
+      "sessions_working": {
+        "default": "mdi:cog-play-outline"
+      },
+      "status": {
+        "default": "mdi:feather"
+      },
+      "usage_other": {
+        "default": "mdi:gauge"
+      },
+      "usage_session": {
+        "default": "mdi:gauge"
+      },
+      "usage_weekly_all": {
+        "default": "mdi:gauge"
+      },
+      "usage_weekly_scoped": {
+        "default": "mdi:gauge"
+      }
+    }
+  }
+}

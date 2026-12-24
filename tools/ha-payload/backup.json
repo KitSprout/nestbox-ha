@@ -1,0 +1,19 @@
+{
+  "destination": "/share/nestbox-backup",
+  "schedule": "03:30",
+  "keep_count": 7,
+  "keep_age": "90d",
+  "running": false,
+  "next_at": "2026-12-21T03:30:00Z",
+  "last": {
+    "at": "2026-12-20T03:30:00Z",
+    "trigger": "schedule",
+    "destination": "/share/nestbox-backup",
+    "run_dir": "/share/nestbox-backup/example-host/20261220-033000",
+    "files": 120,
+    "copied": 8,
+    "bytes": 40960,
+    "result": "ok"
+  },
+  "schema": 1
+}

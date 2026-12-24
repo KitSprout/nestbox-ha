@@ -1,0 +1,10 @@
+# What the integration's checks run with. pytest-homeassistant brings the Home Assistant release of its own number.
+# Its other packages have to be the versions that release was made with, which are in Home Assistant's own list: with
+# newer ones the test package does not start. The two numbers change together.
+-c https://raw.githubusercontent.com/home-assistant/core/2026.12.3/homeassistant/package_constraints.txt
+# aiohasupervisor is what Home Assistant's hassio integration of that release asks for in its manifest.
+aiohasupervisor==0.11.0
+mypy==2.5.0
+pytest-cov==7.1.0
+pytest-homeassistant==2026.12.3
+ruff==0.17.8

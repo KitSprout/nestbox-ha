@@ -1,7 +1,7 @@
 # Development
 
-How the app is laid out, how to try a change on a Home Assistant host, and how the app moves to a new Nestbox
-release. For using the app, see the [Documentation](../nestbox/DOCS.md).
+How the app and the Home Assistant integration are laid out, how to try a change on a Home Assistant host, and how the
+app moves to a new Nestbox release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 
 ## Layout
 
@@ -10,13 +10,20 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 | `repository.yaml` | The repository's name for Home Assistant's app store |
 | `nestbox/config.yaml` | The app: version, panel, options, mapped folders |
 | `nestbox/Dockerfile` | Fetches the Nestbox release binary, checks its signature and SHA-256, fetches the pinned Home Assistant CLI (`ha`) and checks its SHA-256, adds the panel's programs |
-| `nestbox/rootfs/etc/s6-overlay/s6-rc.d/` | The services: `init-nestbox` (first-setup seed), `init-startup` (the options `apk_packages` and `init_commands`), `nestbox` (the keeper, Nestbox's s6 service), `nestbox-update` (moves an install to the image's Nestbox), `terminal` (ttyd and tmux), `ingress` (nginx, accepting only the Supervisor), `ha-bridge` (Nestbox in Home Assistant: entities and runs; its `finish` marks the entities unavailable) |
-| `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `startup.sh` (packages and commands at each start), `update.sh` (after an app update), `env.sh` (shared environment), `ha-bridge.sh` (entities, and the WebSocket that receives runs), `ha-run.sh` (one run: queue, `nestbox claude -p`, answer), `ha-lib.sh` (shared by them), `ha-entities.jq` (Nestbox's answers to entity states) |
+| `nestbox/rootfs/etc/s6-overlay/s6-rc.d/` | The services: `init-nestbox` (first-setup seed), `init-startup` (the options `apk_packages` and `init_commands`), `nestbox` (the keeper, Nestbox's s6 service), `nestbox-update` (moves an install to the image's Nestbox), `terminal` (ttyd and tmux), `ingress` (nginx, accepting only the Supervisor), `ha-bridge` (Nestbox in Home Assistant: entities and runs; its `finish` marks the entities unavailable, or tells the integration that has them that the app stops) |
+| `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `startup.sh` (packages and commands at each start), `update.sh` (after an app update), `env.sh` (shared environment), `ha-bridge.sh` (the data for an integration, the entities while none has them, and the WebSocket that receives requests), `ha-run.sh` (one run: queue, `nestbox claude -p`, answer), `ha-action.sh` (one request to restart a folder, update or back up, which Nestbox has to allow), `ha-lib.sh` (shared by them), `ha-link.sh` (gives an integration the data, decides from its answer who writes the entities, offers its setup, and reads from Nestbox's settings which actions it allows), `ha-entities.jq` (Nestbox's answers to entity states), `ha-payload.jq` (the same answers to the data for an integration in Home Assistant) |
 | `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux), `profile.d/nestbox.sh` (the app's folders on `PATH` in the panel's login shell), `nginx/nestbox.conf` (the ingress front), `claude-code/managed-settings.json` (what Claude Code may not read) |
 | `nestbox/DOCS.md`, `nestbox/README.md`, `nestbox/CHANGELOG.md`, `nestbox/translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
+| `custom_components/nestbox/` | The Home Assistant integration: `config_flow.py` (its setup), `app.py` (the Nestbox app as the Supervisor knows it; the only module that uses the Supervisor's integration), `http.py` (receives the app's data and answers what the app is to do), `models.py` (reads the data), `hub.py` (one app, its data and its entities), `takeover.py` (gives the entities the ids the app wrote them under, and clears states the app left), `entity.py` and `sensor.py` (the entities), `icons.json`, `translations/` (every text a user reads), `quality_scale.yaml` (Home Assistant's rules for an integration, and which are met), `brand/` (its icon, from Nestbox's `brand/svg/nestbox-mark.svg`) |
+| `hacs.json` | The integration for HACS: its name and the oldest Home Assistant release it runs on |
+| `tests/`, `pyproject.toml`, `requirements_test.txt` | The integration's tests, the settings of pytest, ruff and mypy, and the packages they need (see [Checks](#checks)) |
 | `tools/check-public.sh` | Guards the public text, as in Nestbox |
 | `tools/test-ha-entities.sh`, `tools/ha-entities/` | Checks `ha-entities.jq` against fixed answers (see [Checks](#checks)) |
+| `tools/test-ha-payload.sh`, `tools/ha-payload/` | Checks `ha-payload.jq` against fixed answers (see [Checks](#checks)) |
+| `tools/test-ha-link.sh` | Checks who writes the entities, by Home Assistant's answer, and which actions Nestbox allows (see [Checks](#checks)) |
+| `tools/test-ha-bridge.sh`, `tools/fake-ha.py` | Runs the app's link to Home Assistant against a stand-in for Home Assistant (see [Checks](#checks)) |
 | `tools/smoke-test.sh` | Builds and runs the app's image for one architecture (see [Checks](#checks)) |
+| `tools/test-ha-supervisor.sh` | Runs the app and the integration in a complete Home Assistant (see [Checks](#checks)) |
 
 ## Trying a change
 
@@ -34,10 +41,52 @@ sign-in, which needs a terminal. GitHub Actions runs it for amd64 and aarch64 on
 What it cannot reach is the Supervisor's part (ingress, the sidebar, options from the app's page), the sign-in and
 Remote Control; those are the same on both architectures and are tried on a Home Assistant host.
 
+`tools/test-ha-supervisor.sh` starts the published Supervisor and Home Assistant on a GitHub Actions runner and lets
+the Supervisor build and start the app on `main`, then update it to this checkout's. It checks that the update changes
+none of the app's entities; that requests from automations are answered, without a sign-in by a refusal; that the app
+offers the integration's setup while the integration is installed without an entry, and that no entry is made before
+that is confirmed, nor again after it was removed; that the integration takes the entities over, has them again after
+a restart of Home Assistant and of the app, and marks them when the app stops; and that the app writes them itself
+once the integration is disabled or removed. It takes over the machine's Docker, so it runs on GitHub Actions only,
+started by hand on a pushed branch:
+
+    gh workflow run ci.yml --ref <branch> -f job=supervisor
+
 `tools/test-ha-entities.sh` checks the mapping from Nestbox's answers to Home Assistant's entity states against the
-fixed answers in `tools/ha-entities/`; after a deliberate change, `--write` rewrites `expected.json` for review. The
-link to Home Assistant itself (entities written, runs received and answered) needs the Supervisor and is tried on a
-Home Assistant host.
+fixed answers in `tools/ha-entities/`; after a deliberate change, `--write` rewrites `expected.json` for review.
+`tools/test-ha-payload.sh` checks in the same way, with `tools/ha-payload/`, the data the app gives an integration in
+Home Assistant, and `tools/test-ha-link.sh` who writes the entities after each of Home Assistant's answers, and which
+actions Nestbox allows.
+
+`tools/test-ha-bridge.sh` builds the image and runs the service `ha-bridge` in it against `tools/fake-ha.py`, a stand-in
+for Home Assistant, with fixed answers of Nestbox: once for each answer an integration can give, for none in time, for
+the options, and for the app's stop in each case. It checks which states are written, what the integration is given,
+when its setup is offered, and which requests are answered and how. It runs on GitHub Actions only (by hand with
+`-f job=bridge`): never start it, or `ha-bridge.sh`, in the container of a running app, whose files and Home Assistant
+they would use. Runs with a real Claude Code are tried on a Home Assistant host.
+
+The integration is checked with Home Assistant's own test package, which brings a whole Home Assistant and needs
+Python 3.14.2 or later, best in a virtual environment:
+
+    python -m pip install -r requirements_test.txt
+    python -m pytest --cov
+    ruff check .
+    ruff format --check .
+    mypy custom_components/nestbox
+
+`tests/fixtures/` holds the app's data as the tests send them, and `tests/snapshots/` every sensor with them; after a
+deliberate change, `python -m pytest --snapshot-update` rewrites the snapshots for review.
+
+GitHub Actions runs these, and two checks that exist there only: hassfest, Home Assistant's check of an integration's
+files, and the HACS action, which looks at the repository on GitHub. Started by hand on a pushed branch:
+
+    gh workflow run ci.yml --ref <branch> -f job=integration
+
+`requirements_test.txt` names the Home Assistant release the tests run with; `hacs.json` names the oldest one the
+integration can be installed on.
+
+No file but `nestbox/config.yaml` may be called `config.yaml`, `config.yml` or `config.json`: the Supervisor takes each
+for an app.
 
 ## Versions
 

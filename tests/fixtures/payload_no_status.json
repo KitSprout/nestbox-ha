@@ -1,0 +1,18 @@
+{
+  "protocol": 1,
+  "app": {"slug": "44225ccf_nestbox", "version": "0.2.3.2"},
+  "interval": 30,
+  "installed": true,
+  "stopping": false,
+  "status": null,
+  "sessions": null,
+  "login": null,
+  "backup": null,
+  "usage": null,
+  "runs": {"enabled": true, "running": 0, "queued": 0},
+  "actions": [],
+  "entities": [
+    {"entity_id": "sensor.nestbox_status", "folder": null, "kind": null, "scope": null},
+    {"entity_id": "sensor.nestbox_run", "folder": null, "kind": null, "scope": null}
+  ]
+}

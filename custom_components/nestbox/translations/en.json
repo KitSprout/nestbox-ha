@@ -1,0 +1,228 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "confirm_discovery": {
+        "title": "Set up Nestbox",
+        "description": "The app {app} runs on this Home Assistant. Set up the integration for it? The entities the app writes now keep their ids and their history."
+      }
+    },
+    "abort": {
+      "already_configured": "This Nestbox app is already set up.",
+      "app_not_running": "The Nestbox app is installed but does not run. Start it under Settings > Apps, then add this integration again.",
+      "invalid_discovery": "This offer does not come from an installed Nestbox app.",
+      "no_app": "The Nestbox app is not installed. Add the repository {url} to your app store, install and start the app, then add this integration again.",
+      "not_supported": "This integration needs Home Assistant OS, which can run apps. Nestbox also runs on Linux and macOS: {url}",
+      "several_apps": "Several Nestbox apps are installed. This integration can be set up when there is only one.",
+      "supervisor_silent": "The Supervisor did not answer. Try again in a moment."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "claude_code_version": {
+        "name": "Claude Code version"
+      },
+      "events_open": {
+        "name": "Events that need you",
+        "state_attributes": {
+          "briefs": {
+            "name": "Events"
+          }
+        }
+      },
+      "folder": {
+        "name": "Folder {folder}",
+        "state": {
+          "online": "Online",
+          "starting": "Starting",
+          "down": "Down",
+          "disabled": "Disabled",
+          "missing": "Missing",
+          "needs_action": "Needs you"
+        },
+        "state_attributes": {
+          "folder": {
+            "name": "Folder"
+          },
+          "reason": {
+            "name": "Reason"
+          },
+          "sessions": {
+            "name": "Sessions"
+          },
+          "needs_restart": {
+            "name": "Needs a restart"
+          },
+          "pending_version": {
+            "name": "Version after the next restart"
+          },
+          "expires": {
+            "name": "Expires"
+          }
+        }
+      },
+      "last_backup": {
+        "name": "Last backup",
+        "state_attributes": {
+          "result": {
+            "name": "Result",
+            "state": {
+              "ok": "OK",
+              "unusable": "Destination cannot be used",
+              "failed": "Failed"
+            }
+          }
+        }
+      },
+      "login": {
+        "name": "Login",
+        "state": {
+          "valid": "Valid",
+          "invalid": "Invalid"
+        }
+      },
+      "login_expires": {
+        "name": "Login expires"
+      },
+      "memory": {
+        "name": "Folder {folder} memory"
+      },
+      "messages_left_unread": {
+        "name": "Messages left unread"
+      },
+      "nestbox_version": {
+        "name": "Nestbox version"
+      },
+      "pending_changes": {
+        "name": "Changes waiting for your answer"
+      },
+      "reset_other": {
+        "name": "Usage reset, {limit}"
+      },
+      "reset_session": {
+        "name": "Usage reset, session"
+      },
+      "reset_weekly_all": {
+        "name": "Usage reset, weekly, all models"
+      },
+      "reset_weekly_scoped": {
+        "name": "Usage reset, weekly, {scope}"
+      },
+      "run": {
+        "name": "Run",
+        "state": {
+          "idle": "Idle",
+          "running": "Running"
+        },
+        "state_attributes": {
+          "running": {
+            "name": "Running"
+          },
+          "queued": {
+            "name": "Queued"
+          }
+        }
+      },
+      "sessions": {
+        "name": "Sessions",
+        "state_attributes": {
+          "sessions": {
+            "name": "Sessions"
+          }
+        }
+      },
+      "sessions_waiting": {
+        "name": "Sessions waiting for you"
+      },
+      "sessions_working": {
+        "name": "Sessions working"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "online": "Online",
+          "starting": "Starting",
+          "down": "Down",
+          "missing": "Missing",
+          "needs_action": "Needs you",
+          "not_running": "Not running",
+          "not_set_up": "Not set up"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Reason"
+          },
+          "nestbox_version": {
+            "name": "Nestbox version"
+          },
+          "claude_code_version": {
+            "name": "Claude Code version"
+          },
+          "schema_supported": {
+            "name": "Data format supported"
+          }
+        }
+      },
+      "usage_other": {
+        "name": "Usage, {limit}",
+        "state_attributes": {
+          "resets_at": {
+            "name": "Resets at"
+          },
+          "severity": {
+            "name": "Severity",
+            "state": {
+              "normal": "Normal",
+              "warning": "Warning"
+            }
+          }
+        }
+      },
+      "usage_session": {
+        "name": "Usage, session",
+        "state_attributes": {
+          "resets_at": {
+            "name": "Resets at"
+          },
+          "severity": {
+            "name": "Severity",
+            "state": {
+              "normal": "Normal",
+              "warning": "Warning"
+            }
+          }
+        }
+      },
+      "usage_weekly_all": {
+        "name": "Usage, weekly, all models",
+        "state_attributes": {
+          "resets_at": {
+            "name": "Resets at"
+          },
+          "severity": {
+            "name": "Severity",
+            "state": {
+              "normal": "Normal",
+              "warning": "Warning"
+            }
+          }
+        }
+      },
+      "usage_weekly_scoped": {
+        "name": "Usage, weekly, {scope}",
+        "state_attributes": {
+          "resets_at": {
+            "name": "Resets at"
+          },
+          "severity": {
+            "name": "Severity",
+            "state": {
+              "normal": "Normal",
+              "warning": "Warning"
+            }
+          }
+        }
+      }
+    }
+  }
+}

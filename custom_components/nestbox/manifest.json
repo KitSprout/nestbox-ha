@@ -1,0 +1,14 @@
+{
+  "domain": "nestbox",
+  "name": "Nestbox",
+  "after_dependencies": ["hassio"],
+  "codeowners": ["@KitSprout"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/KitSprout/nestbox-ha",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/KitSprout/nestbox-ha/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

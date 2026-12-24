@@ -1,0 +1,19 @@
+# Nestbox's answers -> what the app gives an integration in Home Assistant (ha-bridge.sh), protocol 1: a field may be
+# added, but none changes its meaning.
+# Inputs (jq --slurpfile, since an argument ends at 128 KB; each is a list of the one answer in the file, which is null
+# when its command failed): $st `nestbox status`, $se `sessions --limit 0`, $lo `login`, $ba `backup`,
+# $us `usage history --limit 1`, all --json; $want the output of ha-entities.jq, made with $ctx.limits.
+# $ctx {slug, version, interval, installed, stopping, runs: {enabled, running, queued}, actions}.
+
+# Without a status Nestbox does not answer: no other part is given, rather than an old or half one.
+def part($answer): if $st[0] == null then null else $answer[0] end;
+
+{protocol: 1, app: ($ctx | {slug, version}), interval: $ctx.interval, installed: $ctx.installed,
+ stopping: $ctx.stopping,
+ # Without the two large fields nothing in Home Assistant shows.
+ status: ($st[0] | if . == null then . else del(.sources) end
+   | if type == "object" and (.host | type) == "object" then del(.host.limits) else . end),
+ sessions: part($se), login: part($lo), backup: part($ba), usage: part($us),
+ runs: $ctx.runs, actions: $ctx.actions,
+ # The ids the app gives, with what each one stands for.
+ entities: ($want[0] | map({entity_id, folder: .attributes.folder, kind, scope}))}

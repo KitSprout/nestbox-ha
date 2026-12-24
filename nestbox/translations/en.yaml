@@ -53,7 +53,8 @@ configuration:
     name: Nestbox in Home Assistant
     description: >-
       Nestbox's status, login, folders, events that need you, sessions waiting and usage as
-      sensor.nestbox_* entities, with history. Applied at the app's start.
+      sensor.nestbox_* entities, with history, written by the app while no integration in Home Assistant has
+      them. Applied at the app's start.
   ha_runs:
     name: Runs from automations
     description: >-

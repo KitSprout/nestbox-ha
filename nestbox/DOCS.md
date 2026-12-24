@@ -151,7 +151,9 @@ other than 0, are in the app's log.
 ### Option: `ha_entities`
 
 On (the default), Nestbox appears in Home Assistant as entities, with history: see
-[Nestbox in Home Assistant](#nestbox-in-home-assistant). Off, the app removes them. Applied at the app's start.
+[Nestbox in Home Assistant](#nestbox-in-home-assistant). Off, the app removes them. When an integration in Home
+Assistant answers the app and takes its data, that integration has the entities, whatever this option says. Applied at
+the app's start.
 
 ### Option: `ha_runs`
 
@@ -162,7 +164,12 @@ of yours asks. Off, a request is answered `disabled`. Applied at the app's start
 ## Nestbox in Home Assistant
 
 With `ha_entities` on, the app keeps these entities up to date (every 30 seconds) while it runs. They need no
-integration and nothing to set up, and they keep history, so automations and history graphs can use them.
+integration and nothing to set up, and they keep history, so automations and history graphs can use them. When an
+integration in Home Assistant takes the app's data, these entities are the integration's, under the same entity ids;
+the app offers its data to Home Assistant with `ha_entities` off too.
+
+Where the integration `nestbox` is installed but not set up, the app has Home Assistant offer its setup under
+**Settings → Devices & services**. Nothing is set up until you confirm it there.
 
 | Entity | State | Attributes |
 | --- | --- | --- |
@@ -178,8 +185,8 @@ integration and nothing to set up, and they keep history, so automations and his
   recorded a reading (`nestbox usage history`); the app never reads usage itself, since that starts Claude Code.
 - When the app stops the entities become `unavailable`; after a Home Assistant restart they are back within a minute.
   Entities of a removed folder are removed.
-- They are written through Home Assistant's state API, so they have no device and cannot be renamed or given an area
-  in the UI; use their entity ids.
+- While the app writes them, they go through Home Assistant's state API, so they have no device and cannot be renamed
+  or given an area in the UI; use their entity ids.
 
 ## Runs from automations
 
@@ -249,14 +256,14 @@ actions:
           message: "{{ r.result }}"
 ```
 
-The answer has `id`, `status`, `result` (Claude Code's output), `exit_code`, `truncated` and `duration_s`; the
-script's own `no_answer` has only `id` and `status`, so read the others with a default, such as
-`r.result | default('')`. `status` is one of:
+The answer has `id`, `app` (the slug of the app that answers), `folder`, `status`, `result` (Claude Code's output),
+`exit_code`, `truncated` and `duration_s`; the script's own `no_answer` has only `id` and `status`, so read the others
+with a default, such as `r.result | default('')`. `status` is one of:
 
 | `status` | Meaning |
 | --- | --- |
 | `ok` | Claude Code finished; `result` is its answer |
-| `error` | it ended with an error, or the request was refused (a folder Nestbox does not list, no prompt, a bad timeout); `result` says why |
+| `error` | it ended with an error, or the request was refused (a folder Nestbox does not list, no prompt, a bad timeout or model name); `result` says why |
 | `timeout` | the time ran out, while waiting or while running |
 | `busy` | already 2 runs and 3 waiting |
 | `disabled` | `ha_runs` is off |
@@ -264,6 +271,10 @@ script's own `no_answer` has only `id` and `status`, so read the others with a d
 | `interrupted` | the app stopped or restarted during the run |
 | `no_answer` | (from the script) no answer came; the app may not be running |
 
+- The event takes two more fields, which the script leaves out. `model`: the model for this run, such as `opus`, given
+  to Claude Code as `--model`; without it the folder's settings decide. `app`: the slug of the app that is to answer,
+  such as `44225ccf_nestbox`, as in the address of its page in Home Assistant. Two Nestbox apps on one Home Assistant
+  both answer a request that names none.
 - One run at a time in a folder, at most 2 at once and 3 waiting. The timeout counts from the request.
 - `result` is cut at about 24 KB (`truncated` then is `true`), because Home Assistant does not store larger events.
 - Each run is one line in the app's log: its id, folder, the Home Assistant user who asked, and its status.

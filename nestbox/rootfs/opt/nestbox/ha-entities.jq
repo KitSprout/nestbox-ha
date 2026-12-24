@@ -1,7 +1,8 @@
 # Nestbox's answers -> Home Assistant states (ha-bridge.sh): a list of {entity_id, state, attributes}.
 # Inputs (jq --argjson): $st `nestbox status --json` or null, $us `nestbox usage history --json --limit 1` or null,
-# $ctx {installed, entities, runs, running, queued}. No attribute changes on every poll: an unchanged state and
+# $ctx {installed, entities, runs, running, queued, limits}. No attribute changes on every poll: an unchanged state and
 # attributes add no history row. Home Assistant keeps a state up to 255 characters and attributes up to 16 KB.
+# With $ctx.limits a usage entity also names the limit it shows (kind, scope), for ha-payload.jq.
 
 # A name as part of an entity id: lowercase a-z, 0-9 and _, no _ at either end.
 def slug: ascii_downcase | gsub("[^a-z0-9]+"; "_") | gsub("^_+|_+$"; "") | if . == "" then "x" end;
@@ -42,7 +43,8 @@ def usage_entities:
           (if $r.state == "ok" and .percent != null then .percent else "unknown" end);
           {friendly_name: ("Nestbox usage " + .kind + (if .scope then " " + .scope else "" end)),
            unit_of_measurement: "%", state_class: "measurement", resets_at: .resets_at, severity: .severity,
-           icon: "mdi:gauge"}))
+           icon: "mdi:gauge"})
+        + (if $ctx.limits then {kind, scope} else {} end))
     end;
 
 def other_entities:
