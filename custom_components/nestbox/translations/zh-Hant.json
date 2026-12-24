@@ -1,9 +1,16 @@
 {
   "config": {
-    "step": {},
+    "flow_title": "{name}",
+    "step": {
+      "confirm_discovery": {
+        "title": "設定 Nestbox",
+        "description": "{app} app 正在這個 Home Assistant 上執行。要為它設定整合嗎？app 目前寫入的實體會保留原本的 id 與歷史紀錄。"
+      }
+    },
     "abort": {
       "already_configured": "這個 Nestbox app 已經設定過了。",
       "app_not_running": "Nestbox app 已安裝但沒有執行。請到「設定 > App」啟動，再新增一次這個整合。",
+      "invalid_discovery": "這個設定提示不是來自已安裝的 Nestbox app。",
       "no_app": "尚未安裝 Nestbox app。請把 {url} 加入 app 商店的儲存庫，安裝並啟動 app，再新增一次這個整合。",
       "not_supported": "這個整合需要能執行 app 的 Home Assistant OS。Nestbox 也能在 Linux 與 macOS 上執行：{url}",
       "several_apps": "安裝了多個 Nestbox app。只有一個時才能設定這個整合。",

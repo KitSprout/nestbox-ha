@@ -10,9 +10,10 @@
 # - without the integration the app writes its entities, and an update from the app on main changes none of them;
 # - requests from automations are answered, those that name another app are not; without a sign-in no run and no action
 #   is possible, and the answer says so;
-# - where the integration is installed without an entry the app has Home Assistant offer its setup, and takes the offer
-#   back once there is an entry;
-# - the integration, set up through its own flow, takes these entities over under their ids; after a restart of Home
+# - where the integration is installed without an entry the app has Home Assistant offer its setup, which waits for the
+#   user's confirmation, and takes the offer back once there is an entry; after the entry is removed there is an offer
+#   again and no entry;
+# - the integration, set up by confirming the offer, takes these entities over under their ids; after a restart of Home
 #   Assistant it has them again, and the app wrote none meanwhile;
 # - when the app stops they become unavailable, and come back with it;
 # - with the entry disabled or removed the app writes them itself; enabled again, the integration has them.
@@ -54,11 +55,11 @@ core() {
 }
 body() { core "$@" | sed '$d'; }
 code() { core "$@" 2>/dev/null | tail -n 1; }
-# One command on Home Assistant's WebSocket, for what its REST API does not offer.
+# One command on Home Assistant's WebSocket, for what its REST API does not offer. Prints its answer.
 core_ws() {
   { printf '%s\n' '{"type":"auth","access_token":"none"}' "$1"; sleep 5; } \
     | docker exec -i "$app" sh -c 'websocat -t -E --ws-c-uri=ws://supervisor/core/websocket - \
-        "ws-c:unix:$(cat /run/nestbox/ha-socket)"' | grep '"id":1' | jq -e .success >/dev/null || fail "WebSocket: $1"
+        "ws-c:unix:$(cat /run/nestbox/ha-socket)"' | grep '"id":1' | jq -ce 'select(.success)' || fail "WebSocket: $1"
 }
 # answers DONE EVENT DATA...: Home Assistant fires the event once for each of the data; prints the data of the events
 # DONE that come within 10 s, by id.
@@ -95,9 +96,13 @@ the_app_wrote_one() { theirs 2>/dev/null | jq -e 'any(.[]; .context.user_id != n
 offers() { sudo jq --arg slug "$slug" '[.discovery[] | select((.app // .addon) == $slug)]' "$share/discovery.json"; }
 offered() { offers | jq -e --arg slug "$slug" 'map({service, config}) == [{service: "nestbox", config: {slug: $slug}}]'; }
 not_offered() { ! offers 2>/dev/null | jq -e 'length > 0'; }
-# The integration's entry, whether the setup below or the offer's made it.
-has_entry() {
-  entry=$(body GET '/config/config_entries/entry?domain=nestbox' | jq -r '.[0].entry_id // empty') && [ -n "$entry" ]
+# The integration's entries.
+entries() { body GET '/config/config_entries/entry?domain=nestbox' | jq -c 'map(.entry_id)'; }
+# The offered setup as Home Assistant shows it: a flow in progress that waits for the user. Sets flow to its id.
+offer_shown() {
+  flow=$(core_ws '{"id":1,"type":"config_entries/flow/progress"}' | jq -r --arg slug "$slug" '[.result[]
+    | select(.handler == "nestbox" and .step_id == "confirm_discovery" and .context.unique_id == $slug)]
+    | if length == 1 then .[0].flow_id else empty end') && [ -n "$flow" ]
 }
 bridge() { docker exec "$app" /command/s6-svc "$@" /run/service/ha-bridge; }
 # The app looks every 30 s, and once more before it writes entities itself.
@@ -175,9 +180,15 @@ sudo cp -r "$root/custom_components/nestbox" "$share/homeassistant/custom_compon
 ha_ok core restart
 wait_for "$soon" "installed without an entry, the app's entities" the_app_has_them
 wait_for "$soon" "the offer of the integration's setup" offered
-flow=$(body POST /config/config_entries/flow '{"handler":"nestbox"}') || fail "the setup did not answer"
-echo "the setup: $(jq -c '{type, reason}' <<<"$flow")"
-wait_for 30 "its entry" has_entry
+wait_for "$soon" "the offered setup in Home Assistant" offer_shown
+# The app looks again every 30 s; none of its rounds may make an entry.
+sleep 45
+[ "$(entries)" = '[]' ] || fail "an entry was made without the user's confirmation: $(entries)"
+the_app_has_them >/dev/null || fail "the app gave its entities up before the confirmation: $(states)"
+made=$(body POST "/config/config_entries/flow/$flow" '{}') || fail "the setup did not answer"
+entry=$(jq -r 'select(.type == "create_entry") | .result.entry_id' <<<"$made") || entry=
+[ -n "$entry" ] || fail "the confirmed setup made no entry: $made"
+echo "the confirmed setup: $(jq -c '{type, title}' <<<"$made")"
 wait_for "$soon" "the integration's entities" the_integration_has_them
 wait_for "$soon" "the offer taken back" not_offered
 shown | jq .
@@ -205,13 +216,15 @@ ha_ok apps restart "$slug"
 wait_for "$soon" "back after a restart of the app" changed_since "$at"
 
 step "disabled, enabled, removed"
-core_ws "{\"id\":1,\"type\":\"config_entries/disable\",\"entry_id\":\"$entry\",\"disabled_by\":\"user\"}"
+core_ws "{\"id\":1,\"type\":\"config_entries/disable\",\"entry_id\":\"$entry\",\"disabled_by\":\"user\"}" >/dev/null
 wait_for "$soon" "disabled: the app's entities" the_app_has_them
-core_ws "{\"id\":1,\"type\":\"config_entries/disable\",\"entry_id\":\"$entry\",\"disabled_by\":null}"
+core_ws "{\"id\":1,\"type\":\"config_entries/disable\",\"entry_id\":\"$entry\",\"disabled_by\":null}" >/dev/null
 wait_for "$soon" "enabled: the integration's entities" the_integration_has_them
 [ "$(code DELETE "/config/config_entries/entry/$entry")" = 200 ] || fail "the entry was not removed"
 wait_for "$soon" "removed: the app's entities" the_app_has_them
 [ "$(shown)" = "$before" ] || fail "they are not as they were: $(shown)"
+wait_for "$soon" "removed: the offered setup again" offer_shown
+[ "$(entries)" = '[]' ] || fail "the removed entry came back by itself: $(entries)"
 
 step "the logs"
 docker logs "$app" 2>&1 | grep ha-bridge || true

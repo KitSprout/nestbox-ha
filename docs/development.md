@@ -41,13 +41,14 @@ sign-in, which needs a terminal. GitHub Actions runs it for amd64 and aarch64 on
 What it cannot reach is the Supervisor's part (ingress, the sidebar, options from the app's page), the sign-in and
 Remote Control; those are the same on both architectures and are tried on a Home Assistant host.
 
-`tools/test-ha-supervisor.sh` starts the published Supervisor and Home Assistant on a GitHub Actions runner and lets the
-Supervisor build and start the app on `main`, then update it to this checkout's. It checks that the update changes none
-of the app's entities; that requests from automations are answered, without a sign-in by a refusal; that the app offers
-the integration's setup while the integration is installed without an entry; that the integration takes the entities
-over, has them again after a restart of Home Assistant and of the app, and marks them when the app stops; and that the
-app writes them itself once the integration is disabled or removed. It takes over the machine's Docker, so it runs on
-GitHub Actions only, started by hand on a pushed branch:
+`tools/test-ha-supervisor.sh` starts the published Supervisor and Home Assistant on a GitHub Actions runner and lets
+the Supervisor build and start the app on `main`, then update it to this checkout's. It checks that the update changes
+none of the app's entities; that requests from automations are answered, without a sign-in by a refusal; that the app
+offers the integration's setup while the integration is installed without an entry, and that no entry is made before
+that is confirmed, nor again after it was removed; that the integration takes the entities over, has them again after
+a restart of Home Assistant and of the app, and marks them when the app stops; and that the app writes them itself
+once the integration is disabled or removed. It takes over the machine's Docker, so it runs on GitHub Actions only,
+started by hand on a pushed branch:
 
     gh workflow run ci.yml --ref <branch> -f job=supervisor
 

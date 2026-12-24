@@ -1,9 +1,16 @@
 {
   "config": {
-    "step": {},
+    "flow_title": "{name}",
+    "step": {
+      "confirm_discovery": {
+        "title": "Set up Nestbox",
+        "description": "The app {app} runs on this Home Assistant. Set up the integration for it? The entities the app writes now keep their ids and their history."
+      }
+    },
     "abort": {
       "already_configured": "This Nestbox app is already set up.",
       "app_not_running": "The Nestbox app is installed but does not run. Start it under Settings > Apps, then add this integration again.",
+      "invalid_discovery": "This offer does not come from an installed Nestbox app.",
       "no_app": "The Nestbox app is not installed. Add the repository {url} to your app store, install and start the app, then add this integration again.",
       "not_supported": "This integration needs Home Assistant OS, which can run apps. Nestbox also runs on Linux and macOS: {url}",
       "several_apps": "Several Nestbox apps are installed. This integration can be set up when there is only one.",

@@ -50,7 +50,7 @@ rules:
   # Gold
   devices: done
   diagnostics: todo
-  discovery: todo
+  discovery: done
   discovery-update-info:
     status: exempt
     comment: An entry holds the app's slug only, which does not change.
