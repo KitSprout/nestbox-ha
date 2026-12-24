@@ -1,8 +1,9 @@
 # Checks every pull request into main or into a version's branch (feat/<version>), and every push to main:
 # the public-text rules, the shell scripts' syntax, the mapping to Home Assistant entities, and for each architecture, on a machine of that
 # architecture, a build of the app's image (which fails unless the Nestbox release's signature and SHA-256
-# check out) and a run of it: tools/smoke-test.sh. Started by hand on a branch, it can also run the app in a complete
-# Home Assistant, its Supervisor included: tools/test-ha-supervisor.sh.
+# check out) and a run of it: tools/smoke-test.sh. For the Home Assistant integration: its tests, ruff and mypy, and the
+# checks Home Assistant (hassfest) and HACS make of an integration. Started by hand on a branch, it can also run the
+# app in a complete Home Assistant, its Supervisor included: tools/test-ha-supervisor.sh.
 name: CI
 
 on:
@@ -15,7 +16,7 @@ on:
       job:
         description: What to run
         type: choice
-        options: [all, checks, build, supervisor]
+        options: [all, checks, build, integration, supervisor]
         default: all
 
 permissions:
@@ -67,6 +68,47 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and run the app's image
         run: tools/smoke-test.sh ${{ matrix.arch }}
+
+  integration:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'integration'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Home Assistant's test package, ruff and mypy
+        run: python -m pip install -r requirements_test.txt
+      - name: Tests
+        run: python -m pytest --cov --cov-fail-under=95
+      - name: Coverage of the setup
+        run: python -m coverage report --include='*/config_flow.py' --fail-under=100
+      - name: Lint
+        run: ruff check .
+      - name: Format
+        run: ruff format --check .
+      - name: Types
+        run: mypy custom_components/nestbox
+
+  hassfest:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'integration'
+    name: Home Assistant's checks of the integration
+    runs-on: ubuntu-latest
+    steps:
+      # Only the integration: tools/ha-probe has a manifest.json of its own, for the same domain.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: custom_components
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'integration'
+    name: HACS's checks of the repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
 
   supervisor:
     if: github.event_name == 'workflow_dispatch' && (inputs.job == 'all' || inputs.job == 'supervisor')

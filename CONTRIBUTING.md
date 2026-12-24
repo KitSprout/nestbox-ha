@@ -25,11 +25,18 @@ How the repository is laid out and how the app moves to a new Nestbox release is
     bash -n tools/test-ha-supervisor.sh
     tools/test-ha-entities.sh                          # the mapping to Home Assistant entities (needs jq)
 
-GitHub Actions runs these on every pull request and every push to `main`, and `tools/smoke-test.sh` for amd64 and
-aarch64, each on a machine of that architecture (see [Checks](docs/development.md#checks)); started by hand on a
-branch, they can also run the app in a complete Home Assistant with its Supervisor. A change of the
-app is also tried on a Home Assistant host (see [Trying a change](docs/development.md#trying-a-change)); say in the
-pull request what was tried.
+and for the Home Assistant integration, after `python -m pip install -r requirements_test.txt` (Python 3.14.2 or later):
+
+    python -m pytest --cov                             # the tests; coverage stays at 95 % or more, 100 % for config_flow.py
+    ruff check .
+    ruff format --check .
+    mypy custom_components/nestbox
+
+GitHub Actions runs these on every pull request and every push to `main`, `tools/smoke-test.sh` for amd64 and aarch64,
+each on a machine of that architecture, and for the integration also Home Assistant's own check (hassfest) and HACS's
+(see [Checks](docs/development.md#checks)); started by hand on a branch, they can also run the app in a complete Home
+Assistant with its Supervisor. A change of the app is also tried on a Home Assistant host (see
+[Trying a change](docs/development.md#trying-a-change)); say in the pull request what was tried.
 
 ## What a change updates
 
@@ -37,6 +44,7 @@ pull request what was tried.
   Removed or Security.
 - **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`nestbox/translations/en.yaml`** when
   an option changes.
+- **`custom_components/nestbox/translations/`**, both languages, when a text of the integration changes.
 - **`README.md` and `README.zh-TW.md`** together, at the same place, with the same steps, options and paths. If you
   cannot write Chinese, change the English and say so in the pull request.
 - **`docs/development.md`** when the layout, the services or the release steps change.
@@ -45,7 +53,7 @@ pull request what was tried.
 
 Everything in this repository is public, the commit messages included.
 
-- **English**, but for the Chinese README. What the app prints is English.
+- **English**, but for the Chinese README and the integration's `zh-Hant.json`. What the app prints is English.
 - **The current state only**, but for the changelog. No roadmap; the READMEs name no version.
 - **Names.** "Nestbox" is the product, `nestbox` the command; options, keys and paths stay in code format.
 - **No internal references, no personal data.** No references to private notes or discussions; no people's names,

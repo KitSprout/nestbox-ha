@@ -1,0 +1,5 @@
+# What the integration's checks run with. pytest-homeassistant brings the Home Assistant release of its own number.
+mypy==2.5.0
+pytest-cov==7.1.0
+pytest-homeassistant==2026.12.3
+ruff==0.17.8

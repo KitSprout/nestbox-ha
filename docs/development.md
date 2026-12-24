@@ -1,7 +1,7 @@
 # Development
 
-How the app is laid out, how to try a change on a Home Assistant host, and how the app moves to a new Nestbox
-release. For using the app, see the [Documentation](../nestbox/DOCS.md).
+How the app and the Home Assistant integration are laid out, how to try a change on a Home Assistant host, and how the
+app moves to a new Nestbox release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 
 ## Layout
 
@@ -14,6 +14,9 @@ release. For using the app, see the [Documentation](../nestbox/DOCS.md).
 | `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `startup.sh` (packages and commands at each start), `update.sh` (after an app update), `env.sh` (shared environment), `ha-bridge.sh` (entities, and the WebSocket that receives runs), `ha-run.sh` (one run: queue, `nestbox claude -p`, answer), `ha-lib.sh` (shared by them), `ha-entities.jq` (Nestbox's answers to entity states) |
 | `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux), `profile.d/nestbox.sh` (the app's folders on `PATH` in the panel's login shell), `nginx/nestbox.conf` (the ingress front), `claude-code/managed-settings.json` (what Claude Code may not read) |
 | `nestbox/DOCS.md`, `nestbox/README.md`, `nestbox/CHANGELOG.md`, `nestbox/translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
+| `custom_components/nestbox/` | The Home Assistant integration: `config_flow.py` (its setup), `app.py` (the Nestbox app as the Supervisor knows it; the only module that uses the Supervisor's integration), `hub.py` (one app and its data), `translations/` (every text a user reads), `quality_scale.yaml` (Home Assistant's rules for an integration, and which are met), `brand/` (its icon, from Nestbox's `brand/svg/nestbox-mark.svg`) |
+| `hacs.json` | The integration for HACS: its name and the oldest Home Assistant release it runs on |
+| `tests/`, `pyproject.toml`, `requirements_test.txt` | The integration's tests, the settings of pytest, ruff and mypy, and the packages they need (see [Checks](#checks)) |
 | `tools/check-public.sh` | Guards the public text, as in Nestbox |
 | `tools/test-ha-entities.sh`, `tools/ha-entities/` | Checks `ha-entities.jq` against fixed answers (see [Checks](#checks)) |
 | `tools/smoke-test.sh` | Builds and runs the app's image for one architecture (see [Checks](#checks)) |
@@ -47,6 +50,26 @@ it runs on GitHub Actions only, started by hand on a pushed branch:
 fixed answers in `tools/ha-entities/`; after a deliberate change, `--write` rewrites `expected.json` for review. The
 link to Home Assistant itself needs the Supervisor: that entities are written is checked by
 `tools/test-ha-supervisor.sh`; runs received and answered are tried on a Home Assistant host.
+
+The integration is checked with Home Assistant's own test package, which brings a whole Home Assistant and needs
+Python 3.14.2 or later, best in a virtual environment:
+
+    python -m pip install -r requirements_test.txt
+    python -m pytest --cov
+    ruff check .
+    ruff format --check .
+    mypy custom_components/nestbox
+
+GitHub Actions runs these, and two checks that exist there only: hassfest, Home Assistant's check of an integration's
+files, and the HACS action, which looks at the repository on GitHub. Started by hand on a pushed branch:
+
+    gh workflow run ci.yml --ref <branch> -f job=integration
+
+`requirements_test.txt` names the Home Assistant release the tests run with; `hacs.json` names the oldest one the
+integration can be installed on.
+
+No file but `nestbox/config.yaml` may be called `config.yaml`, `config.yml` or `config.json`: the Supervisor takes each
+for an app.
 
 ## Versions
 
