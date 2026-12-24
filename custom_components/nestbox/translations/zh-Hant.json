@@ -56,7 +56,7 @@
           "session_titles": "顯示 session 標題"
         },
         "data_description": {
-          "session_titles": "Session 清單感測器、session 事件與「取得 session 清單」動作會以標題標示每個 session。這個 Home Assistant 的每位使用者都能讀取實體的狀態、呼叫這個動作，也就看得到標題。關閉後，已寫入 Home Assistant 歷史紀錄的標題會保留到紀錄被清除為止。"
+          "session_titles": "Session 清單感測器、session 事件與「取得 session 清單」操作會以標題標示每個 session。這個 Home Assistant 的每位使用者都能讀取實體的狀態、執行這個操作，也就看得到標題。關閉後，已寫入 Home Assistant 歷史紀錄的標題會保留到紀錄被清除為止。"
         }
       }
     }

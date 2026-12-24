@@ -258,7 +258,9 @@ actions:
 
 Where the integration `nestbox` is set up, an automation can also use its action `nestbox.run`, which needs no script
 and returns `status`, `result`, `exit_code`, `duration_s` and `truncated` as below; the script goes on working beside it.
-A Home Assistant user who is no administrator cannot use the action, nor a script that calls it.
+Where it is known that the app cannot run the prompt (it does not run, `ha_runs` is off, Nestbox is not set up or not
+signed in, or the folder is not listed), the action fails at once instead, and the automation stops unless the step has
+`continue_on_error: true`. A Home Assistant user who is no administrator cannot use the action, nor a script that calls it.
 
 The answer has `id`, `app` (the slug of the app that answers), `folder`, `status`, `result` (Claude Code's output),
 `exit_code`, `truncated` and `duration_s`; the script's own `no_answer` has only `id` and `status`, so read the others
@@ -278,7 +280,7 @@ with a default, such as `r.result | default('')`. `status` is one of:
 - The event takes two more fields, which the script leaves out. `model`: the model for this run, such as `opus`, given
   to Claude Code as `--model`; without it the folder's settings decide. `app`: the slug of the app that is to answer,
   such as `44225ccf_nestbox`, as in the address of its page in Home Assistant. Two Nestbox apps on one Home Assistant
-  both answer a request that names none.
+  both answer a request that names none. An app older than 0.2.3.2 does not know `app` and runs the prompt too.
 - One run at a time in a folder, at most 2 at once and 3 waiting. The timeout counts from the request.
 - `result` is cut at about 24 KB (`truncated` then is `true`), because Home Assistant does not store larger events.
 - Each run is one line in the app's log: its id, folder, the Home Assistant user who asked, and its status.

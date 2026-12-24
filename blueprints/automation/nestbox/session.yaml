@@ -35,7 +35,7 @@ blueprint:
       name: Notification action
       description: >-
         The action that sends the notification, such as notify.mobile_app_my_phone. It gets a title and a message.
-        Developer tools > Actions lists yours.
+        Settings > Tools > Actions lists yours.
       default: notify.notify
       selector:
         text:
