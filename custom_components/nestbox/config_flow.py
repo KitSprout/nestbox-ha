@@ -157,9 +157,11 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         except SupervisorSilentError:
             return self.async_abort(reason="supervisor_silent")
-        # Another page may have been faster, or the entry of an app that was
-        # uninstalled is still there and has its app again.
-        self._abort_if_unique_id_configured()
+        # The entry of an app that was uninstalled is still there and has its app again.
+        self._abort_if_unique_id_configured(
+            error="app_installed_again",
+            description_placeholders={"panel": f"/app/{app.slug}"},
+        )
         return self._create_entry(app)
 
     @override

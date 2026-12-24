@@ -85,7 +85,7 @@ async def test_repository_takes_longer_than_the_request(
 @pytest.mark.parametrize(
     ("error", "looks", "reason"),
     [
-        (SupervisorTimeoutError("Timeout"), 3, "Timeout"),
+        (SupervisorTimeoutError("Timeout"), 3, "The repository did not come"),
         (None, 3, "not there"),
         (SupervisorBadRequestError("No internet"), 1, "No internet"),
     ],

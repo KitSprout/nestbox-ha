@@ -272,6 +272,7 @@ page_shows '.type == "progress" and .progress_action == "install"' || fail "the 
 being_installed >/dev/null || fail "the installation ended with the page"
 wait_for 600 "the setup's end" setup_ended
 page_shows '.type == "create_entry"' || fail "the setup made no entry: $page"
+repository_added >/dev/null || fail "the repository was not added"
 entry=$(jq -r .result.entry_id <<<"$page")
 ha apps info "$slug" | jq -c '.data | {version, state, ingress_panel}'
 ha apps info "$slug" | jq -e --arg version "$version" \
@@ -302,4 +303,6 @@ docker logs "$app" 2>&1 | grep ha-bridge || true
 # Home Assistant always warns about a custom integration: without that line its log was not read.
 docker logs homeassistant 2>&1 | grep 'custom integration nestbox' >/dev/null || fail "Home Assistant's log was not read"
 docker logs homeassistant 2>&1 | grep -i nestbox | grep ERROR && fail "Home Assistant logged errors about nestbox"
+# An error in a task of the integration names it only in the lines of its traceback.
+docker logs homeassistant 2>&1 | grep 'File ".*custom_components/nestbox/' && fail "the integration raised an error"
 echo; echo PASS

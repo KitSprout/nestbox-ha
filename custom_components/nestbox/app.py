@@ -154,23 +154,26 @@ async def _add_repository(hass: HomeAssistant) -> None:
     )
 
     store = get_supervisor_client(hass).store
-    failure: SupervisorError | None = None
+    failure = ""
     end = hass.loop.time() + STORE_LIMIT
     try:
         await store.add_repository(StoreAddRepository(repository=REPOSITORY))
     except StoreRepositoryAlreadyAddedError:
         pass
-    except SupervisorTimeoutError as err:
-        failure = err
+    except SupervisorTimeoutError:
+        failure = (
+            f"The repository did not come into the app store within {STORE_LIMIT} "
+            "seconds. The Supervisor's log says why."
+        )
     except SupervisorError as err:
-        failure = err
+        failure = str(err)
         end = 0
     while True:
         try:
             await store.addon_info(STORE_SLUG)
         except SupervisorError as err:
             if hass.loop.time() >= end:
-                raise InstallFailedError(str(failure or err)) from err
+                raise InstallFailedError(failure or str(err)) from err
         else:
             return
         await asyncio.sleep(STORE_POLL)

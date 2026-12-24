@@ -4,7 +4,7 @@
     "step": {
       "confirm": {
         "title": "安裝 Nestbox",
-        "description": "Nestbox 以自己的 app 執行。這會把儲存庫 {repository} 加入你的 app 商店，再安裝並啟動 app。\n\n這個 app 可以管理其他 app，也可以讀取與變更你的 Home Assistant 設定。app 會在這個系統上建置，需要數分鐘。\n\n你需要能使用 Remote Control 的 Claude 帳號；安裝後在 Nestbox 面板登入。",
+        "description": "Nestbox 在自己的 app 中執行。這會把儲存庫 {repository} 加入你的 app 商店，再安裝並啟動 app。\n\n這個 app 可以管理其他 app，也可以讀取與變更你的 Home Assistant 設定。app 會在這個系統上建置，需要數分鐘。\n\n你需要能使用 Remote Control 的 Claude 帳號；安裝後在 Nestbox 面板登入。",
         "data": {
           "sidebar": "在側邊欄顯示"
         },
@@ -14,7 +14,7 @@
       },
       "choose": {
         "title": "選擇 Nestbox app",
-        "description": "安裝了多個 Nestbox app。每個 app 各自設定；沒有執行的 app 會先啟動。",
+        "description": "已安裝多個 Nestbox app。每個 app 各自設定；沒有執行的 app 會先啟動。",
         "data": {
           "slug": "App"
         },
@@ -39,11 +39,12 @@
     },
     "abort": {
       "already_configured": "這個 Nestbox app 已經設定過了。",
+      "app_installed_again": "Nestbox app 已重新安裝並執行。原本的整合設定還在，會繼續使用。請開啟 [Nestbox 面板]({panel}) 登入 Claude。",
       "app_not_running": "Nestbox app 已安裝但沒有執行。請到「設定 > App」啟動，再新增一次這個整合。",
       "install_failed": "無法安裝 Nestbox app。原因：\n\n{reason}\n\n請再新增一次這個整合重試，或[從 app 商店安裝 app]({url})，再新增這個整合。",
       "invalid_discovery": "這個設定提示不是來自已安裝的 Nestbox app。",
       "not_supported": "這個整合需要能執行 app 的 Home Assistant OS。Nestbox 也能在 Linux 與 macOS 上執行：{url}",
-      "start_failed": "Nestbox app 已安裝但沒有執行。原因：\n\n{reason}\n\napp 的日誌在[它的頁面]({url})。再新增一次這個整合即可重新啟動 app。",
+      "start_failed": "Nestbox app 已安裝但沒有執行。原因：\n\n{reason}\n\n日誌在 [app 頁面]({url})。再新增一次這個整合即可重新啟動 app。",
       "supervisor_silent": "Supervisor 沒有回應，請稍後再試。"
     }
   },

@@ -392,7 +392,8 @@ async def test_app_of_an_entry_was_uninstalled(hass: HomeAssistant) -> None:
         result = await _go_on(hass, await _start(hass), {})
         result = await _end(hass, result)
     assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "already_configured"
+    assert result["reason"] == "app_installed_again"
+    assert f"/app/{SLUG}" in text(result)
     assert fake.apps == {SLUG: ["Nestbox", "started"]}
     assert hass.config_entries.async_entries(DOMAIN) == [entry]
 

@@ -39,6 +39,7 @@
     },
     "abort": {
       "already_configured": "This Nestbox app is already set up.",
+      "app_installed_again": "The Nestbox app is installed again and runs. Its entry was still there and is used again. Open the [Nestbox panel]({panel}) and sign in to Claude there.",
       "app_not_running": "The Nestbox app is installed but does not run. Start it under Settings > Apps, then add this integration again.",
       "install_failed": "The Nestbox app could not be installed. The reason:\n\n{reason}\n\nAdd this integration again to try once more, or [install the app from the app store]({url}) and then add this integration.",
       "invalid_discovery": "This offer does not come from an installed Nestbox app.",
