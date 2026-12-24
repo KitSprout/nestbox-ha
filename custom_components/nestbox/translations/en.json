@@ -48,7 +48,87 @@
       "supervisor_silent": "The Supervisor did not answer. Try again in a moment."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nestbox options",
+        "data": {
+          "session_titles": "Show the titles of sessions"
+        },
+        "data_description": {
+          "session_titles": "The sessions sensor and the session event name each session by its title. Every user of this Home Assistant can read the states of entities, so these titles too. Turned off, titles already in Home Assistant's history stay there until it deletes them."
+        }
+      }
+    }
+  },
   "entity": {
+    "event": {
+      "attention": {
+        "name": "Needs you",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Needs you",
+              "closed": "Settled"
+            }
+          },
+          "code": {
+            "name": "Code"
+          },
+          "folder": {
+            "name": "Folder"
+          },
+          "what": {
+            "name": "What happened"
+          },
+          "todo": {
+            "name": "What to do"
+          }
+        }
+      },
+      "session": {
+        "name": "Session",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "waiting": "Waits for you",
+              "finished": "Finished"
+            }
+          },
+          "folder": {
+            "name": "Folder"
+          },
+          "title": {
+            "name": "Title"
+          },
+          "address": {
+            "name": "Address"
+          }
+        }
+      },
+      "run_finished": {
+        "name": "Run finished",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ok": "OK",
+              "error": "Error",
+              "timeout": "Time ran out",
+              "busy": "Too many runs",
+              "disabled": "Runs are off",
+              "not_ready": "Nestbox not ready",
+              "interrupted": "Interrupted"
+            }
+          },
+          "folder": {
+            "name": "Folder"
+          },
+          "duration_s": {
+            "name": "Seconds"
+          }
+        }
+      }
+    },
     "sensor": {
       "claude_code_version": {
         "name": "Claude Code version"

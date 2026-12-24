@@ -1,7 +1,9 @@
 """Tests of the sensors."""
 
 from typing import Any
+from unittest.mock import patch
 
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 import pytest
@@ -34,8 +36,9 @@ async def test_sensors(
     snapshot: SnapshotAssertion,
 ) -> None:
     """Every sensor, with all of the app's data."""
-    client = await start(hass, hass_client, config_entry)
-    assert await post(client, load_payload()) == 200
+    with patch("custom_components.nestbox.PLATFORMS", [Platform.SENSOR]):
+        client = await start(hass, hass_client, config_entry)
+        assert await post(client, load_payload()) == 200
     await snapshot_platform(hass, entity_registry, snapshot, config_entry.entry_id)
     sessions = hass.states.get("sensor.nestbox_sessions")
     assert sessions

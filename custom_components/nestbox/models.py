@@ -6,7 +6,7 @@ ignored, and one that could not be read is None.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 import re
 from typing import Any
@@ -164,6 +164,15 @@ class Payload:
     runs: Runs
     actions: frozenset[str]
     entities: tuple[EntityRef, ...]
+
+    def without_titles(self) -> Payload:
+        """Return the data without the titles of the sessions."""
+        if self.sessions is None:
+            return self
+        return replace(
+            self,
+            sessions=tuple(replace(session, title=None) for session in self.sessions),
+        )
 
 
 def parse_payload(raw: dict[str, Any]) -> Payload:

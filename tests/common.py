@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import timedelta
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,13 +15,20 @@ from aiohasupervisor import (
     SupervisorBadRequestError,
     SupervisorNotFoundError,
 )
-from aiohasupervisor.models import AddonState, StoreAddRepository
+from aiohasupervisor.models import (
+    AddonState,
+    ContextType,
+    IssueType,
+    StoreAddRepository,
+)
 from aiohttp.test_utils import TestClient
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components.repairs import RepairsFlowResult
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.nestbox.const import CONF_SLUG, DOMAIN
@@ -42,6 +50,8 @@ class FakeSupervisor:
         """Start with these installed apps: slug, name, state."""
         self.apps = {slug: [name, state] for slug, name, state in apps}
         self.in_store = False
+        # The slugs of the apps the Supervisor itself reports, and with what.
+        self.issues: list[tuple[str, IssueType]] = []
         # Cleared, a build does not end until it is set.
         self.built = asyncio.Event()
         self.built.set()
@@ -56,6 +66,7 @@ class FakeSupervisor:
                 set_addon_options=self.set_options,
                 start_addon=self.start,
             ),
+            resolution=SimpleNamespace(info=AsyncMock(side_effect=self._resolution)),
             store=SimpleNamespace(
                 add_repository=self.add_repository,
                 addon_info=self.app_in_store,
@@ -80,6 +91,14 @@ class FakeSupervisor:
             SimpleNamespace(slug=slug, name=name, state=AddonState(state))
             for slug, (name, state) in self.apps.items()
         ]
+
+    async def _resolution(self) -> SimpleNamespace:
+        return SimpleNamespace(
+            issues=[
+                SimpleNamespace(type=kind, context=ContextType.ADDON, reference=slug)
+                for slug, kind in self.issues
+            ]
+        )
 
     async def _add_repository(self, options: StoreAddRepository) -> None:
         if self.in_store:
@@ -117,9 +136,22 @@ def supervisor(
         yield fake
 
 
-def text(result: ConfigFlowResult, language: str = "en") -> str:
-    """Return the text a flow shows, its placeholders filled in."""
-    texts = json.loads((TRANSLATIONS / f"{language}.json").read_text("utf-8"))["config"]
+def read_texts(language: str = "en") -> dict[str, Any]:
+    """Return the integration's texts."""
+    texts: dict[str, Any] = json.loads(
+        (TRANSLATIONS / f"{language}.json").read_text("utf-8")
+    )
+    return texts
+
+
+def text(
+    result: ConfigFlowResult | RepairsFlowResult,
+    language: str = "en",
+    repair: str | None = None,
+) -> str:
+    """Return the text a flow shows, of a repair if one is named, filled in."""
+    texts = read_texts(language)
+    texts = texts["issues"][repair]["fix_flow"] if repair else texts["config"]
     match result["type"]:
         case FlowResultType.ABORT:
             message = texts["abort"][result["reason"]]
@@ -186,6 +218,15 @@ def folders(*names: tuple[str, str]) -> dict[str, Any]:
         for name, end in names
     ]
     return payload
+
+
+async def pass_time(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, seconds: float
+) -> None:
+    """Let this much time go by."""
+    freezer.tick(timedelta(seconds=seconds))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 def shown(hass: HomeAssistant) -> dict[str, str]:

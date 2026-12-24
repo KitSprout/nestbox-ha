@@ -48,7 +48,87 @@
       "supervisor_silent": "Supervisor 沒有回應，請稍後再試。"
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nestbox 選項",
+        "data": {
+          "session_titles": "顯示 session 標題"
+        },
+        "data_description": {
+          "session_titles": "Session 清單感測器與 session 事件會以標題標示每個 session。這個 Home Assistant 的每位使用者都能讀取實體的狀態，也就看得到標題。關閉後，已寫入 Home Assistant 歷史紀錄的標題會保留到紀錄被清除為止。"
+        }
+      }
+    }
+  },
   "entity": {
+    "event": {
+      "attention": {
+        "name": "需要你處理",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "需要你處理",
+              "closed": "已解決"
+            }
+          },
+          "code": {
+            "name": "代碼"
+          },
+          "folder": {
+            "name": "資料夾"
+          },
+          "what": {
+            "name": "發生什麼事"
+          },
+          "todo": {
+            "name": "該做什麼"
+          }
+        }
+      },
+      "session": {
+        "name": "Session",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "waiting": "等你回覆",
+              "finished": "已完成"
+            }
+          },
+          "folder": {
+            "name": "資料夾"
+          },
+          "title": {
+            "name": "標題"
+          },
+          "address": {
+            "name": "位址"
+          }
+        }
+      },
+      "run_finished": {
+        "name": "執行結束",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ok": "成功",
+              "error": "錯誤",
+              "timeout": "逾時",
+              "busy": "執行數量已滿",
+              "disabled": "執行功能已關閉",
+              "not_ready": "Nestbox 尚未就緒",
+              "interrupted": "中斷"
+            }
+          },
+          "folder": {
+            "name": "資料夾"
+          },
+          "duration_s": {
+            "name": "秒數"
+          }
+        }
+      }
+    },
     "sensor": {
       "claude_code_version": {
         "name": "Claude Code 版本"

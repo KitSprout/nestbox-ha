@@ -4,7 +4,13 @@ import asyncio
 from contextlib import suppress
 from typing import Any, override
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+    OptionsFlowWithReload,
+)
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.exceptions import HomeAssistantError
@@ -25,7 +31,7 @@ from .app import (
     async_start,
     find_apps,
 )
-from .const import CONF_SLUG, DOMAIN
+from .const import CONF_SESSION_TITLES, CONF_SLUG, DOMAIN
 
 CONF_SIDEBAR = "sidebar"
 
@@ -46,6 +52,13 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
     _work: asyncio.Task[FoundApp]
     _wait: asyncio.Task[None]
     _action: str
+
+    @staticmethod
+    @callback
+    @override
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Return the form of an entry's options."""
+        return NestboxOptionsFlow()
 
     @override
     async def async_step_user(
@@ -225,4 +238,22 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
             title=app.name,
             data={CONF_SLUG: app.slug},
             description_placeholders={"panel": f"/app/{app.slug}"},
+        )
+
+
+class NestboxOptionsFlow(OptionsFlowWithReload):
+    """What the user can choose for an entry."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the options, and keep them."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        titles = self.config_entry.options.get(CONF_SESSION_TITLES, True)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=probatio.Schema(
+                {probatio.Required(CONF_SESSION_TITLES, default=titles): bool}
+            ),
         )

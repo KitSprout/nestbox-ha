@@ -1,5 +1,16 @@
 {
   "entity": {
+    "event": {
+      "attention": {
+        "default": "mdi:bell-alert-outline"
+      },
+      "run_finished": {
+        "default": "mdi:flag-checkered"
+      },
+      "session": {
+        "default": "mdi:chat-processing-outline"
+      }
+    },
     "sensor": {
       "claude_code_version": {
         "default": "mdi:tag-outline"

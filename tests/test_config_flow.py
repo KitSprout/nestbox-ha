@@ -27,7 +27,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.nestbox.const import DOMAIN
 
-from .common import SLUG, make_entry, supervisor, text
+from .common import SLUG, make_entry, read_texts, supervisor, text
 
 RUNNING = (SLUG, "Nestbox", "started")
 UUID = "0b6f6c1e00004000800000000000000a"
@@ -612,3 +612,27 @@ async def test_removed_entry_stays_away(hass: HomeAssistant) -> None:
         assert not hass.config_entries.async_entries(DOMAIN)
         (card,) = hass.config_entries.flow.async_progress()
         assert card["step_id"] == "confirm_discovery"
+
+
+async def test_options(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
+    """The titles of sessions are shown until the user turns that off."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    options = hass.config_entries.options
+    for shows in (True, False):
+        assert config_entry.runtime_data.shows_titles is shows
+        form = await options.async_init(config_entry.entry_id)
+        assert form["type"] is FlowResultType.FORM
+        schema = form["data_schema"]
+        assert schema is not None
+        assert schema({}) == {"session_titles": shows}
+        done = await options.async_configure(form["flow_id"], {"session_titles": False})
+        assert done["type"] is FlowResultType.CREATE_ENTRY
+        # The entry is loaded again with them.
+        await hass.async_block_till_done()
+    assert config_entry.options == {"session_titles": False}
+    for language in ("en", "zh-Hant"):
+        texts = read_texts(language)["options"]["step"]["init"]
+        assert (
+            set(texts["data"]) == set(texts["data_description"]) == {"session_titles"}
+        )

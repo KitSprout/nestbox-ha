@@ -1,16 +1,26 @@
 """What one Nestbox app sent, for the entities that show it."""
 
 from collections.abc import Callable, Mapping
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import datetime
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.storage import Store
 
-from .const import CONF_SLUG, LOGGER, SILENCE_LIMIT
+from .const import (
+    CONF_SESSION_TITLES,
+    CONF_SLUG,
+    DOMAIN,
+    EVENT_RUN_DONE,
+    LOGGER,
+    SILENCE_LIMIT,
+)
+from .differ import Known, Occurrence, diff, run_finished
 from .entity import FOLDER_KEYS, LIMIT_KEYS, NestboxEntity, limit_name, unique_id
 from .models import Payload
 from .takeover import (
@@ -26,6 +36,14 @@ type NestboxConfigEntry = ConfigEntry[NestboxHub]
 type Wanted = Mapping[str, Callable[[], NestboxEntity]]
 
 
+STORAGE_VERSION = 1
+
+
+def known_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
+    """Return where an entry keeps what was known, so that a restart repeats nothing."""
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
+
+
 class NestboxHub:
     """The app of one entry: its newest data, and the entities made for them."""
 
@@ -34,6 +52,7 @@ class NestboxHub:
         self.hass = hass
         self.entry = entry
         self.slug: str = entry.data[CONF_SLUG]
+        self.shows_titles: bool = entry.options.get(CONF_SESSION_TITLES, True)
         # The newest data, and the same with each part that could not be read as it was
         # read last.
         self.data: Payload | None = None
@@ -46,6 +65,19 @@ class NestboxHub:
             tuple[Callable[[Payload], Wanted], AddConfigEntryEntitiesCallback]
         ] = []
         self._listeners: list[CALLBACK_TYPE] = []
+        # What happened: what was known before, what is still to be told, and to whom.
+        self._store = known_store(hass, entry.entry_id)
+        self._known = Known()
+        self._untold: list[Occurrence] = []
+        self._reports: dict[str, Callable[[Occurrence], None]] = {}
+
+    async def async_open(self) -> None:
+        """Take up what was known, and listen for the ends of runs."""
+        if known := await self._store.async_load():
+            self._known = Known(**known)
+        self.entry.async_on_unload(
+            self.hass.bus.async_listen(EVENT_RUN_DONE, self._async_note_run)
+        )
 
     @callback
     def async_add_platform(
@@ -74,6 +106,47 @@ class NestboxHub:
     @callback
     def async_close(self) -> None:
         """Wait for no more data."""
+        self._async_end_wait()
+
+    @callback
+    def async_report_to(
+        self, entity: str, report: Callable[[Occurrence], None]
+    ) -> CALLBACK_TYPE:
+        """Tell an event entity what happens; return what ends that."""
+        self._reports[entity] = report
+
+        @callback
+        def end() -> None:
+            del self._reports[entity]
+
+        return end
+
+    @callback
+    def _async_note_run(self, event: Event[dict[str, Any]]) -> None:
+        """Note the end of a run of this app."""
+        if event.data.get("app") == self.slug and (
+            occurrence := run_finished(event.data)
+        ):
+            self._untold.append(occurrence)
+            self._async_tell()
+
+    @callback
+    def _async_tell(self) -> None:
+        """Tell the event entities what happened.
+
+        Home Assistant's triggers pass over a change from unavailable, so it waits until
+        the entities have shown their last state again.
+        """
+        if not self.available:
+            return
+        untold, self._untold = self._untold, []
+        for occurrence in untold:
+            if report := self._reports.get(occurrence.entity):
+                report(occurrence)
+
+    @callback
+    def _async_end_wait(self) -> None:
+        """Stop waiting for the app's silence."""
         if self._cancel_silence is not None:
             self._cancel_silence()
             self._cancel_silence = None
@@ -81,7 +154,7 @@ class NestboxHub:
     @callback
     def _async_take(self, payload: Payload) -> None:
         """Keep the data, and note whether more are to come."""
-        self.async_close()
+        self._async_end_wait()
         before = self.data
         self.data = payload
         self.last_good = _with_last_good(payload, self.last_good)
@@ -143,7 +216,12 @@ class NestboxHub:
 
     async def async_receive(self, payload: Payload) -> HandOver:
         """Take the app's data; add the entities they ask for, drop what they lack."""
+        if not self.shows_titles:
+            payload = payload.without_titles()
         self._async_take(payload)
+        before = self._known
+        self._known, occurrences = diff(before, payload)
+        self._untold += occurrences
         gone = self._gone(payload)
         for entry in er.async_entries_for_config_entry(
             er.async_get(self.hass), self.entry.entry_id
@@ -169,6 +247,9 @@ class NestboxHub:
         for entity in entities:
             if entity.refused:
                 self.async_forget(entity)
+        self._async_tell()
+        if self._known != before:
+            await self._store.async_save(asdict(self._known))
         return hand_over
 
 
