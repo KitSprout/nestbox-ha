@@ -82,5 +82,16 @@
         "default": "mdi:gauge"
       }
     }
+  },
+  "services": {
+    "get_events": {
+      "service": "mdi:bell-outline"
+    },
+    "get_sessions": {
+      "service": "mdi:format-list-bulleted"
+    },
+    "run": {
+      "service": "mdi:play-circle-outline"
+    }
   }
 }

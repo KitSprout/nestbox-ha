@@ -56,7 +56,7 @@
           "session_titles": "Show the titles of sessions"
         },
         "data_description": {
-          "session_titles": "The sessions sensor and the session event name each session by its title. Every user of this Home Assistant can read the states of entities, so these titles too. Turned off, titles already in Home Assistant's history stay there until it deletes them."
+          "session_titles": "The sessions sensor, the session event and the action Get sessions name each session by its title. Every user of this Home Assistant can read the states of entities and call this action, so these titles too. Turned off, titles already in Home Assistant's history stay there until it deletes them."
         }
       }
     }
@@ -434,6 +434,107 @@
           "ignored": "This repair is ignored. You can still set up the app {slug}: add the integration Nestbox under Settings > Devices & services."
         }
       }
+    }
+  },
+  "services": {
+    "run": {
+      "name": "Run a prompt",
+      "description": "Has Claude Code answer a prompt in one of Nestbox's folders and returns its answer. Each run uses your Claude usage. Claude Code cannot ask for your confirmation in a run: a tool that needs it is refused.",
+      "fields": {
+        "folder": {
+          "name": "Folder",
+          "description": "The folder's name in Nestbox."
+        },
+        "prompt": {
+          "name": "Prompt",
+          "description": "What Claude Code is asked."
+        },
+        "model": {
+          "name": "Model",
+          "description": "The model for this run, such as opus. Without it the folder's settings decide."
+        },
+        "timeout": {
+          "name": "Time limit",
+          "description": "Seconds until the run is stopped, waiting for its turn included."
+        },
+        "config_entry_id": {
+          "name": "Nestbox",
+          "description": "The Nestbox app this is for. Needed only when several are set up."
+        }
+      }
+    },
+    "get_sessions": {
+      "name": "Get sessions",
+      "description": "Returns the active sessions with title, address, folder, activity, model, percent of the context in use and start, as of the app's last data.",
+      "fields": {
+        "folder": {
+          "name": "Folder",
+          "description": "Only the sessions of this folder."
+        },
+        "activity": {
+          "name": "Activity",
+          "description": "Only the sessions that do one of these."
+        },
+        "config_entry_id": {
+          "name": "Nestbox",
+          "description": "The Nestbox app this is for. Needed only when several are set up."
+        }
+      }
+    },
+    "get_events": {
+      "name": "Get events that need you",
+      "description": "Returns Nestbox's open events that need you, with ID, code, folder, what happened, what to do and start, as of the app's last data.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Nestbox",
+          "description": "The Nestbox app this is for. Needed only when several are set up."
+        }
+      }
+    }
+  },
+  "selector": {
+    "activity": {
+      "options": {
+        "turn": "Working",
+        "background": "Working in the background",
+        "waiting": "Waiting for you",
+        "idle": "Idle"
+      }
+    }
+  },
+  "exceptions": {
+    "app_not_running": {
+      "message": "The app {app} does not run. Start it under Settings > Apps."
+    },
+    "login_invalid": {
+      "message": "Nestbox is not signed in to Claude. Open the panel of {app} and start a new window there with +: it lets you sign in again."
+    },
+    "no_data": {
+      "message": "Home Assistant has no current data of {app}. Check under Settings > Apps that the app runs and is up to date. After a start of the app or Home Assistant the data come within about a minute."
+    },
+    "no_prompt": {
+      "message": "The prompt is empty. Say in it what Claude Code is to do."
+    },
+    "not_listening": {
+      "message": "{app} does not hear requests from Home Assistant now. After a start of the app or Home Assistant it takes up to about a minute until it does. If it stays so, check under Settings > Apps that the app runs."
+    },
+    "not_read": {
+      "message": "Nestbox did not answer {app} when it last asked. Try again in a minute."
+    },
+    "not_set_up": {
+      "message": "Nestbox is not set up yet. Open the panel of {app} and follow the steps there."
+    },
+    "runs_off": {
+      "message": "Runs are turned off in {app}. Turn on the app's option ha_runs and restart the app."
+    },
+    "several_apps": {
+      "message": "Several Nestbox apps are set up. Choose the one this is for in the field Nestbox (config_entry_id)."
+    },
+    "unknown_folder": {
+      "message": "The app's last data have no folder named {folder}. Nestbox's folders are: {folders}"
+    },
+    "wait_ended": {
+      "message": "Home Assistant stopped waiting for the answer of {app}, because it stops or the integration was unloaded. The app may still do what it was asked."
     }
   }
 }

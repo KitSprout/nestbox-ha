@@ -1,16 +1,20 @@
 """What one Nestbox app sent, for the entities that show it."""
 
+import asyncio
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, replace
 from datetime import datetime
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import CALLBACK_TYPE, Context, Event, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
+from homeassistant.util.ulid import ulid_now
 
 from .const import (
     CONF_SESSION_TITLES,
@@ -72,6 +76,16 @@ class NestboxHub:
         self._known = Known()
         self._untold: list[Occurrence] = []
         self._reports: dict[str, Callable[[Occurrence], None]] = {}
+        # Those that wait for the app's answer to a request.
+        self._waiting: set[asyncio.Future[Mapping[str, Any]]] = set()
+
+    @property
+    def folders(self) -> tuple[str, ...] | None:
+        """Return the names of the folders, as they were read last."""
+        status = self.last_good.status if self.last_good else None
+        if status is None or status.folders is None:
+            return None
+        return tuple(folder.short for folder in status.folders)
 
     async def async_open(self) -> None:
         """Take up what was known, and listen for the ends of runs."""
@@ -79,6 +93,11 @@ class NestboxHub:
             self._known = Known(**known)
         self.entry.async_on_unload(
             self.hass.bus.async_listen(EVENT_RUN_DONE, self._async_note_run)
+        )
+        self.entry.async_on_unload(
+            self.hass.bus.async_listen(
+                EVENT_HOMEASSISTANT_STOP, self._async_end_requests
+            )
         )
         self.issues.async_open()
 
@@ -108,9 +127,62 @@ class NestboxHub:
 
     @callback
     def async_close(self) -> None:
-        """Wait for no more data, and close the repairs."""
+        """Wait for no more data and no answer, and close the repairs."""
         self._async_end_wait()
+        self._async_end_requests()
         self.issues.async_close()
+
+    def error(self, key: str, **names: str) -> HomeAssistantError:
+        """Return the error that tells a user why this app is not asked."""
+        return HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key=key,
+            translation_placeholders={"app": self.entry.title, **names},
+        )
+
+    async def async_request(
+        self,
+        request: str,
+        answer: str,
+        data: Mapping[str, Any],
+        limit: float,
+        context: Context | None,
+    ) -> Mapping[str, Any] | None:
+        """Ask the app by an event; return its answer, or None without one in time."""
+        # The app listens a while after it, or Home Assistant, has started.
+        if not self.hass.bus.async_listeners().get(request):
+            raise self.error("not_listening")
+        request_id = ulid_now()
+        waiting: asyncio.Future[Mapping[str, Any]] = self.hass.loop.create_future()
+
+        @callback
+        def take(event: Event[dict[str, Any]]) -> None:
+            app = event.data.get("app")
+            # An app too old to send data does not name itself in its answers either.
+            ours = app == self.slug or (app is None and self.data is None)
+            if ours and event.data.get("id") == request_id and not waiting.done():
+                waiting.set_result(event.data)
+
+        self._waiting.add(waiting)
+        end = self.hass.bus.async_listen(answer, take)
+        try:
+            self.hass.bus.async_fire(
+                request, {"id": request_id, "app": self.slug, **data}, context=context
+            )
+            async with asyncio.timeout(limit):
+                return await waiting
+        except TimeoutError:
+            return None
+        finally:
+            end()
+            self._waiting.discard(waiting)
+
+    @callback
+    def _async_end_requests(self, _stop: Event | None = None) -> None:
+        """Let nobody wait for an answer that will not be heard any more."""
+        for waiting in self._waiting:
+            if not waiting.done():
+                waiting.set_exception(self.error("wait_ended"))
 
     @callback
     def async_report_to(

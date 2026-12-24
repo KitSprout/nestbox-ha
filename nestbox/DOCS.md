@@ -256,6 +256,10 @@ actions:
           message: "{{ r.result }}"
 ```
 
+Where the integration `nestbox` is set up, an automation can also use its action `nestbox.run`, which needs no script
+and returns `status`, `result`, `exit_code`, `duration_s` and `truncated` as below; the script goes on working beside it.
+A Home Assistant user who is no administrator cannot use the action, nor a script that calls it.
+
 The answer has `id`, `app` (the slug of the app that answers), `folder`, `status`, `result` (Claude Code's output),
 `exit_code`, `truncated` and `duration_s`; the script's own `no_answer` has only `id` and `status`, so read the others
 with a default, such as `r.result | default('')`. `status` is one of:
@@ -269,7 +273,7 @@ with a default, such as `r.result | default('')`. `status` is one of:
 | `disabled` | `ha_runs` is off |
 | `not_ready` | Nestbox is not set up or does not answer |
 | `interrupted` | the app stopped or restarted during the run |
-| `no_answer` | (from the script) no answer came; the app may not be running |
+| `no_answer` | (from the script or the action) no answer came; the app may not be running |
 
 - The event takes two more fields, which the script leaves out. `model`: the model for this run, such as `opus`, given
   to Claude Code as `--model`; without it the folder's settings decide. `app`: the slug of the app that is to answer,

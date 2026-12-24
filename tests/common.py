@@ -25,7 +25,7 @@ from aiohttp.test_utils import TestClient
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.repairs import RepairsFlowResult
 from homeassistant.config_entries import ConfigFlowResult
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
@@ -232,3 +232,29 @@ async def pass_time(
 def shown(hass: HomeAssistant) -> dict[str, str]:
     """Return the state of every sensor."""
     return {state.entity_id: state.state for state in hass.states.async_all("sensor")}
+
+
+class ListeningApp:
+    """An app that hears the requests of one kind, and answers each as it is told."""
+
+    def __init__(
+        self, hass: HomeAssistant, request: str, done: str, *answers: dict[str, Any]
+    ) -> None:
+        """Hear the requests; each of the answers, in turn, follows every one."""
+        self.hass = hass
+        self.requests: list[Event[dict[str, Any]]] = []
+        self._done = done
+        self.answers = answers
+        hass.bus.async_listen(request, self._hear)
+
+    @callback
+    def _hear(self, event: Event[dict[str, Any]]) -> None:
+        self.requests.append(event)
+        for fields in self.answers:
+            self.answer(**fields)
+
+    def answer(self, **fields: Any) -> None:
+        """Answer the last request with these fields; the app's id and slug in all."""
+        self.hass.bus.async_fire(
+            self._done, {"id": self.requests[-1].data["id"], "app": SLUG} | fields
+        )

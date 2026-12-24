@@ -40,7 +40,7 @@
     "abort": {
       "already_configured": "這個 Nestbox app 已經設定過了。",
       "app_installed_again": "Nestbox app 已重新安裝並執行。原本的整合設定還在，會繼續使用。請開啟 [Nestbox 面板]({panel}) 登入 Claude。",
-      "app_not_running": "Nestbox app 已安裝但沒有執行。請到「設定 > App」啟動，再新增一次這個整合。",
+      "app_not_running": "Nestbox app 已安裝但沒有執行。請到「設定 > 應用程式」啟動，再新增一次這個整合。",
       "install_failed": "無法安裝 Nestbox app。原因：\n\n{reason}\n\n請再新增一次這個整合重試，或[從 app 商店安裝 app]({url})，再新增這個整合。",
       "invalid_discovery": "這個設定提示不是來自已安裝的 Nestbox app。",
       "not_supported": "這個整合需要能執行 app 的 Home Assistant OS。Nestbox 也能在 Linux 與 macOS 上執行：{url}",
@@ -56,7 +56,7 @@
           "session_titles": "顯示 session 標題"
         },
         "data_description": {
-          "session_titles": "Session 清單感測器與 session 事件會以標題標示每個 session。這個 Home Assistant 的每位使用者都能讀取實體的狀態，也就看得到標題。關閉後，已寫入 Home Assistant 歷史紀錄的標題會保留到紀錄被清除為止。"
+          "session_titles": "Session 清單感測器、session 事件與「取得 session 清單」動作會以標題標示每個 session。這個 Home Assistant 的每位使用者都能讀取實體的狀態、呼叫這個動作，也就看得到標題。關閉後，已寫入 Home Assistant 歷史紀錄的標題會保留到紀錄被清除為止。"
         }
       }
     }
@@ -434,6 +434,107 @@
           "ignored": "已忽略這個修復提示。之後仍可設定 {slug} app：到「設定 > 裝置與服務」新增 Nestbox 整合。"
         }
       }
+    }
+  },
+  "services": {
+    "run": {
+      "name": "執行提示",
+      "description": "讓 Claude Code 在 Nestbox 的資料夾中回答提示，並傳回答案。每次執行都會消耗你的 Claude 用量。執行期間 Claude Code 無法請你確認，需要確認的工具會被拒絕。",
+      "fields": {
+        "folder": {
+          "name": "資料夾",
+          "description": "資料夾在 Nestbox 中的名稱。"
+        },
+        "prompt": {
+          "name": "提示",
+          "description": "要請 Claude Code 做的事。"
+        },
+        "model": {
+          "name": "模型",
+          "description": "這次執行使用的模型，例如 opus。未填時依資料夾的設定。"
+        },
+        "timeout": {
+          "name": "時間上限",
+          "description": "幾秒後停止執行，包含排隊等候的時間。"
+        },
+        "config_entry_id": {
+          "name": "Nestbox",
+          "description": "要使用的 Nestbox app。只有設定了多個時才需要選擇。"
+        }
+      }
+    },
+    "get_sessions": {
+      "name": "取得 session 清單",
+      "description": "傳回執行中的 session：標題、位址、資料夾、活動、模型、context 使用百分比與開始時間，以 app 最近一次送來的資料為準。",
+      "fields": {
+        "folder": {
+          "name": "資料夾",
+          "description": "只列出這個資料夾的 session。"
+        },
+        "activity": {
+          "name": "活動",
+          "description": "只列出處於這些活動的 session。"
+        },
+        "config_entry_id": {
+          "name": "Nestbox",
+          "description": "要使用的 Nestbox app。只有設定了多個時才需要選擇。"
+        }
+      }
+    },
+    "get_events": {
+      "name": "取得需要你處理的事件",
+      "description": "傳回 Nestbox 中尚未解決、需要你處理的事件：ID、代碼、資料夾、發生什麼事、該做什麼與開始時間，以 app 最近一次送來的資料為準。",
+      "fields": {
+        "config_entry_id": {
+          "name": "Nestbox",
+          "description": "要使用的 Nestbox app。只有設定了多個時才需要選擇。"
+        }
+      }
+    }
+  },
+  "selector": {
+    "activity": {
+      "options": {
+        "turn": "工作中",
+        "background": "背景工作中",
+        "waiting": "等你回覆",
+        "idle": "閒置"
+      }
+    }
+  },
+  "exceptions": {
+    "app_not_running": {
+      "message": "{app} app 沒有執行。請到「設定 > 應用程式」啟動它。"
+    },
+    "login_invalid": {
+      "message": "Nestbox 沒有登入 Claude。請開啟 {app} 的面板，按 + 開新視窗，就能重新登入。"
+    },
+    "no_data": {
+      "message": "Home Assistant 沒有 {app} 目前的資料。請到「設定 > 應用程式」確認 app 正在執行，而且是最新版本。app 或 Home Assistant 啟動後，大約一分鐘內會收到資料。"
+    },
+    "no_prompt": {
+      "message": "提示是空的。請寫下要請 Claude Code 做的事。"
+    },
+    "not_listening": {
+      "message": "{app} 目前收不到 Home Assistant 的要求。app 或 Home Assistant 啟動後，最多約需一分鐘才會開始接收。如果一直如此，請到「設定 > 應用程式」確認 app 正在執行。"
+    },
+    "not_read": {
+      "message": "{app} 最近一次查詢時，Nestbox 沒有回應。請過一分鐘再試。"
+    },
+    "not_set_up": {
+      "message": "Nestbox 尚未設定。請開啟 {app} 的面板，依畫面上的步驟操作。"
+    },
+    "runs_off": {
+      "message": "{app} 的執行功能已關閉。請開啟 app 的 ha_runs 選項，再重新啟動 app。"
+    },
+    "several_apps": {
+      "message": "設定了多個 Nestbox app。請在 Nestbox 欄位（config_entry_id）選擇要使用的 app。"
+    },
+    "unknown_folder": {
+      "message": "app 最近一次送來的資料中沒有名為 {folder} 的資料夾。Nestbox 的資料夾：{folders}"
+    },
+    "wait_ended": {
+      "message": "Home Assistant 正在停止，或整合已卸載，因此不再等待 {app} 的回應。app 仍可能完成這項要求。"
     }
   }
 }
