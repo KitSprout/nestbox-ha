@@ -397,11 +397,12 @@ async def end_of_work(
 
 
 @pytest.mark.parametrize(
-    ("error", "ending", "left"),
+    ("error", "kind", "ending", "left"),
     [
-        (None, "was started and runs", {}),
+        (None, "create_entry", "was started and runs", {}),
         (
             SupervisorBadRequestError("no port"),
+            "abort",
             "The reason:\n\nno port",
             {"app_stopped": "app_stopped"},
         ),
@@ -413,6 +414,7 @@ async def test_fix_of_a_stopped_app(
     config_entry: MockConfigEntry,
     freezer: FrozenDateTimeFactory,
     error: Exception | None,
+    kind: str,
     ending: str,
     left: dict[str, str],
 ) -> None:
@@ -432,7 +434,7 @@ async def test_fix_of_a_stopped_app(
         assert text(flow, repair="app_stopped")
         flow = await end_of_work(hass, client, flow["flow_id"])
         fake.start.assert_awaited_once_with(SLUG)
-    assert flow["type"] == "abort"
+    assert flow["type"] == kind
     assert ending in text(flow, repair="app_stopped")
     assert repairs(hass) == left
 
@@ -464,6 +466,7 @@ async def test_app_is_installed_again(
         flow = await end_of_work(hass, client, flow["flow_id"])
         assert fake.apps[SLUG][1] == "started"
         fake.install.assert_awaited_once()
+    assert flow["type"] == "create_entry"
     assert "installed again and runs" in text(flow, repair="app_missing")
     assert repairs(hass) == {}
 
@@ -540,6 +543,7 @@ async def test_fix_removes_the_entry(
         assert hass.config_entries.async_entries(DOMAIN) == [entry]
         flow = await process_repair_fix_flow(client, flow["flow_id"], {})
         assert not fake.has_changed()
+    assert flow["type"] == "create_entry"
     assert "was removed" in text(flow, repair="app_missing")
     assert hass.config_entries.async_entries(DOMAIN) == []
     assert repairs(hass) == {}
@@ -558,11 +562,13 @@ async def test_fix_adds_the_other_app(
         first, second = [
             await start_repair_fix_flow(client, DOMAIN, issue_id(hass)) for _ in "ab"
         ]
+        assert first["menu_options"] == ["confirm", "ignore"]
         assert DEV in text(first, repair="other_app")
         assert len(hass.config_entries.async_entries(DOMAIN)) == 1
         for flow in (first, second):
-            ended = await process_repair_fix_flow(client, flow["flow_id"], {})
-            assert ended["type"] == "abort"
+            choice = {"next_step_id": "confirm"}
+            ended = await process_repair_fix_flow(client, flow["flow_id"], choice)
+            assert ended["type"] == "create_entry"
             assert "has an entry now" in text(ended, repair="other_app")
     entries = hass.config_entries.async_entries(DOMAIN)
     assert [(entry.title, entry.data[CONF_SLUG]) for entry in entries] == [
@@ -586,10 +592,33 @@ async def test_other_app_is_gone(
     assert await post(client, of(DEV)) == 409
     with supervisor(*apps):
         flow = await start_repair_fix_flow(client, DOMAIN, issue_id(hass))
-        flow = await process_repair_fix_flow(client, flow["flow_id"], {})
+        choice = {"next_step_id": "confirm"}
+        flow = await process_repair_fix_flow(client, flow["flow_id"], choice)
+    assert flow["type"] == "abort"
     assert "got no entry" in text(flow, repair="other_app")
     assert len(hass.config_entries.async_entries(DOMAIN)) == 1
     assert repairs(hass)
+
+
+async def test_other_app_is_ignored(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+) -> None:
+    """The dialog can hide the repair, which then stays hidden."""
+    client = await start(hass, hass_client, config_entry)
+    assert await async_setup_component(hass, "repairs", {})
+    assert await post(client, of(DEV)) == 409
+    flow = await start_repair_fix_flow(client, DOMAIN, issue_id(hass))
+    choice = {"next_step_id": "ignore"}
+    flow = await process_repair_fix_flow(client, flow["flow_id"], choice)
+    assert flow["type"] == "abort"
+    assert "is ignored" in text(flow, repair="other_app")
+    assert await post(client, of(DEV)) == 409
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id(hass))
+    assert issue
+    assert issue.dismissed_version
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
 
 
 async def test_texts(

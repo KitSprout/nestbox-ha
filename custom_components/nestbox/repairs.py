@@ -44,11 +44,7 @@ async def async_create_fix_flow(
 
 
 class NestboxRepairFlow(RepairsFlow):
-    """A fix that ends by telling what was done.
-
-    Home Assistant shows one text of its own at the end of every fix that worked. So
-    each ends in the way that has a text for its reason, and closes the repair itself.
-    """
+    """A fix that ends by telling what was done, or why it was not."""
 
     # The work on the app, and this flow's own wait for it, which ends with the dialog.
     _work: asyncio.Task[FoundApp]
@@ -70,16 +66,17 @@ class NestboxRepairFlow(RepairsFlow):
 
     @callback
     def _end(self, how: str, why: str = "") -> RepairsFlowResult:
-        """Say how it ended."""
+        """Say why the repair stays."""
         return self.async_abort(
             reason=how, description_placeholders=self._names | {"reason": why}
         )
 
     @callback
     def _end_fixed(self, how: str) -> RepairsFlowResult:
-        """Say what was done, and close the repair."""
-        ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
-        return self._end(how)
+        """Say what was done; Home Assistant closes the repair if it is still open."""
+        return self.async_create_entry(
+            data={}, description=how, description_placeholders=self._names
+        )
 
     @callback
     def _async_wait_for(
@@ -174,13 +171,24 @@ class AppMissingFlow(NestboxRepairFlow):
 
 
 class OtherAppFlow(NestboxRepairFlow):
-    """Makes the entry of another app."""
+    """Makes the entry of another app, or leaves it alone."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        """Ask first."""
-        return self._ask("confirm")
+        """Let the user choose: Home Assistant offers no Ignore beside a fix."""
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["confirm", "ignore"],
+            description_placeholders=self._names,
+        )
+
+    async def async_step_ignore(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Show the repair no more."""
+        ir.async_ignore_issue(self.hass, DOMAIN, self.issue_id, True)
+        return self._end("ignored")
 
     async def async_step_confirm(
         self, user_input: dict[str, Any] | None = None

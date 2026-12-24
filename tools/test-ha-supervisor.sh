@@ -412,7 +412,7 @@ wait_for 60 "the app started" app_is started
 # The dialog only does that when it is looked at again, so this closes by itself.
 wait_for "$soon" "the repair closed" repairs_are '[]'
 look_at_fix
-page_shows '.type == "abort" and .reason == "started"' || fail "the fix does not say what it did: $page"
+page_shows '.type == "create_entry" and .description == "started"' || fail "the fix does not say what it did: $page"
 wait_for "$soon" "the integration's entities" the_integration_has_them
 docker logs "$app" 2>&1 | grep 'starting keeper: /data/nestbox/bin/nestbox' >/dev/null \
   || fail "the stand-in is not there after a start"
@@ -446,9 +446,9 @@ entry=$(jq -r .result.entry_id <<<"$page")
 wait_for "$soon" "the repairs, that of the app without an entry among them" \
   repairs_are "[\"other_app_${slug%_nestbox}\",\"setup_unfinished\"]"
 open_fix "other_app_$slug"
-page_shows '.type == "form" and .step_id == "confirm"' || fail "the fix does not ask: $page"
-submit_fix '{}'
-page_shows '.type == "abort" and .reason == "set_up"' || fail "the fix made no entry: $page"
+page_shows '.type == "menu" and .menu_options == ["confirm", "ignore"]' || fail "the fix does not ask: $page"
+submit_fix '{"next_step_id":"confirm"}'
+page_shows '.type == "create_entry" and .description == "set_up"' || fail "the fix made no entry: $page"
 [ "$(entries | jq length)" = 2 ] || fail "not two entries: $(entries)"
 wait_for "$soon" "its repair closed" repairs_are '["setup_unfinished"]'
 

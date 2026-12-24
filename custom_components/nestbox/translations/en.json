@@ -373,8 +373,10 @@
         "progress": {
           "start": "The app {app} is being started."
         },
+        "create_entry": {
+          "started": "The app {app} was started and runs."
+        },
         "abort": {
-          "started": "The app {app} was started and runs.",
           "start_failed": "The app {app} does not run. The reason:\n\n{reason}\n\nIts log is on [its page]({page}).",
           "supervisor_silent": "The Supervisor did not answer. Try again in a moment."
         }
@@ -400,12 +402,14 @@
         "progress": {
           "install": "The Nestbox app is being installed and started, which takes several minutes. If you close this, the installation goes on."
         },
-        "abort": {
+        "create_entry": {
           "installed": "The Nestbox app is installed again and runs. Open the [Nestbox panel]({panel}) and set Nestbox up there.",
+          "removed": "The entry of {app} was removed with its device and entities."
+        },
+        "abort": {
           "install_failed": "The Nestbox app could not be installed. The reason:\n\n{reason}",
           "start_failed": "The Nestbox app is installed but does not run. The reason:\n\n{reason}\n\nIts log is on [its page]({page}).",
-          "supervisor_silent": "The Supervisor did not answer. Try again in a moment.",
-          "removed": "The entry of {app} was removed with its device and entities."
+          "supervisor_silent": "The Supervisor did not answer. Try again in a moment."
         }
       }
     },
@@ -413,14 +417,21 @@
       "title": "Another Nestbox app runs without an entry",
       "fix_flow": {
         "step": {
-          "confirm": {
-            "title": "Set up the app {slug}",
-            "description": "The Nestbox app {slug} runs on this Home Assistant too, but has no entry in the integration, so Home Assistant shows nothing of it. **Submit** adds an entry for it. If you do not need it here, close this and ignore the repair."
+          "init": {
+            "title": "Another Nestbox app: {slug}",
+            "description": "The Nestbox app {slug} runs on this Home Assistant too, but has no entry in the integration, so Home Assistant shows nothing of it.\n\n**Set it up** adds an entry for it. **Ignore** hides this repair.",
+            "menu_options": {
+              "confirm": "Set it up",
+              "ignore": "Ignore"
+            }
           }
         },
+        "create_entry": {
+          "set_up": "The app {slug} has an entry now. Its device and entities appear within a minute."
+        },
         "abort": {
-          "set_up": "The app {slug} has an entry now. Its device and entities appear within a minute.",
-          "not_set_up": "The app {slug} got no entry: it does not run, is not installed any more, or the Supervisor did not answer. Start the app if it is stopped, then add the integration Nestbox for it under Settings > Devices & services."
+          "not_set_up": "The app {slug} got no entry: it does not run, is not installed any more, or the Supervisor did not answer. Start the app if it is stopped, then add the integration Nestbox for it under Settings > Devices & services.",
+          "ignored": "This repair is ignored. You can still set up the app {slug}: add the integration Nestbox under Settings > Devices & services."
         }
       }
     }

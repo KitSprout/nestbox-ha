@@ -156,7 +156,7 @@ def text(
         case FlowResultType.ABORT:
             message = texts["abort"][result["reason"]]
         case FlowResultType.CREATE_ENTRY:
-            message = texts["create_entry"]["default"]
+            message = texts["create_entry"][result.get("description") or "default"]
         case FlowResultType.SHOW_PROGRESS:
             message = texts["progress"][result["progress_action"]]
         case _:

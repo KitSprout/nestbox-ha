@@ -31,8 +31,9 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Return the versions, the states and the last data, without private things.
 
-    Home Assistant itself adds the open repairs. The data are what the integration read of them: a field it does not know, such as
-    the host's name or the account, is not among them.
+    Home Assistant itself adds the open repairs. The data are what the integration read
+    of them: a field it does not know, such as the host's name or the account, is not
+    among them.
     """
     hub = entry.runtime_data
     data = hub.data

@@ -373,8 +373,10 @@
         "progress": {
           "start": "正在啟動 {app} app。"
         },
+        "create_entry": {
+          "started": "{app} app 已啟動，正在執行。"
+        },
         "abort": {
-          "started": "{app} app 已啟動，正在執行。",
           "start_failed": "{app} app 沒有執行。原因：\n\n{reason}\n\n日誌在 [app 頁面]({page})。",
           "supervisor_silent": "Supervisor 沒有回應，請稍後再試。"
         }
@@ -400,12 +402,14 @@
         "progress": {
           "install": "正在安裝並啟動 Nestbox app，需要數分鐘。關閉此視窗後，安裝仍會繼續。"
         },
-        "abort": {
+        "create_entry": {
           "installed": "Nestbox app 已重新安裝並執行。請開啟 [Nestbox 面板]({panel})設定 Nestbox。",
+          "removed": "已移除 {app} 的整合設定，連同裝置與實體。"
+        },
+        "abort": {
           "install_failed": "無法安裝 Nestbox app。原因：\n\n{reason}",
           "start_failed": "Nestbox app 已安裝但沒有執行。原因：\n\n{reason}\n\n日誌在 [app 頁面]({page})。",
-          "supervisor_silent": "Supervisor 沒有回應，請稍後再試。",
-          "removed": "已移除 {app} 的整合設定，連同裝置與實體。"
+          "supervisor_silent": "Supervisor 沒有回應，請稍後再試。"
         }
       }
     },
@@ -413,14 +417,21 @@
       "title": "另一個 Nestbox app 正在執行，但尚未設定整合",
       "fix_flow": {
         "step": {
-          "confirm": {
-            "title": "設定 {slug} app",
-            "description": "這個 Home Assistant 上也在執行 Nestbox app {slug}，但整合中沒有它的設定，因此 Home Assistant 不會顯示它的任何內容。按下**傳送**會為它新增設定。如果不需要，請關閉此視窗並忽略這個修復提示。"
+          "init": {
+            "title": "另一個 Nestbox app：{slug}",
+            "description": "這個 Home Assistant 上也在執行 Nestbox app {slug}，但整合中沒有它的設定，因此 Home Assistant 不會顯示它的任何內容。\n\n**設定**會為它新增整合設定。**忽略**會隱藏這個修復提示。",
+            "menu_options": {
+              "confirm": "設定",
+              "ignore": "忽略"
+            }
           }
         },
+        "create_entry": {
+          "set_up": "已為 {slug} app 新增整合設定。它的裝置與實體會在一分鐘內出現。"
+        },
         "abort": {
-          "set_up": "已為 {slug} app 新增整合設定。它的裝置與實體會在一分鐘內出現。",
-          "not_set_up": "沒有為 {slug} app 新增設定：app 沒有執行、已經移除，或 Supervisor 沒有回應。如果 app 已停止，請先啟動，再到「設定 > 裝置與服務」為它新增 Nestbox 整合。"
+          "not_set_up": "沒有為 {slug} app 新增設定：app 沒有執行、已經移除，或 Supervisor 沒有回應。如果 app 已停止，請先啟動，再到「設定 > 裝置與服務」為它新增 Nestbox 整合。",
+          "ignored": "已忽略這個修復提示。之後仍可設定 {slug} app：到「設定 > 裝置與服務」新增 Nestbox 整合。"
         }
       }
     }
