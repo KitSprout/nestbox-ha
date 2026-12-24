@@ -23,6 +23,10 @@
 #   first starts no automation; a folder removed while Home Assistant is stopped is gone afterwards, its registry entry
 #   included; a sign-in that ends meanwhile opens its repair and starts an automation once, and one that is back closes
 #   it;
+# - nestbox.run returns the answer of a run and refuses a folder that Nestbox does not list; the actions for sessions and
+#   events return those of the stand-in; its buttons are there once its settings let programs act without a terminal,
+#   reach it with the right command, and are unavailable once the settings do not;
+# - an automation made from a blueprint sends one notification for an event;
 # - an app that ends with an error has a repair after its time, whose fix starts the app, and which closes when the app
 #   sends data again; an app that the user stops has none;
 # - with two Nestbox apps installed the setup asks which, and starts the chosen one; the other one has a repair, whose
@@ -30,7 +34,8 @@
 #
 # Nestbox cannot be set up without a sign-in to Claude. So a script stands in for the program nestbox in the running app:
 # it has the version of the image, or the app would install its own over it, waits where the app starts the keeper, and
-# answers the app's queries from files in /data/answers, at first those in tools/ha-payload/, which the checks change.
+# answers the app's queries from files in /data/answers, at first those in tools/ha-payload/, which the checks change. What
+# it is asked to do it only writes down, in /data/answers/done.
 #
 # The integration reports an app that ended with an error after 600 s and looks every 60 s. Its copy in this Home
 # Assistant has 40 and 10 s in their place, and is else the one in this checkout; the integration's own tests check the
@@ -165,6 +170,29 @@ change_answer() {
   local file=/data/answers/$1.json now
   now=$(docker exec "$app" cat "$file" | jq "$2") && put_in_app "$file" <<<"$now"
 }
+# act ACTION [JSON]: an action of the integration; prints its response, or why it was refused.
+act() {
+  local data=${2:-}; [ -n "$data" ] || data='{}'
+  api POST "/services/nestbox/$1?return_response" "$data" | jq -c '.service_response // {refused: .message}'
+}
+# The buttons, and whether each can be pressed.
+buttons() {
+  body GET /states | jq -c '[.[] | select(.entity_id | startswith("button.nestbox_"))] | sort_by(.entity_id)
+    | map({key: (.entity_id | ltrimstr("button.nestbox_")), value: (.state != "unavailable")}) | from_entries'
+}
+buttons_are() { [ "$(buttons)" = "$1" ]; }
+press() { api POST /services/button/press "{\"entity_id\":\"button.nestbox_$1\"}" | jq -e 'type == "array"' >/dev/null; }
+# What the stand-in was asked to do, one line each, since the last look.
+done_now() { docker exec "$app" sh -c 'cat /data/answers/done && : > /data/answers/done'; }
+# unattended true|false: whether the stand-in's settings let programs act without a terminal.
+unattended() {
+  put_in_app /data/answers/settings.json <<<"{\"nestbox\":[{\"key\":\"actions.unattended\",\"value\":$1,\"note\":\"\"}]}"
+}
+notifications() {
+  core_ws '{"id":1,"type":"persistent_notification/get"}' \
+    | jq -c '[.result[] | select(.title | strings | startswith("Nestbox")) | [.title, .message]]'
+}
+notified() { [ "$(notifications)" = "$1" ]; }
 shows() { body GET "/states/$1" | jq -e "$2"; }
 registered() {
   sudo jq -e --arg id "$1" 'any(.data.entities[]; .entity_id == $id)' \
@@ -338,6 +366,8 @@ wait_for "$soon" "the repair of the unfinished setup" repairs_are '["setup_unfin
 for part in status sessions login backup usage; do
   put_in_app "/data/answers/$part.json" < "$root/tools/ha-payload/$part.json"
 done
+unattended false
+put_in_app /data/answers/done </dev/null
 nestbox=/data/nestbox/versions/nestbox/$(docker exec "$app" cat /opt/nestbox/VERSION)/nestbox
 put_in_app "$nestbox" <<'STANDIN'
 #!/bin/sh
@@ -348,7 +378,11 @@ case "$*" in
   "login --json") cat /data/answers/login.json ;;
   "backup --json") cat /data/answers/backup.json ;;
   "usage history --limit 1 --json") cat /data/answers/usage.json ;;
-  "settings --json") echo '{"nestbox":[]}' ;;
+  "settings --json") cat /data/answers/settings.json ;;
+  "folders --json") jq '{folders: [.folders[] | {short, path: "/config"}]}' /data/answers/status.json ;;
+  "claude -p"*) echo "$*: $(cat)" >> /data/answers/done; printf 'Hello from %s.' "$PWD" ;;
+  "restart "*|"update run") echo "$*" >> /data/answers/done ;;
+  "backup run --json") echo "$*" >> /data/answers/done; echo '{"state":"ok"}' ;;
   *) echo "$*" >> /data/answers/unknown; exit 2 ;;
 esac
 STANDIN
@@ -371,6 +405,51 @@ made=$(api POST /config/automation/config/attention '{"alias": "attention", "mod
   "actions": [{"action": "system_log.write", "data": {"level": "warning", "logger": "automation_ran",
     "message": "attention {{ trigger.to_state.attributes.event_type }} {{ trigger.to_state.attributes.code }}"}}]}')
 [ "$(jq -r .result <<<"$made")" = ok ] || fail "no automation: $made"
+sudo mkdir -p "$share/homeassistant/blueprints/automation"
+sudo cp -r "$root/blueprints/automation/nestbox" "$share/homeassistant/blueprints/automation/"
+made=$(api POST /config/automation/config/from_blueprint '{"alias": "from blueprint", "use_blueprint":
+  {"path": "nestbox/attention.yaml", "input": {"notify_action": "persistent_notification.create"}}}')
+[ "$(jq -r .result <<<"$made")" = ok ] || fail "no automation from the blueprint: $made"
+
+step "the actions"
+wait_for 60 "the app listens to Home Assistant" docker exec "$app" test -e /run/nestbox/ha/connected
+work=$(jq -r '.folders[1].short' "$root/tools/ha-payload/status.json")
+got=$(act run "$(jq -n --arg folder "$work" '{folder: $folder, prompt: "Say hello.", model: "opus", timeout: 50}')")
+echo "$got"
+jq -e '(.duration_s | type) == "number" and del(.duration_s)
+  == {status: "ok", result: "Hello from /config.", exit_code: 0, truncated: false}' <<<"$got" >/dev/null \
+  || fail "the run did not return its answer"
+got=$(done_now)
+[ "$got" = "claude -p --model opus: Say hello." ] || fail "the run asked for something else: $got"
+got=$(act run '{"folder":"elsewhere","prompt":"Say hello."}')
+echo "$got"
+jq -e '.refused | contains("elsewhere") and contains("entry")' <<<"$got" >/dev/null \
+  || fail "a folder that is not listed is not refused"
+got=$(done_now)
+[ "$got" = "" ] || fail "the refused run was made: $got"
+got=$(act get_sessions "$(jq -n --arg folder "$work" '{folder: $folder, activity: "waiting"}')")
+echo "$got"
+jq -e --arg folder "$work" '.sessions | map({title, folder, activity, model, context_percent})
+  == [{title: "Sort the \"notes\"", folder: $folder, activity: "waiting", model: "claude-opus-5", context_percent: 26}]' \
+  <<<"$got" >/dev/null || fail "not the session that waits"
+got=$(act get_events)
+echo "$got"
+jq -e --arg folder "$work" '.events | map({id, code, folder, todo})
+  == [{id: "17", code: "folder_down", folder: $folder, todo: "Restart the folder."}]' <<<"$got" >/dev/null \
+  || fail "not the open event"
+
+step "the buttons"
+buttons_are '{}' || fail "there are buttons before Nestbox allows what they do: $(buttons)"
+unattended true
+wait_for "$soon" "the buttons" \
+  buttons_are '{"backup_now":true,"check_update":true,"restart_entry":true,"restart_my_work":true}'
+for button in restart_my_work check_update backup_now; do press "$button" || fail "$button gave an error"; done
+got=$(done_now)
+echo "$got"
+[ "$got" = "restart $work"$'\n'"update run"$'\n'"backup run --json" ] || fail "the buttons did something else"
+unattended false
+wait_for "$soon" "the buttons unavailable" \
+  buttons_are '{"backup_now":false,"check_update":false,"restart_entry":false,"restart_my_work":false}'
 
 step "a folder and the sign-in go while Home Assistant is stopped"
 ha_ok core stop
@@ -382,7 +461,10 @@ ha_ok core start
 wait_for "$soon" "the integration's entities" the_integration_has_them
 wait_for "$soon" "the repairs" repairs_are '["login_invalid","no_folder"]'
 wait_for 30 "the automation for the sign-in" has_run "opened login_invalid"
+told='[["Nestbox: needs you","The sign-in is not valid. Sign in again."]]'
+wait_for 30 "the notification of the blueprint" notified "$told"
 wait_for 30 "the folder's registry entry gone" not_registered sensor.nestbox_folder_my_work
+not_registered button.nestbox_restart_my_work || fail "the removed folder's button is left"
 [ "$(code GET /states/sensor.nestbox_folder_entry)" = 200 ] || fail "the other folder is gone too"
 [ "$(code GET /states/sensor.nestbox_folder_my_work)" = 404 ] || fail "the removed folder has a state"
 shows event.nestbox_attention '.attributes | .event_type == "opened" and .code == "login_invalid" and .folder == ""' \
@@ -390,6 +472,7 @@ shows event.nestbox_attention '.attributes | .event_type == "opened" and .code =
 # At least one more round of the app.
 sleep 35
 [ "$(ran "opened login_invalid")" = 1 ] || fail "the automation ran $(ran "opened login_invalid") times"
+notified "$told" || fail "the blueprint's notifications: $(notifications)"
 [ "$(ran "closed folder_down")" = 1 ] || fail "the event of the removed folder closed $(ran "closed folder_down") times"
 
 step "the sign-in is back"

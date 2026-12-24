@@ -52,13 +52,17 @@ integration is disabled or removed; that the integration's setup, on a system wi
 only after the confirmation, and once, also when its page is closed during the build and the setup is started again; and
 that with two Nestbox apps it asks which one, and the other gets a repair that sets it up.
 
-For what needs a Nestbox that is set up, a script stands in for the program `nestbox` in the running app, with the fixed
-answers in `tools/ha-payload/`, which the checks change: a folder removed and a sign-in that ends while Home Assistant
-is stopped are seen afterwards, the folder's entities gone, the sign-in with its repair and one event for automations; a
-repair closes when its reason is gone; and an app that ends with an error has a repair after its time, one that the user
-stops none. That time is 600 seconds. The copy of the integration there has 40 in its place, so that the run stays
-short; the integration's own tests check the real one. The script takes over the machine's Docker, so it runs on GitHub
-Actions only, started by hand on a pushed branch:
+For what needs a Nestbox that is set up, a script stands in for the program `nestbox` in the running app, with the
+fixed answers in `tools/ha-payload/`, which the checks change. The actions are called through Home Assistant's API:
+`nestbox.run` returns the stand-in's answer and refuses a folder that is not listed, and the two queries return what
+the stand-in tells. The buttons are there once its settings allow the actions, reach it with the right command, and
+are unavailable when the settings no longer do; and an automation made from a blueprint sends one notification. A
+folder removed and a sign-in that ends while Home Assistant is stopped are seen afterwards, the folder's entities
+gone, the sign-in with its repair and one event for automations; a repair closes when its reason is gone; and an app
+that ends with an error has a repair after its time, one that the user stops none. That time is 600 seconds. The copy
+of the integration there has 40 in its place, so that the run stays short; the integration's own tests check the real
+one. The script takes over the machine's Docker, so it runs on GitHub Actions only, started by hand on a pushed
+branch:
 
     gh workflow run ci.yml --ref <branch> -f job=supervisor
 
