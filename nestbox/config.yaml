@@ -9,6 +9,9 @@ description: Keeps Claude Code Remote Control running for the folders you list. 
 url: https://github.com/KitSprout/nestbox-ha
 arch: [amd64, aarch64]
 init: false
+# Seconds the app may take to stop before the Supervisor ends it by force, which counts as an error; 10 without this.
+# Nestbox gives its sessions up to 15 to end, and the other services follow.
+timeout: 30
 startup: application
 boot: auto
 ingress: true

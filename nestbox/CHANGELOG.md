@@ -18,6 +18,10 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
   `nestbox_action_done`. The app only passes it on when Nestbox allows programs without a terminal to do this;
   Nestbox 0.2.3 does not, so the answer is an error.
 
+### Changed
+
+- The app may take up to 30 seconds to stop, instead of 10, so that its sessions can end in order.
+
 ## 0.2.3.1
 
 ### Added
