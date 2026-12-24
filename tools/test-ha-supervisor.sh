@@ -87,6 +87,13 @@ wait_for 600 "Home Assistant installed" core_runs
 echo "Supervisor $(ha supervisor info | jq -r .data.version), Home Assistant $(ha core info | jq -r .data.version)"
 
 step "the app"
+# The Supervisor builds with the image docker:<version of the machine's Docker>-cli, unless it is there already. A
+# runner's Docker can have a version without such an image: then the newest of the same major version stands in.
+engine=$(docker version --format '{{.Server.Version}}' | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')
+if ! docker pull -q "docker:$engine-cli" 2>/dev/null; then
+  docker pull -q "docker:${engine%%.*}-cli"
+  docker tag "docker:${engine%%.*}-cli" "docker:$engine-cli"
+fi
 ha_ok store add "$address"
 ha_ok apps install "$slug"
 ha_ok apps start "$slug"
@@ -131,5 +138,7 @@ written_by '["probe"]' || fail "the entities did not come back: $(states)"
 bridge -u
 wait_for 120 "the app's entities again" written_by '[null]'
 
+# Home Assistant always warns about a custom integration: without that line its log was not read.
+docker logs homeassistant 2>&1 | grep 'custom integration nestbox' >/dev/null || fail "Home Assistant's log was not read"
 docker logs homeassistant 2>&1 | grep -i nestbox | grep ERROR && fail "Home Assistant logged errors about nestbox"
 echo; echo PASS
