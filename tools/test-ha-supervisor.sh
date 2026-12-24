@@ -8,6 +8,8 @@
 # - the app comes from the repository's real address: git in the Supervisor's container reads that address from a
 #   copy of this checkout, so the app has the slug it has everywhere;
 # - without the integration the app writes its entities, and an update from the app on main changes none of them;
+# - requests from automations are answered, those that name another app are not; without a sign-in no run and no action
+#   is possible, and the answer says so;
 # - where the integration is installed without an entry the app has Home Assistant offer its setup, and takes the offer
 #   back once there is an entry;
 # - the integration, set up through its own flow, takes these entities over under their ids; after a restart of Home
@@ -57,6 +59,20 @@ core_ws() {
   { printf '%s\n' '{"type":"auth","access_token":"none"}' "$1"; sleep 5; } \
     | docker exec -i "$app" sh -c 'websocat -t -E --ws-c-uri=ws://supervisor/core/websocket - \
         "ws-c:unix:$(cat /run/nestbox/ha-socket)"' | grep '"id":1' | jq -e .success >/dev/null || fail "WebSocket: $1"
+}
+# answers DONE EVENT DATA...: Home Assistant fires the event once for each of the data; prints the data of the events
+# DONE that come within 10 s, by id.
+answers() {
+  local answer=$1 event=$2 n=1; shift 2
+  {
+    printf '%s\n' '{"type":"auth","access_token":"none"}' \
+      "{\"id\":1,\"type\":\"subscribe_events\",\"event_type\":\"$answer\"}"
+    for data in "$@"; do
+      n=$((n + 1)); printf '{"id":%s,"type":"fire_event","event_type":"%s","event_data":%s}\n' "$n" "$event" "$data"
+    done
+    sleep 10
+  } | docker exec -i "$app" sh -c 'websocat -t -E --ws-c-uri=ws://supervisor/core/websocket - \
+        "ws-c:unix:$(cat /run/nestbox/ha-socket)"' | jq -c 'select(.type == "event") | .event.data' | jq -s -c 'sort_by(.id)'
 }
 # Without a sign-in Nestbox is not set up: these are the entities it then has.
 entities='["sensor.nestbox_run","sensor.nestbox_status"]'
@@ -137,6 +153,21 @@ echo "app $(ha apps info "$slug" | jq -r .data.version)"
 wait_for "$soon" "its entities" the_app_has_them
 [ "$(shown)" = "$before" ] || fail "the update changed the entities: $(shown)"
 not_offered >/dev/null || fail "the app offers an integration that is not installed: $(offers)"
+
+step "requests without a sign-in"
+got=$(answers nestbox_run_done nestbox_run '{"id":"1","folder":"work","prompt":"hello"}' \
+  "{\"id\":\"2\",\"app\":\"$slug\",\"folder\":\"work\",\"prompt\":\"hello\"}" \
+  '{"id":"3","app":"another_nestbox","folder":"work","prompt":"hello"}')
+echo "$got"
+jq -e --arg slug "$slug" 'map({id, app, folder, status})
+  == [("1", "2") | {id: ., app: $slug, folder: "work", status: "not_ready"}]' <<<"$got" >/dev/null \
+  || fail "the runs were not answered like this"
+got=$(answers nestbox_action_done nestbox_action \
+  "{\"id\":\"1\",\"app\":\"$slug\",\"action\":\"backup_now\"}" '{"id":"2","app":"another_nestbox","action":"backup_now"}')
+echo "$got"
+jq -e --arg slug "$slug" 'map({id, app, action, status})
+  == [{id: "1", app: $slug, action: "backup_now", status: "error"}]' <<<"$got" >/dev/null \
+  || fail "the action was not answered like this"
 
 step "the integration takes them over"
 sudo mkdir -p "$share/homeassistant/custom_components"

@@ -35,7 +35,8 @@ mkdir "$work/app"
 cat > "$work/app/nestbox" <<'STANDIN'
 #!/bin/sh
 # A stand-in for nestbox: the fixed answers of the queries the app asks, or no answer while the test says so. What a run
-# is given is noted in /data/calls, and it answers with its prompt, `sleep N` after that time.
+# is given is noted in /data/calls, and it answers with its prompt, `sleep N` after that time. The three actions are
+# noted there too; they are allowed while the test says so (`unattended`), the backup ends as `backup` says.
 [ ! -e /test/ha/state/nestbox-down ] || { echo '{"error":{"code":"not_running","message":"","exit":4}}'; exit 4; }
 case "$*" in
   "status --json") cat /test/answers/status.json ;;
@@ -43,7 +44,22 @@ case "$*" in
   "login --json") cat /test/answers/login.json ;;
   "backup --json") cat /test/answers/backup.json ;;
   "usage history --limit 1 --json") cat /test/answers/usage.json ;;
-  "folders --json") echo '{"schema":1,"folders":[{"short":"work","path":"/data/work"}]}' ;;
+  "settings --json")
+    if [ -e /test/ha/state/unattended ]; then v=true; else v=false; fi
+    echo '{"scope":"host","folder":"entry","nestbox":[{"key":"host_name","value":"example-host","set":true},
+      {"key":"actions.unattended","value":"'$v'","set":'$v',"scope":"host"}]}' ;;
+  "folders --json") echo '{"schema":1,"folders":[{"short":"work","path":"/data/work"},{"short":"held","path":"/data"}]}' ;;
+  "restart held") echo "$*" >> /data/calls; echo "error: folder held is disabled; enable it to start its service" >&2; exit 1 ;;
+  "restart "*) echo "$*" >> /data/calls; echo "$2 restarts once it is idle." ;;
+  "update run") echo "$*" >> /data/calls; echo "Checking Claude Code; checking nestbox." ;;
+  "backup run --json")
+    echo "$*" >> /data/calls
+    case $(cat /test/ha/state/backup 2>/dev/null) in
+      slow) sleep 30 ;;
+      failed) echo '{"state":"failed","message":"The backup did not finish: the disk is full."}' ;;
+      unset) echo '{"error":{"code":"backup_not_set","message":"No backup destination is set.","exit":1}}'; exit 1 ;;
+      *) echo '{"state":"ok","message":"The backup is in /share/backup."}' ;;
+    esac ;;
   "claude -p"*)
     echo "$PWD: $*" >> /data/calls
     prompt=$(cat)
@@ -178,6 +194,7 @@ nothing_about() {
   holds "[.[] | select(.path | startswith(\"/core/api/events/\")) | select(.body.id == \"$1\")] == []" \
     && ! docker logs "$box" 2>&1 | grep -F " $1 "
 }
+calls() { docker exec "$box" sh -c 'cat /data/calls 2>/dev/null | wc -l'; }
 called() { docker exec "$box" cat /data/calls 2>/dev/null | grep -qxF "$1"; }
 # announced N: how often the app offered the integration's setup so far; withdrawn N: how often it took the offer back,
 # each time a message the Supervisor held.
@@ -390,6 +407,63 @@ ask nestbox_run '{"id":"named","app":"44225ccf_nestbox","folder":"work","prompt"
   '{"id":"plain","folder":"work","prompt":"hello"}'
 within 15 "the answer" answered nestbox_run_done plain '.app == null and .status == "ok" and .folder == "work"'
 now "a request that names an app was taken" nothing_about named
+
+scenario "actions Nestbox does not allow"
+app
+within 15 "the data" pushed 2
+now "actions are offered" last_push '.actions == []'
+ask nestbox_action '{"id":"plain","action":"backup_now"}' '{"id":"odd","action":"remove_all"}' \
+  '{"id":"another","app":"32eb3618_nestbox","action":"backup_now"}'
+within 15 "the refusal" answered nestbox_action_done plain "$from_here"' and .action == "backup_now"
+  and .status == "error" and .message == "Nestbox does not let programs without a terminal do this."'
+within 15 "the refusal of an unknown action" answered nestbox_action_done odd "$from_here"' and .action == "remove_all"
+  and .status == "error" and .message == "There is no action \"remove_all\"."'
+now "another app's request was taken" nothing_about another
+now "nestbox was asked to act" test "$(calls)" -eq 0
+
+scenario "actions"
+put unattended 1
+app -e HA_ACTION_LIMIT=2
+within 15 "the actions" last_push '.actions == ["restart_folder", "check_update", "backup_now"]'
+ask nestbox_action '{"id":"restart","app":"44225ccf_nestbox","action":"restart_folder","folder":"work"}' \
+  '{"id":"update","app":"44225ccf_nestbox","action":"check_update"}' \
+  '{"id":"backup","app":"44225ccf_nestbox","action":"backup_now"}' \
+  '{"id":"another","app":"32eb3618_nestbox","action":"check_update"}'
+within 15 "the restart" answered nestbox_action_done restart "$from_here"' and .action == "restart_folder"
+  and .status == "ok" and .message == "work restarts once it is idle."'
+within 15 "the update" answered nestbox_action_done update "$from_here"' and .action == "check_update"
+  and .status == "ok" and .message == "Checking Claude Code; checking nestbox."'
+within 15 "the backup" answered nestbox_action_done backup "$from_here"' and .action == "backup_now"
+  and .status == "ok" and .message == "The backup is in /share/backup."'
+now "nestbox was not asked to restart the folder" called "restart work"
+now "nestbox was not asked to update" called "update run"
+now "nestbox was not asked for a backup" called "backup run --json"
+now "another app's request was taken" nothing_about another
+ask nestbox_action '{"id":"held","action":"restart_folder","folder":"held"}'
+within 15 "nestbox's own refusal" answered nestbox_action_done held '.status == "error"
+  and .message == "folder held is disabled; enable it to start its service"'
+n=$(calls)
+ask nestbox_action '{"id":"all","action":"restart_folder","folder":"all"}' '{"id":"none","action":"restart_folder"}' \
+  '{"id":"option","action":"restart_folder","folder":"--all"}'
+for i in all none option; do
+  within 15 "the refusal of a folder" answered nestbox_action_done "$i" '.status == "error"
+    and (.message | startswith("Nestbox does not list a folder named"))'
+done
+now "nestbox was asked to act" test "$(calls)" -eq "$n"
+put backup failed
+ask nestbox_action '{"id":"failed","action":"backup_now"}'
+within 15 "a backup that failed" answered nestbox_action_done failed '.status == "error"
+  and .message == "The backup did not finish: the disk is full."'
+put backup unset
+ask nestbox_action '{"id":"unset","action":"backup_now"}'
+within 15 "a backup without a destination" answered nestbox_action_done unset '.status == "error"
+  and .message == "No backup destination is set."'
+put backup slow
+ask nestbox_action '{"id":"slow","action":"backup_now"}'
+within 15 "a backup that takes long" answered nestbox_action_done slow '.status == "ok"
+  and .message == "The backup is still under way."'
+rm "$dir/unattended"
+within 15 "no actions any more" last_push '.actions == []'
 
 scenario "the integration is not installed"
 app

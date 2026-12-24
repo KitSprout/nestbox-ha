@@ -6,8 +6,9 @@
 #   sensor.nestbox_* states, posted through Home Assistant's REST state API when they change, all again every 60 s and
 #   after each reconnect; states that are no longer current are deleted.
 # - an integration that is installed but not set up: Home Assistant is asked to offer its setup (ha_announce).
-# - runs: one WebSocket (websocat) subscribes to the event nestbox_run; each request for this app goes to ha-run.sh,
-#   which answers with the event nestbox_run_done. The WebSocket also tells when Home Assistant restarted (it closes).
+# - requests: one WebSocket (websocat) subscribes to the events nestbox_run and nestbox_action; each request for this app
+#   goes to ha-run.sh or ha-action.sh, which answers with the event nestbox_run_done or nestbox_action_done. The
+#   WebSocket also tells when Home Assistant restarted (it closes).
 . /opt/nestbox/ha-lib.sh
 . /opt/nestbox/ha-link.sh
 interval=${HA_INTERVAL:-30}      # seconds from one round to the next; only tools/test-ha-bridge.sh sets another
@@ -48,12 +49,15 @@ sweep() {
 # The WebSocket: authenticate (the Supervisor's socket needs no token), subscribe, hand each request on; reconnect
 # after a close with a growing wait. auth_ok marks a (re)connect, after which every state is posted again.
 listen() {
+  # part PATH: a text in the event's line.
+  part() { printf '%s' "$line" | jq -r "$1 | strings" 2>/dev/null | head -c 4096; }
   wait_s=1
   while :; do
     rm -f "$HA_DIR/connected"
     {
       printf '%s\n' '{"type":"auth","access_token":"none"}' \
-        '{"id":1,"type":"subscribe_events","event_type":"nestbox_run"}'
+        '{"id":1,"type":"subscribe_events","event_type":"nestbox_run"}' \
+        '{"id":2,"type":"subscribe_events","event_type":"nestbox_action"}'
       sh -c 'echo $$ > /run/nestbox/ha/ws-hold.pid; exec sleep 2147483647'
     } | websocat -t -E --ping-interval 30 --ping-timeout 90 --ws-c-uri=ws://supervisor/core/websocket - \
           "ws-c:unix:$HA_SOCK" 2>/dev/null \
@@ -64,13 +68,15 @@ listen() {
               *'"type":"event"'*)
                 # What another app is asked is left to it: no answer and no log line from here.
                 printf '%s' "$line" | ha_ours || continue
-                # A burst of requests: at most 8 handled at once; the others are answered busy here.
+                what=run; [ "$(part .event.event_type)" = nestbox_action ] && what=action
+                # A burst of requests: at most 8 handled at once; the others are answered here that it is too much.
                 if [ "$(jobs -rp | wc -l)" -lt 8 ]; then
-                  printf '%s\n' "$line" | /opt/nestbox/ha-run.sh &
+                  printf '%s\n' "$line" | "/opt/nestbox/ha-$what.sh" &
+                elif [ "$what" = run ]; then
+                  ha_answer "$(part .event.data.id)" busy "" 0 "$(part .event.data.folder)" "$(part .event.context.user_id)"
                 else
-                  i=$(printf '%s' "$line" | jq -r '.event.data.id | strings' 2>/dev/null | head -c 4096)
-                  f=$(printf '%s' "$line" | jq -r '.event.data.folder | strings' 2>/dev/null | head -c 4096)
-                  ha_answer "$i" busy "" 0 "$f" "$(printf '%s' "$line" | jq -r '.event.context.user_id // empty' 2>/dev/null)"
+                  ha_action_answer "$(part .event.data.id)" "$(part .event.data.action)" error \
+                    "$(part .event.data.folder)" "$(part .event.context.user_id)" "Too many requests at once."
                 fi ;;
             esac
           done
@@ -116,14 +122,15 @@ mapping=$(cat /opt/nestbox/ha-entities.jq)
 [ -s "$HA_DIR/entities.json" ] || echo '[]' > "$HA_DIR/entities.json"
 collect() {
   st=null; installed=false
-  for n in status sessions login backup usage; do echo null > "$HA_DIR/answer/$n.json"; done
+  for n in status sessions login backup usage settings; do echo null > "$HA_DIR/answer/$n.json"; done
   if nb_installed; then
     installed=true
     if query status status; then
       st=ok
       query usage usage history --limit 1
       # Only for an integration; after one that fails the next are not asked, for the same reason.
-      query sessions sessions --limit 0 && query login login && query backup backup
+      query sessions sessions --limit 0 && query login login && query backup backup \
+        && query settings settings
     fi
   fi
   running=$(grep -l '"state":"running"' "$HA_RUNS"/*.json 2>/dev/null | wc -l)
@@ -148,6 +155,7 @@ collect() {
 # stands in for one, and again whether the answer before was 404 too.
 code=; said=
 hand_over() {
+  a=$HA_DIR/answer
   again=0; [ "$code" = 404 ] && again=1
   if [ ! -s "$NB_SELF" ] && ! nb_self "$HA_SOCK"; then
     # Without the app's slug an integration could not tell whose data they are. Not installed, none can answer.
@@ -156,9 +164,9 @@ hand_over() {
     return
   fi
   ctx=$(jq -n -c --slurpfile self "$NB_SELF" --argjson v "$interval" --argjson i "$installed" --arg r "$runs" \
-    --argjson n "$running" --argjson q "$queued" '$self[0] + {interval: $v, installed: $i, stopping: false,
-      runs: {enabled: ($r == "true"), running: $n, queued: $q}, actions: []}')
-  a=$HA_DIR/answer
+    --argjson n "$running" --argjson q "$queued" --argjson ac "$(ha_actions "$a/settings.json")" \
+    '$self[0] + {interval: $v, installed: $i, stopping: false,
+      runs: {enabled: ($r == "true"), running: $n, queued: $q}, actions: $ac}')
   jq -n -c --slurpfile st "$a/status.json" --slurpfile se "$a/sessions.json" --slurpfile lo "$a/login.json" \
     --slurpfile ba "$a/backup.json" --slurpfile us "$a/usage.json" --slurpfile want "$HA_DIR/entities.json" \
     --argjson ctx "$ctx" -f /opt/nestbox/ha-payload.jq > "$HA_DIR/payload.new" \

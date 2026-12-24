@@ -1,5 +1,5 @@
-# Shared by ha-bridge.sh, ha-run.sh and the ha-bridge service's finish (sourced, not run): Home Assistant through
-# the Supervisor's socket, whose path seed.sh saves at every start (/run/nestbox/ha-socket; no token is needed).
+# Shared by ha-bridge.sh, ha-run.sh, ha-action.sh and the ha-bridge service's finish (sourced, not run): Home Assistant
+# through the Supervisor's socket, whose path seed.sh saves at every start (/run/nestbox/ha-socket; no token is needed).
 . /opt/nestbox/env.sh
 HA_DIR=/run/nestbox/ha         # posted states, prompts and outputs of runs, the runs' lock
 HA_RUNS=/data/ha-runs          # the journal: one file per accepted run, removed once it is answered or given up
@@ -31,10 +31,19 @@ ha_ours() {
   jq -e --arg me "$(ha_slug)" '.event.data.app as $app | $app == null or $app == "" or $app == $me' >/dev/null 2>&1
 }
 
+# ha_send EVENT FILE: fires an event of Home Assistant with the data in the file; tried 3 times.
+ha_send() {
+  i=0
+  until ha_api POST "/events/$1" "$2" >/dev/null 2>&1; do
+    i=$((i + 1)); [ $i -lt 3 ] || return 1
+    sleep 5
+  done
+}
+
 # ha_answer ID STATUS EXIT_CODE DURATION_S FOLDER USER [RESULT-FILE]: the event nestbox_run_done, and one log line.
 # The result is cut so that the whole event, as JSON, stays within 30000 bytes (Home Assistant stores event data up to
-# 32 KB, larger as {}), measured after escaping and without a broken character at the end. Tried 3 times; an answer
-# that cannot be sent is logged and given up (the waiting script then ends with no_answer).
+# 32 KB, larger as {}), measured after escaping and without a broken character at the end. An answer that
+# cannot be sent is logged and given up (the waiting script then ends with no_answer).
 ha_answer() {
   a=$(mktemp "$HA_DIR/answer.XXXXXX")
   if [ -n "${7:-}" ] && [ -s "$7" ]; then head -c 200000 "$7" > "$a.r"; else : > "$a.r"; fi
@@ -47,13 +56,19 @@ ha_answer() {
     {id: $id, app: (if $app == "" then null else $app end), folder: $f[0:255], status: $s,
      exit_code: ($c | tonumber? // null), duration_s: ($d | tonumber? // 0),
      result: ($r | sub("\ufffd+$"; "")), truncated: $more} | fit' > "$a"
-  i=0
-  until ha_api POST /events/nestbox_run_done "$a" >/dev/null 2>&1; do
-    i=$((i + 1)); [ $i -lt 3 ] || { echo "[nestbox] ha run $1: the answer could not be sent to Home Assistant"; break; }
-    sleep 5
-  done
+  ha_send nestbox_run_done "$a" || echo "[nestbox] ha run $1: the answer could not be sent to Home Assistant"
   echo "[nestbox] ha run $1 folder=$5 user=$6 status=$2 exit=$3 ${4}s"
   rm -f "$a" "$a.r"
+}
+
+# ha_action_answer ID ACTION STATUS FOLDER USER MESSAGE: the event nestbox_action_done, and one log line.
+ha_action_answer() {
+  a=$(mktemp "$HA_DIR/answer.XXXXXX")
+  jq -n --arg id "$1" --arg n "$2" --arg s "$3" --arg m "$6" --arg app "$(ha_slug)" '
+    {id: $id, app: (if $app == "" then null else $app end), action: $n[0:255], status: $s, message: $m[0:1000]}' > "$a"
+  ha_send nestbox_action_done "$a" || echo "[nestbox] ha action $1: the answer could not be sent to Home Assistant"
+  echo "[nestbox] ha action $1 $2 folder=$4 user=$5 status=$3: $(printf '%s' "$6" | head -c 300 | tr '\n' ' ')"
+  rm -f "$a"
 }
 
 # ha_run_alive FILE: whether the journal entry's process is a run of this container that still goes. A PID from

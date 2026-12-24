@@ -49,6 +49,14 @@ ha_announce() {
   fi
 }
 
+# ha_actions FILE: the actions Home Assistant may ask for, as a JSON list, from the answer of `nestbox settings --json`:
+# all of them while Nestbox lets programs on this host act without a terminal (its setting actions.unattended), else none,
+# as for a Nestbox without that setting.
+ha_actions() {
+  jq -c 'if any(.nestbox[]?; .key == "actions.unattended" and (.value | tostring) == "true" and (.note // "") == "")
+    then ["restart_folder", "check_update", "backup_now"] else [] end' "$1" 2>/dev/null | grep . || echo '[]'
+}
+
 # ha_mode CODE CORE_STATE AGAIN: who writes the entities after that answer.
 #   handed  the integration has them, or does not want them written: another app's entry (409), a form of the data it
 #           does not know (426)
