@@ -88,6 +88,7 @@ jobs:
   integration:
     if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'integration'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -110,6 +111,7 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'integration'
     name: Home Assistant's checks of the integration
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
@@ -118,6 +120,7 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'integration'
     name: HACS's checks of the repository
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: hacs/action@main
         with:

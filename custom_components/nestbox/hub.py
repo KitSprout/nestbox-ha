@@ -39,7 +39,7 @@ class NestboxHub:
 
     @property
     def available(self) -> bool:
-        """Return whether the app sent data and goes on doing so."""
+        """Return whether the app sent data and has not said that it stops."""
         return self.data is not None and not self.data.stopping
 
     @callback

@@ -164,7 +164,9 @@ of yours asks. Off, a request is answered `disabled`. Applied at the app's start
 ## Nestbox in Home Assistant
 
 With `ha_entities` on, the app keeps these entities up to date (every 30 seconds) while it runs. They need no
-integration and nothing to set up, and they keep history, so automations and history graphs can use them.
+integration and nothing to set up, and they keep history, so automations and history graphs can use them. When an
+integration in Home Assistant takes the app's data, these entities are the integration's, under the same entity ids;
+the app offers its data to Home Assistant with `ha_entities` off too.
 
 | Entity | State | Attributes |
 | --- | --- | --- |
@@ -180,7 +182,7 @@ integration and nothing to set up, and they keep history, so automations and his
   recorded a reading (`nestbox usage history`); the app never reads usage itself, since that starts Claude Code.
 - When the app stops the entities become `unavailable`; after a Home Assistant restart they are back within a minute.
   Entities of a removed folder are removed.
-- They are written through Home Assistant's state API, so they have no device and cannot be renamed or given an area
+- While the app writes them, that is through Home Assistant's state API, so they have no device and cannot be renamed or given an area
   in the UI; use their entity ids.
 
 ## Runs from automations

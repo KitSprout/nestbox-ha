@@ -1,4 +1,6 @@
 # What the integration's checks run with. pytest-homeassistant brings the Home Assistant release of its own number.
+# aiohasupervisor is what Home Assistant's hassio integration of that release asks for in its manifest.
+aiohasupervisor==0.11.0
 mypy==2.5.0
 pytest-cov==7.1.0
 pytest-homeassistant==2026.12.3

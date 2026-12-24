@@ -118,10 +118,9 @@ collect() {
     installed=true
     if query status status; then
       st=ok
-      query sessions sessions --limit 0
-      query login login
-      query backup backup
       query usage usage history --limit 1
+      # Only for an integration; after one that fails the next are not asked, for the same reason.
+      query sessions sessions --limit 0 && query login login && query backup backup
     fi
   fi
   running=$(grep -l '"state":"running"' "$HA_RUNS"/*.json 2>/dev/null | wc -l)

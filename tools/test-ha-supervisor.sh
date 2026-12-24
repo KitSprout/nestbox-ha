@@ -64,12 +64,14 @@ shown() { states | jq -c 'map({entity_id, state, attributes})'; }
 # A state the app wrote through Home Assistant's API names the user it came from; an entity's own state names none.
 the_app_has_them() { states | jq -e --argjson ids "$entities" \
   'map(.entity_id) == $ids and all(.[]; .context.user_id != null and .state != "unavailable")'; }
-# The integration has more entities than these.
+# The integration can have more entities than these.
 theirs() { states | jq -c --argjson ids "$entities" 'map(select(.entity_id | IN($ids[])))'; }
 the_integration_has_them() { theirs | jq -e --argjson ids "$entities" \
   'map(.entity_id) == $ids and all(.[]; .context.user_id == null and .state != "unavailable")'; }
 they_are_unavailable() { theirs | jq -e --argjson ids "$entities" \
   'map(.entity_id) == $ids and all(.[]; .context.user_id == null and .state == "unavailable")'; }
+changed_at() { theirs | jq -c 'map(.last_changed)'; }
+changed_since() { the_integration_has_them && [ "$(changed_at)" != "$1" ]; }
 the_app_wrote_one() { theirs 2>/dev/null | jq -e 'any(.[]; .context.user_id != null)'; }
 bridge() { docker exec "$app" /command/s6-svc "$@" /run/service/ha-bridge; }
 # The app looks every 30 s, and once more before it writes entities itself.
@@ -118,6 +120,8 @@ git -C "$root" push -q --force "$share/nestbox-ha.git" HEAD:refs/heads/main
 if [ "$(ha apps info "$slug" | jq -r .data.version)" != "$(sed -n 's/^version: "\(.*\)"$/\1/p' "$root/nestbox/config.yaml")" ]; then
   ha_ok store reload
   ha_ok apps update "$slug"
+elif ! git -C "$root" diff --quiet origin/main HEAD -- nestbox; then
+  fail "the app differs from the one on main but has its version, so the Supervisor offers no update"
 fi
 echo "app $(ha apps info "$slug" | jq -r .data.version)"
 wait_for "$soon" "its entities" the_app_has_them
@@ -149,8 +153,12 @@ bridge -wD -T 20000 -d
 wait_for 10 "unavailable" they_are_unavailable
 bridge -u
 wait_for "$soon" "back" the_integration_has_them
+# The app says so in its log when it takes the entities back; the look once a second above could miss it.
+docker logs "$app" 2>&1 | grep "no integration takes Nestbox's state any more" >&2 \
+  && fail "the app took its entities back while the integration had its entry"
+at=$(changed_at)
 ha_ok apps restart "$slug"
-wait_for "$soon" "back after a restart of the app" the_integration_has_them
+wait_for "$soon" "back after a restart of the app" changed_since "$at"
 
 step "disabled, enabled, removed"
 core_ws "{\"id\":1,\"type\":\"config_entries/disable\",\"entry_id\":\"$entry\",\"disabled_by\":\"user\"}"
