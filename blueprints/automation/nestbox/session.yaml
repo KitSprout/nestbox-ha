@@ -1,8 +1,9 @@
 blueprint:
   name: "Nestbox: a session waits or has finished"
   description: >-
-    Sends a notification when a Claude Code session in one of Nestbox's folders waits for you, or has finished what it
-    was doing. Nestbox's sessions are looked at every 30 seconds, so a shorter wait may go unnoticed.
+    Sends a notification when a Claude Code session in one of Nestbox's folders waits for you and, if you choose so, when
+    it has finished what it was doing. Nestbox's sessions are looked at every 30 seconds, so a shorter wait may go
+    unnoticed.
   domain: automation
   author: KitSprout
   source_url: https://github.com/KitSprout/nestbox-ha/blob/main/blueprints/automation/nestbox/session.yaml
@@ -20,9 +21,10 @@ blueprint:
             domain: event
     event_types:
       name: Notify when
+      description: >-
+        A session counts as finished each time Claude has answered, which can be often.
       default:
         - waiting
-        - finished
       selector:
         select:
           multiple: true

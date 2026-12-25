@@ -142,7 +142,7 @@ async def test_session(
 ) -> None:
     """One notification for each session that waits or is done, with title or without."""
     client = await start(hass, hass_client, config_entry)
-    calls = await automate(hass, "session")
+    calls = await automate(hass, "session", event_types=["waiting", "finished"])
     payload = load_payload()
     first, second = payload["sessions"]["sessions"]
     assert await post(client, payload) == 200
@@ -158,6 +158,24 @@ async def test_session(
     assert await post(client, payload) == 200
     await hass.async_block_till_done()
     assert sent(calls) == []
+
+
+async def test_session_by_default(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Without a choice only a session that waits is told, by notify.notify."""
+    client = await start(hass, hass_client, config_entry)
+    calls = await automate(hass, "session")
+    payload = load_payload()
+    first, second = payload["sessions"]["sessions"]
+    assert await post(client, payload) == 200
+    first["activity"] = "idle"
+    second["activity"] = "waiting"
+    assert await post(client, payload) == 200
+    await hass.async_block_till_done()
+    assert [title for title, _ in sent(calls)] == ["Nestbox: waits for you (entry)"]
 
 
 @pytest.mark.freeze_time("2026-12-24T10:00:00Z")
