@@ -26,7 +26,9 @@
           "raw": {"kind": "weekly_all", "percent": 74, "is_active": true}
         },
         {"kind": "weekly_scoped", "scope": "Opus 5", "percent": null, "resets_at": null, "severity": null}
-      ]
+      ],
+      "plan": "max",
+      "answer": {"limits": [{"kind": "session"}]}
     }
   ],
   "recording": {"on": true, "interval": "1h", "retention": "90d", "session_reads_per_hour": 4}
