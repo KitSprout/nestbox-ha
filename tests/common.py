@@ -10,17 +10,7 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
-from aiohasupervisor import (
-    StoreRepositoryAlreadyAddedError,
-    SupervisorBadRequestError,
-    SupervisorNotFoundError,
-)
-from aiohasupervisor.models import (
-    AddonState,
-    ContextType,
-    IssueType,
-    StoreAddRepository,
-)
+from aiohasupervisor.models import AddonState, ContextType, IssueType
 from aiohttp.test_utils import TestClient
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.repairs import RepairsFlowResult
@@ -42,48 +32,28 @@ TRANSLATIONS = (
 
 
 class FakeSupervisor:
-    """The Supervisor as the integration uses it: a store, and the installed apps."""
+    """The Supervisor as the integration uses it: the installed apps.
+
+    It knows no request but these, so any other one fails its test.
+    """
 
     def __init__(
         self, apps: tuple[tuple[str, str, str], ...], error: Exception | None
     ) -> None:
         """Start with these installed apps: slug, name, state."""
         self.apps = {slug: [name, state] for slug, name, state in apps}
-        self.in_store = False
         # The slugs of the apps the Supervisor itself reports, and with what.
         self.issues: list[tuple[str, IssueType]] = []
-        # Cleared, a build does not end until it is set.
-        self.built = asyncio.Event()
-        self.built.set()
-        self.add_repository = AsyncMock(side_effect=self._add_repository)
-        self.app_in_store = AsyncMock(side_effect=self._app_in_store)
-        self.install = AsyncMock(side_effect=self._install)
-        self.set_options = AsyncMock()
+        # Cleared, no app starts until it is set.
+        self.may_start = asyncio.Event()
+        self.may_start.set()
         self.start = AsyncMock(side_effect=self._start)
         self.client = SimpleNamespace(
             addons=SimpleNamespace(
                 list=AsyncMock(side_effect=error or self._list),
-                set_addon_options=self.set_options,
                 start_addon=self.start,
             ),
             resolution=SimpleNamespace(info=AsyncMock(side_effect=self._resolution)),
-            store=SimpleNamespace(
-                add_repository=self.add_repository,
-                addon_info=self.app_in_store,
-                install_addon=self.install,
-            ),
-        )
-
-    def has_changed(self) -> bool:
-        """Return whether anything but a question came."""
-        return any(
-            call.called
-            for call in (
-                self.add_repository,
-                self.install,
-                self.set_options,
-                self.start,
-            )
         )
 
     async def _list(self) -> list[SimpleNamespace]:
@@ -100,23 +70,8 @@ class FakeSupervisor:
             ]
         )
 
-    async def _add_repository(self, options: StoreAddRepository) -> None:
-        if self.in_store:
-            raise StoreRepositoryAlreadyAddedError("already in the store")
-        self.in_store = True
-
-    async def _app_in_store(self, slug: str) -> None:
-        if not self.in_store:
-            raise SupervisorNotFoundError(f"App {slug} does not exist in the store")
-
-    async def _install(self, slug: str) -> None:
-        # Not in the list of installed apps before its end.
-        await self.built.wait()
-        if slug in self.apps:
-            raise SupervisorBadRequestError(f"App {slug} is already installed")
-        self.apps[slug] = ["Nestbox", "stopped"]
-
     async def _start(self, slug: str) -> None:
+        await self.may_start.wait()
         self.apps[slug][1] = "started"
 
 

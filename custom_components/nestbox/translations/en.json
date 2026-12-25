@@ -2,15 +2,17 @@
   "config": {
     "flow_title": "{name}",
     "step": {
-      "confirm": {
-        "title": "Install Nestbox",
-        "description": "Nestbox runs in its own app. This adds the repository {repository} to your app store, then installs and starts the app.\n\nThe app can manage other apps and read and change your Home Assistant configuration. It is built on this system, which takes several minutes.\n\nYou need a Claude account that can use Remote Control; you sign in afterwards, in the Nestbox panel.",
-        "data": {
-          "sidebar": "Show in the sidebar"
-        },
-        "data_description": {
-          "sidebar": "Adds the Nestbox panel to Home Assistant's sidebar. You can change this on the app's page."
-        }
+      "install": {
+        "title": "Install the Nestbox app first",
+        "description": "Nestbox runs in its own app.\n\n1. [Open Nestbox in the app store]({url}) and confirm adding its repository.\n2. Select **Install**, which takes several minutes, then **Start**.\n3. Come back to this page and select **Submit**.\n\nIf this page is closed by then, select **Add** on the Nestbox card under Settings > Devices & services."
+      },
+      "not_installed": {
+        "title": "The Nestbox app is not installed yet",
+        "description": "Home Assistant finds no Nestbox app. If it is still being built, wait until its page shows **Start**.\n\n1. [Open Nestbox in the app store]({url}) and confirm adding its repository.\n2. Select **Install**, which takes several minutes, then **Start**.\n3. Come back to this page and select **Submit**.\n\nIf this page is closed by then, select **Add** on the Nestbox card under Settings > Devices & services."
+      },
+      "start": {
+        "title": "Start {app}",
+        "description": "The app {app} is installed but does not run. **Submit** starts it and sets up the integration for it."
       },
       "choose": {
         "title": "Choose the Nestbox app",
@@ -31,17 +33,14 @@
       }
     },
     "progress": {
-      "install": "The Nestbox app is being installed and started, which takes several minutes. Keep this page open. If you close it, the installation goes on: add the Nestbox integration again to finish the setup.",
       "start": "The Nestbox app is being started."
     },
     "create_entry": {
-      "default": "Next: open the [Nestbox panel]({panel}). If Nestbox is new on this system, sign in to Claude there, then add your first folder."
+      "default": "Next: open the [Nestbox panel]({panel}). If Nestbox is new on this system, sign in to Claude there. Then choose `nestbox-entry` in the Claude app, under Code > Devices and your Home Assistant host, and ask it to add your first folder, such as `/config`.\n\nIf no Nestbox sensors appear within a few minutes, update the Nestbox app."
     },
     "abort": {
       "already_configured": "This Nestbox app is already set up.",
-      "app_installed_again": "The Nestbox app is installed again and runs. Its entry was still there and is used again. Open the [Nestbox panel]({panel}) and sign in to Claude there.",
       "app_not_running": "The Nestbox app is installed but does not run. Start it under Settings > Apps, then add this integration again.",
-      "install_failed": "The Nestbox app could not be installed. The reason:\n\n{reason}\n\nAdd this integration again to try once more, or [install the app from the app store]({url}) and then add this integration.",
       "invalid_discovery": "This offer does not come from an installed Nestbox app.",
       "not_supported": "This integration needs Home Assistant OS, which can run apps. Nestbox also runs on Linux and macOS: {url}",
       "start_failed": "The Nestbox app is installed but does not run. The reason:\n\n{reason}\n\nThe app's log is on [its page]({url}). Add this integration again to start the app once more.",
@@ -350,15 +349,19 @@
   "issues": {
     "setup_unfinished": {
       "title": "Finish setting up {app}",
-      "description": "Nestbox is not set up yet. Open the [Nestbox panel]({panel}):\n\n1. Follow the steps there and sign in to Claude.\n2. Add your first folder: press `Ctrl+C` twice in the panel for a shell and run `nestbox add` with the folder's path, or ask for it in the Claude app, in a session of `nestbox-entry` under your host."
+      "description": "Nestbox is not set up yet.\n\n1. Open the [Nestbox panel]({panel}), follow the steps there and sign in to Claude.\n2. Add your first folder: in the Claude app, under Code > Devices and your Home Assistant host, choose `nestbox-entry`, write \"add /config\" or another path, and approve it. Or press `Ctrl+C` twice in the panel for a shell and run `nestbox add` with the folder's path."
     },
     "no_folder": {
       "title": "Add a folder to {app}",
-      "description": "Nestbox is set up, but the only folder on its list is `entry`, which is Nestbox's own. To add your first folder, press `Ctrl+C` twice in the [Nestbox panel]({panel}) for a shell and run `nestbox add` with the folder's path, or ask for it in the Claude app, in a session of `nestbox-entry` under your host.\n\nIf you need no other folder, ignore this repair."
+      "description": "Nestbox is set up, but the only folder on its list is `entry`, which is Nestbox's own. To add your first folder, choose `nestbox-entry` in the Claude app, under Code > Devices and your Home Assistant host, write \"add /config\" or another path, and approve it. Or press `Ctrl+C` twice in the [Nestbox panel]({panel}) for a shell and run `nestbox add` with the folder's path.\n\nIf you need no other folder, ignore this repair."
     },
     "login_invalid": {
       "title": "{app} is not signed in to Claude",
       "description": "Nestbox reports that its sign-in to Claude has expired or is missing. Open the [Nestbox panel]({panel}) and start a new window there with **+**: it lets you sign in again."
+    },
+    "login_refused": {
+      "title": "Claude refuses Remote Control to {app}",
+      "description": "Nestbox is signed in to Claude, but the sign-in is refused for Remote Control, so your folders are not in the Claude app. This is about trusted devices or the rules of your organization.\n\n1. Open the [Nestbox panel]({panel}) and sign in again from a device you trust: a new window, with **+**, asks for it once. Later, press `Ctrl+C` twice there for a shell and run `nestbox login renew`.\n2. If it is refused again, ask the administrator of your organization.\n\nThis repair closes once Nestbox's own folder `entry` is online."
     },
     "app_outdated": {
       "title": "{app} sends no data",
@@ -399,9 +402,9 @@
         "step": {
           "init": {
             "title": "{app} is not installed",
-            "description": "The app of this entry is not installed any more.\n\n**Install the app again** adds the Nestbox repository to your app store if it is missing, builds and starts the app, which takes several minutes, and shows it in the sidebar. As on a new system, you then set Nestbox up in its panel.\n\n**Remove the entry** is for when you do not want Nestbox here any more.",
+            "description": "The app of this entry is not installed any more.\n\n**How to install it again** shows the steps. The entry then works with the app again.\n\n**Remove the entry** is for when you do not want Nestbox here any more.",
             "menu_options": {
-              "install": "Install the app again",
+              "install": "How to install it again",
               "remove": "Remove the entry"
             }
           },
@@ -410,17 +413,11 @@
             "description": "The app {app} ({slug}) is not installed any more. **Submit** removes its entry with its device and entities; automations that use them stop working. If you want to keep the entry, close this and install the app {slug} again from the app store."
           }
         },
-        "progress": {
-          "install": "The Nestbox app is being installed and started, which takes several minutes. If you close this, the installation goes on."
-        },
         "create_entry": {
-          "installed": "The Nestbox app is installed again and runs. Open the [Nestbox panel]({panel}) and set Nestbox up there.",
           "removed": "The entry of {app} was removed with its device and entities."
         },
         "abort": {
-          "install_failed": "The Nestbox app could not be installed. The reason:\n\n{reason}",
-          "start_failed": "The Nestbox app is installed but does not run. The reason:\n\n{reason}\n\nIts log is on [its page]({page}).",
-          "supervisor_silent": "The Supervisor did not answer. Try again in a moment."
+          "how_to_install": "1. [Open Nestbox in the app store]({url}) and confirm adding its repository if Home Assistant asks.\n2. Select **Install**, which takes several minutes, then **Start**.\n3. Open the [Nestbox panel]({panel}) and set Nestbox up there, as on a new system.\n\nThis repair closes by itself once the app is installed."
         }
       }
     },
