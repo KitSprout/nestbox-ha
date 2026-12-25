@@ -55,7 +55,7 @@ options:
   extra_folders:
     - /config
   start_claude: true
-  remote_control: true
+  remote_control: false
   claude_updates: auto
   claude_channel: stable
   supervisor_api: true

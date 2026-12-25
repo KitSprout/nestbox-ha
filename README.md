@@ -64,8 +64,9 @@ If Home Assistant asks you to connect a GitHub account first, do so and select t
 In the setup, **Show in the sidebar** adds the panel to the sidebar. An app that is already installed is used as it is,
 and started if it is stopped; with several, choose one under **App**.
 
-`entry`, Nestbox's own folder, is now in the Claude app under your Home Assistant host's name. To work in another
-folder, such as `/config`, Home Assistant's configuration, ask `entry` to add it.
+Then, in the Claude app under **Code → Devices**, choose your Home Assistant host and `nestbox-entry`, Nestbox's own
+folder, and write the first message. To work in another folder, such as `/config`, Home Assistant's configuration, ask
+there to add it.
 
 <details>
 <summary>The app alone, without the integration</summary>

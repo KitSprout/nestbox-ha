@@ -17,8 +17,8 @@ events, actions and repairs. Nestbox itself is described at [KitSprout/nestbox](
 3. Open **Nestbox** in the sidebar. If it is not there, turn on **Show in sidebar** on the app's page.
 4. The panel sets Nestbox up: it downloads and verifies Claude Code, then shows a sign-in link. Open it, sign in with
    a Claude account that can use Remote Control, and paste the code back into the panel.
-5. The entry, Nestbox's own folder, appears in the Claude app under your Home Assistant host's name. Ask the
-   entry there to add folders, or press `Ctrl+C` twice in the panel for a shell and run `nestbox add <path>`.
+5. In the Claude app, under Code, Devices, your Home Assistant host, choose `nestbox-entry`, Nestbox's own folder, and
+   ask it to add folders. Or press `Ctrl+C` twice in the panel for a shell and run `nestbox add <path>`.
 
 ## The panel
 
@@ -47,7 +47,7 @@ terminal_folder: /share/nestbox/terminal
 extra_folders:
   - /config
 start_claude: true
-remote_control: true
+remote_control: false
 claude_updates: auto
 claude_channel: stable
 supervisor_api: true
@@ -97,8 +97,8 @@ and the app's own `/data`. The folders are added to each conversation started in
 
 ### Option: `remote_control`
 
-`true`: Claude Code started in a panel window is also in the Claude app (`--remote-control`). Claude Code you start
-yourself in the shell is not, until you type `/rc` in it.
+`false`: Claude Code started in a panel window is only in the panel, until you type `/rc` in it. `true`: it is also in
+the Claude app (`--remote-control`), one session for each window. Claude Code you start yourself in the shell is not.
 
 ### Option: `claude_updates`
 
@@ -281,7 +281,7 @@ with a default, such as `r.result | default('')`. `status` is one of:
 - The event takes two more fields, which the script leaves out. `model`: the model for this run, such as `opus`, given
   to Claude Code as `--model`; without it the folder's settings decide. `app`: the slug of the app that is to answer,
   such as `44225ccf_nestbox`, as in the address of its page in Home Assistant. Two Nestbox apps on one Home Assistant
-  both answer a request that names none, the script's too; the action always names its app. An app older than 0.2.3.2
+  both answer a request that names none, the script's too; the action always names its app. An app older than 0.4.0
   does not know `app` and runs the prompt too.
 - One run at a time in a folder, at most 2 at once and 3 waiting. The timeout counts from the request.
 - A prompt can be up to about 1 MB. An automation that is stopped does not stop the run it asked for.

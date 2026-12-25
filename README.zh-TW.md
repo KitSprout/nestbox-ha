@@ -57,7 +57,7 @@
 
 設定中的「在側邊欄顯示」會將面板加入側邊欄。已安裝的 app 會直接使用，停止中的會先啟動；有多個 app 時，請在「App」選擇一個。
 
-`entry` 是 Nestbox 自己的資料夾，現在會出現在 Claude app 裡，列在你的 Home Assistant 主機名稱底下。要在其他資料夾工作時，請 `entry` 加入，例如 Home Assistant 的設定資料夾 `/config`。
+接著在 Claude app 的「Code → Devices」選擇你的 Home Assistant 主機，再選擇 Nestbox 自己的資料夾 `nestbox-entry`，輸入第一則訊息。要在其他資料夾工作時，請它加入該資料夾，例如 Home Assistant 的設定資料夾 `/config`。
 
 <details>
 <summary>只安裝 app，不安裝整合</summary>

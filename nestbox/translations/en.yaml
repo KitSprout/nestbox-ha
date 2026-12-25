@@ -22,7 +22,7 @@ configuration:
   remote_control:
     name: Remote Control for panel sessions
     description: >-
-      Claude started in a panel window also appears in the Claude app.
+      Claude started in a panel window also appears in the Claude app, one session for each window.
   claude_updates:
     name: Claude Code updates
     description: >-
