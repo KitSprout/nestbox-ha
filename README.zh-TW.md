@@ -1,7 +1,9 @@
 <div align="center">
 
-<img alt="Nestbox" src="brand/nestbox-logo-light.svg#gh-light-mode-only" width="420">
-<img alt="Nestbox" src="brand/nestbox-logo-dark.svg#gh-dark-mode-only" width="420">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./brand/nestbox-logo-dark.svg">
+  <img alt="Nestbox" src="./brand/nestbox-logo-light.svg" width="420">
+</picture>
 
 <br><br>
 
