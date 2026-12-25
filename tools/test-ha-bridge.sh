@@ -35,8 +35,9 @@ mkdir "$work/app"
 cat > "$work/app/nestbox" <<'STANDIN'
 #!/bin/sh
 # A stand-in for nestbox: the fixed answers of the queries the app asks, or no answer while the test says so. What a run
-# is given is noted in /data/calls, and it answers with its prompt, `sleep N` after that time. The three actions are
-# noted there too; they are allowed while the test says so (`unattended`), the backup ends as `backup` says.
+# is given is noted in /data/calls, and it answers with its prompt, `sleep N` after that time, `count ...` with the
+# prompt's length. The three actions are noted there too; they are allowed while the test says so (`unattended`), the
+# backup ends as `backup` says.
 [ ! -e /test/ha/state/nestbox-down ] || { echo '{"error":{"code":"not_running","message":"","exit":4}}'; exit 4; }
 case "$*" in
   "status --json") cat /test/answers/status.json ;;
@@ -63,7 +64,7 @@ case "$*" in
   "claude -p"*)
     echo "$PWD: $*" >> /data/calls
     prompt=$(cat)
-    case $prompt in "sleep "*) sleep "${prompt#sleep }" ;; esac
+    case $prompt in "sleep "*) sleep "${prompt#sleep }" ;; "count "*) prompt="${#prompt} characters" ;; esac
     echo "answer to $prompt" ;;
   *) echo "$*" >> /test/unknown; exit 2 ;;
 esac
@@ -123,8 +124,9 @@ close() {
   if [ -n "$fake" ]; then
     local unknown; unknown=$(docker exec "$box" cat /test/unknown 2>/dev/null)
     [ -z "$unknown" ] || fail "the stand-in for nestbox does not know: $unknown"
-    if docker logs "$box" 2>&1 | grep -q 'ended by itself'; then fail "the bridge ended"; fi
-    if docker logs "$box" 2>&1 | grep -q 'finish ended with'; then fail "finish did not end well"; fi
+    if docker logs "$box" 2>&1 | grep 'ended by itself' >/dev/null; then fail "the bridge ended"; fi
+    if docker logs "$box" 2>&1 | grep 'finish ended with' >/dev/null; then fail "finish did not end well"; fi
+    if docker logs "$box" 2>&1 | grep 'ws-hold' >/dev/null; then fail "the log tells of the WebSocket's holder"; fi
     [ -n "$failed" ] || echo ok
     kill "$fake" 2>/dev/null; wait "$fake" 2>/dev/null
   fi
@@ -376,6 +378,9 @@ for i in two option number; do
     and .folder == "work" and .result ==
       "The model name may hold letters, digits, dots, hyphens, underscores and brackets only.\n"'
 done
+ask nestbox_run "{\"id\":\"large\",\"folder\":\"work\",\"prompt\":\"count $(printf '%0100000d' 0)\"}"
+within 15 "the answer to a prompt of 100 KB" answered nestbox_run_done large "$from_here"' and .status == "ok"
+  and .result == "answer to 100006 characters\n"'
 ask nestbox_run '{"id":"unlisted","folder":"elsewhere","prompt":"hello"}'
 within 15 "the refusal of a folder" \
   answered nestbox_run_done unlisted "$from_here"' and .status == "error" and .folder == "elsewhere"'

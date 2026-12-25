@@ -1,19 +1,18 @@
-# Contributing to the Nestbox app
+# Contributing to the Nestbox app and integration
 
-How to propose a change to the Home Assistant app for Nestbox and what a pull request must hold before it is merged.
-How the repository is laid out and how the app moves to a new Nestbox release is in
-[docs/development.md](docs/development.md). A change to Nestbox itself belongs in
-[KitSprout/nestbox](https://github.com/KitSprout/nestbox).
+How to propose a change to the Home Assistant app or integration for Nestbox and what a pull request must hold before it
+is merged. How the repository is laid out and how both are released is in [docs/development.md](docs/development.md). A
+change to Nestbox itself belongs in [KitSprout/nestbox](https://github.com/KitSprout/nestbox).
 
 ## Before you start
 
 - **One change per pull request**, on a branch of its own, into the next version's branch `feat/<version>` (for
   example `feat/0.2.1.8`), which goes into `main` by one pull request when the version is complete. The owner reviews
   and merges; what is on `main` is what Home Assistant offers.
-- **Open an issue first** for a new option or a change of the panel's behaviour.
-- **A bug report** names the app version, the Home Assistant and Supervisor versions, the Claude Code version, what
-  was done, what the app's log or the panel showed, and what was expected, with host names, folder names and paths
-  replaced by made-up ones.
+- **Open an issue first** for a new option, entity or action, or a change of the panel's behaviour.
+- **A bug report** names the versions of the app and the integration, the Home Assistant and Supervisor versions, the
+  Claude Code version, what was done, what the app's log or the panel showed, and what was expected, with host names,
+  folder names and paths replaced by made-up ones.
 - A security problem is not reported in an issue: see [SECURITY.md](SECURITY.md).
 
 ## Checks
@@ -35,7 +34,8 @@ and for the Home Assistant integration, after `python -m pip install -r requirem
     ruff format --check .
     mypy custom_components/nestbox
 
-GitHub Actions runs these on every pull request and every push to `main`, `tools/smoke-test.sh` for amd64 and aarch64,
+GitHub Actions runs these on every pull request and every push to `main`, a check that no second file is taken for an
+app's configuration, `tools/smoke-test.sh` for amd64 and aarch64,
 each on a machine of that architecture, `tools/test-ha-bridge.sh`, the app's link to Home Assistant against a stand-in,
 and for the integration also Home Assistant's own check (hassfest) and HACS's (see
 [Checks](docs/development.md#checks)); started by hand on a branch, they can also run both in a complete Home
@@ -44,13 +44,18 @@ Assistant with its Supervisor. A change of the app is also tried on a Home Assis
 
 ## What a change updates
 
-- **The version** in `nestbox/config.yaml`, and its entry in `nestbox/CHANGELOG.md` under Added, Changed, Fixed,
-  Removed or Security.
-- **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`nestbox/translations/en.yaml`** when
-  an option changes.
+- **The app's version** in `nestbox/config.yaml`, and its entry in `nestbox/CHANGELOG.md` under Added, Changed, Fixed,
+  Removed or Security, when the app changes.
+- **The integration's version** in `custom_components/nestbox/manifest.json` when the integration changes (see
+  [Versions](docs/development.md#versions)).
+- **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`nestbox/translations/en.yaml`**
+  when an option changes.
 - **`custom_components/nestbox/translations/`**, both languages, when a text of the integration changes.
-- **`README.md` and `README.zh-TW.md`** together, at the same place, with the same steps, options and paths. If you
-  cannot write Chinese, change the English and say so in the pull request.
+- **`blueprints/automation/nestbox/`** when an entity they use changes: a user's import is a copy, which goes on with
+  the entity ids, attributes and event types of the day it was made.
+- **`README.md` and `README.zh-TW.md`** when the installation, an entity, event or action of the integration, a repair
+  or a limit changes; both together, at the same place, with the same steps, options and paths. If you cannot write
+  Chinese, change the English and say so in the pull request.
 - **`docs/development.md`** when the layout, the services or the release steps change.
 
 ## Public text

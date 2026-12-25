@@ -1,0 +1,61 @@
+blueprint:
+  name: "Nestbox: something needs you"
+  description: >-
+    Sends a notification when Nestbox opens an event that needs you, such as a sign-in that ends or a folder that is
+    down, with what happened and what to do.
+  domain: automation
+  author: KitSprout
+  source_url: https://github.com/KitSprout/nestbox-ha/blob/main/blueprints/automation/nestbox/attention.yaml
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    event_entity:
+      name: Event
+      description: The event "Needs you" of your Nestbox.
+      default: event.nestbox_attention
+      selector:
+        entity:
+          filter:
+            integration: nestbox
+            domain: event
+    event_types:
+      name: Notify when
+      default:
+        - opened
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: It needs you
+              value: opened
+            - label: It is settled
+              value: closed
+    notify_action:
+      name: Notification action
+      description: >-
+        The action that sends the notification, such as notify.mobile_app_my_phone. It gets a title and a message.
+        Settings > Tools > Actions lists yours.
+      default: notify.notify
+      selector:
+        text:
+
+mode: queued
+max: 50
+
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: !input event_entity
+    options:
+      event_type: !input event_types
+
+actions:
+  - variables:
+      folder: "{{ trigger.to_state.attributes.folder }}"
+      settled: "{{ trigger.to_state.attributes.event_type == 'closed' }}"
+  - action: !input notify_action
+    data:
+      title: "Nestbox: {{ 'settled' if settled else 'needs you' }}{{ ' (' ~ folder ~ ')' if folder }}"
+      message: >-
+        {{ 'No longer the case: ' if settled }}{{ trigger.to_state.attributes.what }}
+        {{ '' if settled else trigger.to_state.attributes.todo }}

@@ -6,17 +6,30 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 ### Added
 
-- When an integration in Home Assistant answers the app at `/api/nestbox/state`, the app gives it Nestbox's state
-  every 30 seconds and leaves the entities to it. When none answers, the app writes `sensor.nestbox_*` itself, as
-  before.
-- Where the integration `nestbox` is installed in Home Assistant but not set up, the app has Home Assistant offer its
-  setup under **Settings → Devices & services**.
+- The app works with the new Home Assistant integration `nestbox`, which is
+  [installed separately](https://github.com/KitSprout/nestbox-ha#3-add-the-integration) and has events, actions and
+  repairs. The app gives it Nestbox's state every 30 seconds and leaves the entities to it, under the same entity ids.
+  Without the integration nothing changes: the app writes `sensor.nestbox_*` itself.
+- Where the integration is installed but not set up, the app has Home Assistant offer its setup under
+  **Settings → Devices & services**.
 - A run from an automation can name its model: `model` in the event `nestbox_run` goes to Claude Code as `--model`.
 - With two Nestbox apps on one Home Assistant, a request can name the one it is for: `app` in the event, the app's
   slug. An app does not answer a request that names another. The answer `nestbox_run_done` has `app` and `folder`.
 - The event `nestbox_action` asks for a folder's restart, an update or a backup and is answered with
   `nestbox_action_done`. The app only passes it on when Nestbox allows programs without a terminal to do this;
   Nestbox 0.2.3 does not, so the answer is an error.
+
+### Changed
+
+- The option `ha_entities` decides only for the entities the app writes itself. Where the integration is set up, the
+  entities come from it, whatever the option says.
+- The app may take up to 30 seconds to stop, instead of 10, so that its sessions can end in order.
+
+### Fixed
+
+- A run from an automation with a prompt of more than about 64 KB was lost, and nobody answered it. The limit is now
+  about 1 MB.
+- The log no longer gets a line `Terminated` each time the app's connection to Home Assistant ends.
 
 ## 0.2.3.1
 

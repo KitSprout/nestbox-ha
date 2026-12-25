@@ -1,7 +1,7 @@
 # Development
 
-How the app and the Home Assistant integration are laid out, how to try a change on a Home Assistant host, and how the
-app moves to a new Nestbox release. For using the app, see the [Documentation](../nestbox/DOCS.md).
+How the app and the Home Assistant integration are laid out, tried, checked and released, and how the app moves to a new
+Nestbox release. For using them, see the [README](../README.md) and the app's [Documentation](../nestbox/DOCS.md).
 
 ## Layout
 
@@ -14,9 +14,10 @@ app moves to a new Nestbox release. For using the app, see the [Documentation](.
 | `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `startup.sh` (packages and commands at each start), `update.sh` (after an app update), `env.sh` (shared environment), `ha-bridge.sh` (the data for an integration, the entities while none has them, and the WebSocket that receives requests), `ha-run.sh` (one run: queue, `nestbox claude -p`, answer), `ha-action.sh` (one request to restart a folder, update or back up, which Nestbox has to allow), `ha-lib.sh` (shared by them), `ha-link.sh` (gives an integration the data, decides from its answer who writes the entities, offers its setup, and reads from Nestbox's settings which actions it allows), `ha-entities.jq` (Nestbox's answers to entity states), `ha-payload.jq` (the same answers to the data for an integration in Home Assistant) |
 | `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux), `profile.d/nestbox.sh` (the app's folders on `PATH` in the panel's login shell), `nginx/nestbox.conf` (the ingress front), `claude-code/managed-settings.json` (what Claude Code may not read) |
 | `nestbox/DOCS.md`, `nestbox/README.md`, `nestbox/CHANGELOG.md`, `nestbox/translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
-| `custom_components/nestbox/` | The Home Assistant integration: `config_flow.py` (its setup), `app.py` (the Nestbox app as the Supervisor knows it; the only module that uses the Supervisor's integration), `http.py` (receives the app's data and answers what the app is to do), `models.py` (reads the data), `hub.py` (one app, its data and its entities), `takeover.py` (gives the entities the ids the app wrote them under, and clears states the app left), `entity.py` and `sensor.py` (the entities), `icons.json`, `translations/` (every text a user reads), `quality_scale.yaml` (Home Assistant's rules for an integration, and which are met), `brand/` (its icon, from Nestbox's `brand/svg/nestbox-mark.svg`) |
+| `custom_components/nestbox/` | The Home Assistant integration: `config_flow.py` (its setup, which installs and starts the app after one confirmation, and its option), `app.py` (the Nestbox app as the Supervisor knows it, and the work of installing and starting it, which goes on when the setup's page is closed; the only module that uses the Supervisor's integration), `http.py` (receives the app's data and answers what the app is to do), `models.py` (reads the data), `hub.py` (one app, its data and its entities), `differ.py` (what happened between two of its data), `takeover.py` (gives the entities the ids the app wrote them under, and clears states the app left), `entity.py`, `sensor.py`, `event.py` and `button.py` (the entities; the buttons only while the app says that Nestbox allows what they do), `services.py` and `services.yaml` (the actions `nestbox.run`, `nestbox.get_sessions` and `nestbox.get_events`, and the menu of folders in them), `runs.py` (one run by `nestbox.run`: what keeps the app from it, the request and its answer), `issues.py` (when a repair opens and closes: by the app's data, and by what the Supervisor says of an app that sends none), `repairs.py` (the fixes of those that have one), `diagnostics.py` (what a user can add to a report, without titles, addresses and names), `icons.json`, `translations/` (every text a user reads), `quality_scale.yaml` (Home Assistant's rules for an integration, and which are met), `brand/` (its icon, from Nestbox's `brand/svg/nestbox-mark.svg`) |
+| `blueprints/automation/nestbox/` | Automations that Home Assistant can import by their address: a notification for an event that needs the user, for a session that waits or has finished, and for a usage limit that passes a threshold. They use the integration's entities |
 | `hacs.json` | The integration for HACS: its name and the oldest Home Assistant release it runs on |
-| `tests/`, `pyproject.toml`, `requirements_test.txt` | The integration's tests, the settings of pytest, ruff and mypy, and the packages they need (see [Checks](#checks)) |
+| `tests/`, `pyproject.toml`, `requirements_test.txt` | The tests of the integration and the blueprints, the settings of pytest, ruff and mypy, and the packages they need (see [Checks](#checks)) |
 | `tools/check-public.sh` | Guards the public text, as in Nestbox |
 | `tools/test-ha-entities.sh`, `tools/ha-entities/` | Checks `ha-entities.jq` against fixed answers (see [Checks](#checks)) |
 | `tools/test-ha-payload.sh`, `tools/ha-payload/` | Checks `ha-payload.jq` against fixed answers (see [Checks](#checks)) |
@@ -27,10 +28,15 @@ app moves to a new Nestbox release. For using the app, see the [Documentation](.
 
 ## Trying a change
 
-Copy the `nestbox/` folder into the host's local apps folder and install it from the app store's Local apps, as
-Home Assistant's [Your first app](https://contributors.home-assistant.io/apps/first-app/) describes. Give the copy its
-own `slug` and `name` in its `config.yaml` to keep it apart from an installed Nestbox app, and raise the version (a
-fourth number) for the Supervisor to offer it an update.
+Copy the `nestbox/` folder into the host's local apps folder and install it from the app store's Local apps, as Home
+Assistant's [Your first app](https://contributors.home-assistant.io/apps/first-app/) describes. Give the copy its own
+`slug` and `name` in its `config.yaml` to keep it apart from an installed Nestbox app, and raise the version (a fourth
+number) for the Supervisor to offer it an update. The integration finds an installed app by its slug, which has to end
+in `_nestbox` or be `local_nestbox_dev`, so the copy needs the slug `nestbox` or `nestbox_dev`.
+
+Two Nestbox apps on one Home Assistant write the same entity ids while no integration has them. For the integration,
+copy `custom_components/nestbox/` into `custom_components/` of Home Assistant's configuration folder and restart Home
+Assistant; a changed file needs a restart again.
 
 ## Checks
 
@@ -41,14 +47,27 @@ sign-in, which needs a terminal. GitHub Actions runs it for amd64 and aarch64 on
 What it cannot reach is the Supervisor's part (ingress, the sidebar, options from the app's page), the sign-in and
 Remote Control; those are the same on both architectures and are tried on a Home Assistant host.
 
-`tools/test-ha-supervisor.sh` starts the published Supervisor and Home Assistant on a GitHub Actions runner and lets
-the Supervisor build and start the app on `main`, then update it to this checkout's. It checks that the update changes
-none of the app's entities; that requests from automations are answered, without a sign-in by a refusal; that the app
-offers the integration's setup while the integration is installed without an entry, and that no entry is made before
-that is confirmed, nor again after it was removed; that the integration takes the entities over, has them again after
-a restart of Home Assistant and of the app, and marks them when the app stops; and that the app writes them itself
-once the integration is disabled or removed. It takes over the machine's Docker, so it runs on GitHub Actions only,
-started by hand on a pushed branch:
+`tools/test-ha-supervisor.sh` starts the published Supervisor and Home Assistant on a GitHub Actions runner and lets the
+Supervisor build and start the app on `main`, then update it to this checkout's. It checks that the update changes none
+of the app's entities; that requests from automations are answered, without a sign-in by a refusal; that the app offers
+the integration's setup while the integration is installed without an entry, and that no entry is made before that is
+confirmed, nor again after it was removed; that the integration takes the entities over, has them again after a restart
+of Home Assistant and of the app, and marks them when the app stops; that the app writes them itself once the
+integration is disabled or removed; that the integration's setup, on a system without the app, installs and starts it
+only after the confirmation, and once, also when its page is closed during the build and the setup is started again; and
+that with two Nestbox apps it asks which one, and the other gets a repair that sets it up.
+
+For what needs a Nestbox that is set up, a script stands in for the program `nestbox` in the running app, with the
+fixed answers in `tools/ha-payload/`, which the checks change. The actions are called through Home Assistant's API:
+`nestbox.run` returns the stand-in's answer and refuses a folder that is not listed, and the two queries return what
+the stand-in tells. The buttons are there once its settings allow the actions, reach it with the right command, and
+are unavailable when the settings no longer do; and an automation made from a blueprint sends one notification. A
+folder removed and a sign-in that ends while Home Assistant is stopped are seen afterwards, the folder's entities
+gone, the sign-in with its repair and one event for automations; a repair closes when its reason is gone; and an app
+that ends with an error has a repair after its time, one that the user stops none. That time is 600 seconds. The copy
+of the integration there has 40 in its place, so that the run stays short; the integration's own tests check the real
+one. The script takes over the machine's Docker, so it runs on GitHub Actions only, started by hand on a pushed
+branch:
 
     gh workflow run ci.yml --ref <branch> -f job=supervisor
 
@@ -74,8 +93,8 @@ Python 3.14.2 or later, best in a virtual environment:
     ruff format --check .
     mypy custom_components/nestbox
 
-`tests/fixtures/` holds the app's data as the tests send them, and `tests/snapshots/` every sensor with them; after a
-deliberate change, `python -m pytest --snapshot-update` rewrites the snapshots for review.
+`tests/fixtures/` holds the app's data as the tests send them, and `tests/snapshots/` every sensor and the diagnostics
+with them; after a deliberate change, `python -m pytest --snapshot-update` rewrites the snapshots for review.
 
 GitHub Actions runs these, and two checks that exist there only: hassfest, Home Assistant's check of an integration's
 files, and the HACS action, which looks at the repository on GitHub. Started by hand on a pushed branch:
@@ -86,14 +105,32 @@ files, and the HACS action, which looks at the repository on GitHub. Started by 
 integration can be installed on.
 
 No file but `nestbox/config.yaml` may be called `config.yaml`, `config.yml` or `config.json`: the Supervisor takes each
-for an app.
+for an app. GitHub Actions checks it with this command, which must print only that file:
+
+    find . -path ./.git -prune -o \( -name config.yaml -o -name config.yml -o -name config.json \) -print
 
 ## Versions
 
-The app version is the Nestbox version it ships, `X.Y.Z`; a change of the app only adds a fourth number, `X.Y.Z.N`.
-The Supervisor orders `0.2.1` before `0.2.1.1` and `0.2.1.1` before `0.2.2`; a suffix such as `0.2.1-1` would not count
-as newer. Each version is gathered on its own branch `feat/<version>` and goes into `main` by one pull request; a
-version on `main` is what Home Assistant offers.
+The app and the integration are released apart.
+
+**The app.** The app version, in `nestbox/config.yaml`, is the Nestbox version it ships, `X.Y.Z`; a change of the app
+only adds a fourth number, `X.Y.Z.N`. The Supervisor orders `0.2.1` before `0.2.1.1` and `0.2.1.1` before `0.2.2`; a
+suffix such as `0.2.1-1` would not count as newer. Each version is gathered on its own branch `feat/<version>` and goes
+into `main` by one pull request; a version on `main` is what Home Assistant offers. The app gets no tag and no GitHub
+release.
+
+**The integration.** Its version is `version` in `custom_components/nestbox/manifest.json`, with numbers of its own. The
+Marketplace offers each GitHub release of this repository as a version of the integration, so releases and tags belong
+to the integration only:
+
+1. Raise the version in `manifest.json`, and merge it into `main`.
+2. Make a GitHub release on `main`, not a tag alone, with the tag `v<version>` and the title
+   `Nestbox integration v<version>`. Its text says what changed for users, and which app version it needs when an
+   older one does not do.
+
+The two sides agree on the form of the data by the number `PROTOCOL` in `const.py` and `protocol` in `ha-payload.jq`.
+Fields are only added, and never change their meaning; any other change raises both numbers, and a repair in
+Home Assistant then tells the user which side to update.
 
 ## Moving to a new Nestbox release
 
@@ -136,8 +173,8 @@ difference; a build that passes with a wrong value is a bug.
 
 ## Moving to a new Home Assistant CLI
 
-The `ha` command (option `supervisor_api`) is a pinned release of [home-assistant/cli](https://github.com/home-assistant/cli).
-In `nestbox/Dockerfile` set `HA_CLI_VERSION`, `HA_CLI_SHA256_AMD64` and `HA_CLI_SHA256_AARCH64`, the SHA-256 of the
-release's `ha_amd64` and `ha_aarch64` (the release publishes no checksum file: take GitHub's asset digests and check them
-against the downloaded files), and add the change to `nestbox/CHANGELOG.md` under a fourth version number. The build
-fails when a binary's SHA-256 differs.
+The `ha` command (option `supervisor_api`) is a pinned release of
+[home-assistant/cli](https://github.com/home-assistant/cli). In `nestbox/Dockerfile` set `HA_CLI_VERSION`,
+`HA_CLI_SHA256_AMD64` and `HA_CLI_SHA256_AARCH64`, the SHA-256 of the release's `ha_amd64` and `ha_aarch64` (the release
+publishes no checksum file: take GitHub's asset digests and check them against the downloaded files), and add the change
+to `nestbox/CHANGELOG.md` under a fourth version number. The build fails when a binary's SHA-256 differs.

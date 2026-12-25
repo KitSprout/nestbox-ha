@@ -6,12 +6,13 @@ ignored, and one that could not be read is None.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 import re
 from typing import Any
 
 from homeassistant.util import dt as dt_util
+from homeassistant.util.json import JsonValueType
 
 from .const import PROTOCOL
 
@@ -27,6 +28,12 @@ class PayloadError(ValueError):
 
 class ProtocolError(PayloadError):
     """The data are of another protocol."""
+
+    def __init__(self, protocol: int, slug: str | None) -> None:
+        """Note the protocol, and the app that sent the data."""
+        super().__init__(f"protocol: {PROTOCOL} is needed, not {protocol}")
+        self.protocol = protocol
+        self.slug = slug
 
 
 @dataclass(frozen=True)
@@ -68,6 +75,18 @@ class Session:
     model: str | None
     context_percent: float | None
     started_at: datetime | None
+
+    def as_row(self) -> dict[str, JsonValueType]:
+        """Return the session as users are told of it."""
+        return {
+            "title": self.title,
+            "address": self.address,
+            "folder": self.folder,
+            "activity": self.activity,
+            "model": self.model,
+            "context_percent": self.context_percent,
+            "started_at": time_text(self.started_at),
+        }
 
 
 @dataclass(frozen=True)
@@ -165,16 +184,32 @@ class Payload:
     actions: frozenset[str]
     entities: tuple[EntityRef, ...]
 
+    def without_titles(self) -> Payload:
+        """Return the data without the titles of the sessions."""
+        if self.sessions is None:
+            return self
+        return replace(
+            self,
+            sessions=tuple(replace(session, title=None) for session in self.sessions),
+        )
+
+
+def time_text(time: datetime | None) -> str | None:
+    """Write a time as Nestbox does."""
+    if time is None:
+        return None
+    return time.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
 
 def parse_payload(raw: dict[str, Any]) -> Payload:
     """Read the data; only a frame or an entity id that cannot be read is an error."""
     protocol = raw.get("protocol")
     if type(protocol) is not int:
         raise PayloadError("protocol: a number is needed")
-    if protocol != PROTOCOL:
-        raise ProtocolError(f"protocol: {PROTOCOL} is needed, not {protocol}")
     app = _object(raw.get("app"))
     slug = _string(app.get("slug"))
+    if protocol != PROTOCOL:
+        raise ProtocolError(protocol, slug)
     if not slug:
         raise PayloadError("app.slug: a text is needed")
     installed = _boolean(raw.get("installed"))

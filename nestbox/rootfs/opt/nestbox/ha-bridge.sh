@@ -47,7 +47,9 @@ sweep() {
 [ "$runs" = true ] || echo "[nestbox] ha-bridge: ha_runs is off: requests are answered disabled"
 
 # The WebSocket: authenticate (the Supervisor's socket needs no token), subscribe, hand each request on; reconnect
-# after a close with a growing wait. auth_ok marks a (re)connect, after which every state is posted again.
+# after a close with a growing wait. auth_ok marks a (re)connect, after which every state is posted again. websocat
+# splits a message larger than its buffer (-B, 64 KiB unless told), and a part of a request is none: 1 MiB holds a long
+# prompt.
 listen() {
   # part PATH: a text in the event's line.
   part() { printf '%s' "$line" | jq -r "$1 | strings" 2>/dev/null | head -c 4096; }
@@ -59,7 +61,7 @@ listen() {
         '{"id":1,"type":"subscribe_events","event_type":"nestbox_run"}' \
         '{"id":2,"type":"subscribe_events","event_type":"nestbox_action"}'
       sh -c 'echo $$ > /run/nestbox/ha/ws-hold.pid; exec sleep 2147483647'
-    } | websocat -t -E --ping-interval 30 --ping-timeout 90 --ws-c-uri=ws://supervisor/core/websocket - \
+    } 2>/dev/null | websocat -t -E -B 1048576 --ping-interval 30 --ping-timeout 90 --ws-c-uri=ws://supervisor/core/websocket - \
           "ws-c:unix:$HA_SOCK" 2>/dev/null \
       | { while IFS= read -r line; do
             case $line in

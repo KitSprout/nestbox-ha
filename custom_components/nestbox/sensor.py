@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from functools import partial
 import json
 from typing import Any, override
@@ -19,7 +19,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entity import NestboxEntity, limit_name, unique_id
 from .hub import NestboxConfigEntry, NestboxHub
-from .models import EntityRef, Folder, Payload, Quota, Session, Status
+from .models import EntityRef, Folder, Payload, Quota, Status, time_text
 
 PARALLEL_UPDATES = 0
 
@@ -64,13 +64,6 @@ def _from_status[ValueT](
 ) -> Callable[[Payload], ValueT | None]:
     """Take a value from the status, where there is one."""
     return lambda payload: value(payload.status) if payload.status else None
-
-
-def _time_text(time: datetime | None) -> str | None:
-    """Write a time as Nestbox does."""
-    if time is None:
-        return None
-    return time.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _summary(payload: Payload) -> Value:
@@ -128,18 +121,6 @@ def _count_sessions(*activities: str) -> Callable[[Status], int | None]:
         )
 
     return count
-
-
-def _session_row(session: Session) -> dict[str, Any]:
-    return {
-        "title": session.title,
-        "address": session.address,
-        "folder": session.folder,
-        "activity": session.activity,
-        "model": session.model,
-        "context_percent": session.context_percent,
-        "started_at": _time_text(session.started_at),
-    }
 
 
 # The sensors the app writes itself without an integration; it lists the ids it uses.
@@ -228,7 +209,7 @@ MORE = (
             None if payload.sessions is None else len(payload.sessions)
         ),
         attributes=lambda payload: {
-            "sessions": [_session_row(session) for session in payload.sessions or ()]
+            "sessions": [session.as_row() for session in payload.sessions or ()]
         },
     ),
 )
@@ -244,7 +225,7 @@ FOLDER = NestboxSensorDescription[Folder](
         "sessions": None if folder.sessions is None else len(folder.sessions),
         "needs_restart": folder.needs_restart,
         "pending_version": folder.pending_version,
-        "expires": _time_text(folder.expires_at),
+        "expires": time_text(folder.expires_at),
     },
 )
 MEMORY = NestboxSensorDescription[Folder](
@@ -262,7 +243,7 @@ USAGE = NestboxSensorDescription[Quota](
     state_class=SensorStateClass.MEASUREMENT,
     value=lambda quota: quota.percent,
     attributes=lambda quota: {
-        "resets_at": _time_text(quota.resets_at),
+        "resets_at": time_text(quota.resets_at),
         "severity": quota.severity,
     },
 )

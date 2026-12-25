@@ -1,5 +1,27 @@
 {
   "entity": {
+    "button": {
+      "backup_now": {
+        "default": "mdi:cloud-upload-outline"
+      },
+      "check_update": {
+        "default": "mdi:package-up"
+      },
+      "restart": {
+        "default": "mdi:restart"
+      }
+    },
+    "event": {
+      "attention": {
+        "default": "mdi:bell-alert-outline"
+      },
+      "run_finished": {
+        "default": "mdi:flag-checkered"
+      },
+      "session": {
+        "default": "mdi:chat-processing-outline"
+      }
+    },
     "sensor": {
       "claude_code_version": {
         "default": "mdi:tag-outline"
@@ -70,6 +92,17 @@
       "usage_weekly_scoped": {
         "default": "mdi:gauge"
       }
+    }
+  },
+  "services": {
+    "get_events": {
+      "service": "mdi:bell-outline"
+    },
+    "get_sessions": {
+      "service": "mdi:format-list-bulleted"
+    },
+    "run": {
+      "service": "mdi:play-circle-outline"
     }
   }
 }

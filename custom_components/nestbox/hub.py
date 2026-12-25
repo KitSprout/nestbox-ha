@@ -1,17 +1,32 @@
 """What one Nestbox app sent, for the entities that show it."""
 
+import asyncio
 from collections.abc import Callable, Mapping
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import datetime
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import CALLBACK_TYPE, Context, Event, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.storage import Store
+from homeassistant.util.ulid import ulid_now
 
-from .const import CONF_SLUG, LOGGER, SILENCE_LIMIT
+from .const import (
+    CONF_SESSION_TITLES,
+    CONF_SLUG,
+    DOMAIN,
+    EVENT_RUN_DONE,
+    LOGGER,
+    SILENCE_LIMIT,
+)
+from .differ import Known, Occurrence, diff, run_finished
 from .entity import FOLDER_KEYS, LIMIT_KEYS, NestboxEntity, limit_name, unique_id
+from .issues import NestboxIssues
 from .models import Payload
 from .takeover import (
     HandOver,
@@ -26,6 +41,14 @@ type NestboxConfigEntry = ConfigEntry[NestboxHub]
 type Wanted = Mapping[str, Callable[[], NestboxEntity]]
 
 
+STORAGE_VERSION = 1
+
+
+def known_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
+    """Return where an entry keeps what was known, so that a restart repeats nothing."""
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
+
+
 class NestboxHub:
     """The app of one entry: its newest data, and the entities made for them."""
 
@@ -34,6 +57,8 @@ class NestboxHub:
         self.hass = hass
         self.entry = entry
         self.slug: str = entry.data[CONF_SLUG]
+        self.shows_titles: bool = entry.options.get(CONF_SESSION_TITLES, True)
+        self.issues = NestboxIssues(hass, entry)
         # The newest data, and the same with each part that could not be read as it was
         # read last.
         self.data: Payload | None = None
@@ -46,6 +71,35 @@ class NestboxHub:
             tuple[Callable[[Payload], Wanted], AddConfigEntryEntitiesCallback]
         ] = []
         self._listeners: list[CALLBACK_TYPE] = []
+        # What happened: what was known before, what is still to be told, and to whom.
+        self._store = known_store(hass, entry.entry_id)
+        self._known = Known()
+        self._untold: list[Occurrence] = []
+        self._reports: dict[str, Callable[[Occurrence], None]] = {}
+        # Those that wait for the app's answer to a request.
+        self._waiting: set[asyncio.Future[Mapping[str, Any]]] = set()
+
+    @property
+    def folders(self) -> tuple[str, ...] | None:
+        """Return the names of the folders, as they were read last."""
+        status = self.last_good.status if self.last_good else None
+        if status is None or status.folders is None:
+            return None
+        return tuple(folder.short for folder in status.folders)
+
+    async def async_open(self) -> None:
+        """Take up what was known, and listen for the ends of runs."""
+        if known := await self._store.async_load():
+            self._known = Known(**known)
+        self.entry.async_on_unload(
+            self.hass.bus.async_listen(EVENT_RUN_DONE, self._async_note_run)
+        )
+        self.entry.async_on_unload(
+            self.hass.bus.async_listen(
+                EVENT_HOMEASSISTANT_STOP, self._async_end_requests
+            )
+        )
+        self.issues.async_open()
 
     @callback
     def async_add_platform(
@@ -73,7 +127,102 @@ class NestboxHub:
 
     @callback
     def async_close(self) -> None:
-        """Wait for no more data."""
+        """Wait for no more data and no answer, and close the repairs."""
+        self._async_end_wait()
+        self._async_end_requests()
+        self.issues.async_close()
+
+    def error(self, key: str, **names: str) -> HomeAssistantError:
+        """Return the error that tells a user why this app is not asked."""
+        return HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key=key,
+            translation_placeholders={"app": self.entry.title, **names},
+        )
+
+    async def async_request(
+        self,
+        request: str,
+        answer: str,
+        data: Mapping[str, Any],
+        limit: float,
+        context: Context | None,
+    ) -> Mapping[str, Any] | None:
+        """Ask the app by an event; return its answer, or None without one in time."""
+        # The app listens a while after it, or Home Assistant, has started.
+        if not self.hass.bus.async_listeners().get(request):
+            raise self.error("not_listening")
+        request_id = ulid_now()
+        waiting: asyncio.Future[Mapping[str, Any]] = self.hass.loop.create_future()
+
+        @callback
+        def take(event: Event[dict[str, Any]]) -> None:
+            app = event.data.get("app")
+            # An app too old to send data does not name itself in its answers either.
+            ours = app == self.slug or (app is None and self.data is None)
+            if ours and event.data.get("id") == request_id and not waiting.done():
+                waiting.set_result(event.data)
+
+        self._waiting.add(waiting)
+        end = self.hass.bus.async_listen(answer, take)
+        try:
+            self.hass.bus.async_fire(
+                request, {"id": request_id, "app": self.slug, **data}, context=context
+            )
+            async with asyncio.timeout(limit):
+                return await waiting
+        except TimeoutError:
+            return None
+        finally:
+            end()
+            self._waiting.discard(waiting)
+
+    @callback
+    def _async_end_requests(self, _stop: Event | None = None) -> None:
+        """Let nobody wait for an answer that will not be heard any more."""
+        for waiting in self._waiting:
+            if not waiting.done():
+                waiting.set_exception(self.error("wait_ended"))
+
+    @callback
+    def async_report_to(
+        self, entity: str, report: Callable[[Occurrence], None]
+    ) -> CALLBACK_TYPE:
+        """Tell an event entity what happens; return what ends that."""
+        self._reports[entity] = report
+
+        @callback
+        def end() -> None:
+            del self._reports[entity]
+
+        return end
+
+    @callback
+    def _async_note_run(self, event: Event[dict[str, Any]]) -> None:
+        """Note the end of a run of this app."""
+        if event.data.get("app") == self.slug and (
+            occurrence := run_finished(event.data)
+        ):
+            self._untold.append(occurrence)
+            self._async_tell()
+
+    @callback
+    def _async_tell(self) -> None:
+        """Tell the event entities what happened.
+
+        Home Assistant's triggers pass over a change from unavailable, so it waits until
+        the entities have shown their last state again.
+        """
+        if not self.available:
+            return
+        untold, self._untold = self._untold, []
+        for occurrence in untold:
+            if report := self._reports.get(occurrence.entity):
+                report(occurrence)
+
+    @callback
+    def _async_end_wait(self) -> None:
+        """Stop waiting for the app's silence."""
         if self._cancel_silence is not None:
             self._cancel_silence()
             self._cancel_silence = None
@@ -81,7 +230,7 @@ class NestboxHub:
     @callback
     def _async_take(self, payload: Payload) -> None:
         """Keep the data, and note whether more are to come."""
-        self.async_close()
+        self._async_end_wait()
         before = self.data
         self.data = payload
         self.last_good = _with_last_good(payload, self.last_good)
@@ -143,7 +292,13 @@ class NestboxHub:
 
     async def async_receive(self, payload: Payload) -> HandOver:
         """Take the app's data; add the entities they ask for, drop what they lack."""
+        if not self.shows_titles:
+            payload = payload.without_titles()
         self._async_take(payload)
+        self.issues.async_take(payload)
+        before = self._known
+        self._known, occurrences = diff(before, payload)
+        self._untold += occurrences
         gone = self._gone(payload)
         for entry in er.async_entries_for_config_entry(
             er.async_get(self.hass), self.entry.entry_id
@@ -169,6 +324,9 @@ class NestboxHub:
         for entity in entities:
             if entity.refused:
                 self.async_forget(entity)
+        self._async_tell()
+        if self._known != before:
+            await self._store.async_save(asdict(self._known))
         return hand_over
 
 

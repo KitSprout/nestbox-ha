@@ -1,6 +1,5 @@
 """Tests of data that are missing, late or no longer list something."""
 
-from datetime import timedelta
 from typing import Any
 
 from aiohttp.test_utils import TestClient
@@ -10,7 +9,7 @@ from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.nestbox.const import DOMAIN
@@ -21,6 +20,7 @@ from .common import (
     folders,
     load_payload,
     make_entry,
+    pass_time,
     post,
     shown,
     start,
@@ -28,17 +28,12 @@ from .common import (
 
 STATUS = "sensor.nestbox_status"
 WORK = 'my "work" \u00e9'
-OF_WORK = {"sensor.nestbox_folder_my_work", "sensor.nestbox_memory_my_work"}
+OF_WORK = {
+    "button.nestbox_restart_my_work",
+    "sensor.nestbox_folder_my_work",
+    "sensor.nestbox_memory_my_work",
+}
 OF_WEEK = {"sensor.nestbox_usage_weekly_all", "sensor.nestbox_reset_weekly_all"}
-
-
-async def pass_time(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, seconds: float
-) -> None:
-    """Let this much time go by."""
-    freezer.tick(timedelta(seconds=seconds))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
 
 
 def registered(hass: HomeAssistant, entry: MockConfigEntry) -> set[str]:
