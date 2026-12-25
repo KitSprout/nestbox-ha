@@ -5,10 +5,11 @@
 
 <br><br>
 
-[![Version](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2FKitSprout%2Fnestbox-ha%2Fmain%2Fnestbox%2Fconfig.yaml&query=%24.version&label=version&color=B9582B)](nestbox/CHANGELOG.md)
+[![App version](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2FKitSprout%2Fnestbox-ha%2Fmain%2Fnestbox%2Fconfig.yaml&query=%24.version&label=app&color=B9582B)](nestbox/CHANGELOG.md)
+[![Integration version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FKitSprout%2Fnestbox-ha%2Fmain%2Fcustom_components%2Fnestbox%2Fmanifest.json&query=%24.version&label=integration&color=B9582B)](https://github.com/KitSprout/nestbox-ha/releases)
 [![License: MIT](https://img.shields.io/github/license/KitSprout/nestbox-ha?label=license)](LICENSE)
 [![Architecture](https://img.shields.io/badge/arch-amd64%20%7C%20aarch64-B9582B)](#安裝)
-[![Home Assistant app](https://img.shields.io/badge/Home%20Assistant-app-4A4540)](#安裝)
+[![Home Assistant app and integration](https://img.shields.io/badge/Home%20Assistant-app%20%2B%20integration-4A4540)](#安裝)
 
 [English](README.md) | **繁體中文**
 
@@ -16,11 +17,14 @@
 
 **在你的 Home Assistant 主機上，讓每個資料夾的 Claude Code Remote Control 持續運作。**
 
-這個儲存庫放的是 [Nestbox](https://github.com/KitSprout/nestbox/blob/main/README.zh-TW.md) 的 Home Assistant app。Nestbox 為你列出的每個資料夾執行一個 Claude Code Remote Control 服務，每個資料夾以 `<主機>/<資料夾>` 出現在手機的 Claude App 裡，用的是你自己的 Claude 帳號；當掉、斷網或重開機後都會自動恢復。
+[Nestbox](https://github.com/KitSprout/nestbox/blob/main/README.zh-TW.md) 為你列出的每個資料夾執行一個 Claude Code Remote Control 服務，每個資料夾以 `<主機>/<資料夾>` 出現在手機的 Claude app 裡，用的是你自己的 Claude 帳號；當掉、斷網或重新啟動後都會自動恢復。這個儲存庫包含 Home Assistant 使用的兩個部分：
+
+- **App** 在你的 Home Assistant 主機上執行 Nestbox，並提供用來設定、登入和使用 Claude Code 的側邊欄面板。
+- **整合**讓 Home Assistant 取得 Nestbox 的狀態、事件與操作，也能為你安裝 app。不安裝整合，app 也能使用。
 
 <p align="center">
-  📖 <a href="nestbox/DOCS.md">說明文件（英文）</a> ·
-  📝 <a href="nestbox/CHANGELOG.md">變更紀錄（英文）</a> ·
+  📖 <a href="nestbox/DOCS.md">App 說明文件（英文）</a> ·
+  📝 <a href="nestbox/CHANGELOG.md">App 變更紀錄（英文）</a> ·
   🛠️ <a href="docs/development.md">開發（英文）</a> ·
   🐦 <a href="https://kitsprout.github.io/nestbox/zh-TW/">Nestbox</a>
 </p>
@@ -29,44 +33,175 @@
   <img alt="Home Assistant 側邊欄裡的 Nestbox 面板：nestbox status、folders 和 sessions，以及開著 Remote Control 的 Claude Code" src="docs/images/panel.png">
 </p>
 
-## 這個 app 多了什麼
+## 用途
 
-- **在側邊欄面板完成設定**：第一次開啟時，它下載並驗證 Claude Code，再請你登入 Claude；不用輸入任何指令。
-- **Nestbox 進入 Home Assistant**：狀態、資料夾、事件、等你回覆的 session 和用量都成為有歷史紀錄的實體；另有一個腳本，讓你的自動化請 Claude Code 在某個資料夾回答提示詞。
-- **在瀏覽器裡使用 Claude Code**：面板的每個視窗都在 tmux 裡執行 Claude Code，開啟 Remote Control 時也會出現在 Claude App；關掉網頁後視窗繼續執行。
-- **由你決定何時更新**：app 版本就是它內含的 Nestbox 版本，Nestbox 在這裡不會自行更新。你更新 app 之後，安裝會自動換到新的 Nestbox。
-- **檢查過的下載**：app 在你的主機上用 Nestbox 發行版的執行檔建置，使用前先對照發行版簽署過的 `SHA256SUMS` 檢查。
-- **Home Assistant 的設定在 `/config`**，和其他終端機 app 一樣，另外還有 `/share`、`/media` 和本機 app 資料夾 `/addons`。
-- **`ha` 指令和 Home Assistant 的 API**：面板和 Nestbox 的 session 都能用，帶有 Supervisor 的 manager 權限；選項 `supervisor_api` 決定是否交給面板和 Nestbox 的 session。
+- **從手機在你的資料夾中工作**：使用 Claude app；列入清單的話，也包括 Home Assistant 的設定資料夾。
+- **在瀏覽器使用 Claude Code**：面板的每個視窗都在 tmux 中執行 Claude Code，關閉網頁後繼續執行。
+- **需要你處理時收到通知**：session 等你回覆、登入已失效、資料夾未運作。
+- **讓自動化詢問 Claude Code**：在你的某個資料夾執行提示，答案存入變數。
+- **在儀表板查看用量上限**，並保留歷史紀錄。
 
 ## 安裝
 
-1. 按下面的按鈕，在你的 Home Assistant 開啟這個 app；詢問是否加入這個儲存庫時，按確認：
+需要 amd64 或 aarch64 上的 Home Assistant OS，以及能使用 Remote Control 的 Claude 帳號；整合另需 Home Assistant 2026.12.0 或更新的版本。
 
-   [![在你的 Home Assistant 開啟這個 app。](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
+也可以從步驟 3 開始：沒有安裝 Nestbox app 時，整合會安裝它。
 
-   不用按鈕時，進入 **Settings → Apps → App store → ⋮ → Repositories**，加入 `https://github.com/KitSprout/nestbox-ha`，再到商店開啟 **Nestbox**。
+### 1. 安裝 app
 
-2. 安裝 **Nestbox**，啟動它，再開啟側邊欄的 **Nestbox**。
-3. 面板要求時登入。主機入口（Nestbox 自己的資料夾）接著會出現在 Claude App 裡，列在你的 Home Assistant 主機名稱底下。
+[![在你的 Home Assistant 開啟這個 app。](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
 
-需要 amd64 或 aarch64 上的 Home Assistant OS，以及能使用 Remote Control 的 Claude 帳號。
+詢問是否加入這個儲存庫時按確認，再安裝並啟動 app。App 會在你的主機上建置，需要數分鐘。
 
-## 這個儲存庫裡的 app
+不使用按鈕時，進入「設定 → 應用程式 → 安裝應用程式 → ⋮ → 管理存放庫」，加入 `https://github.com/KitSprout/nestbox-ha`，再到商店開啟 **Nestbox**。
 
-| App | 做什麼 |
+### 2. 登入並加入資料夾
+
+1. 開啟側邊欄的 **Nestbox**；若沒有出現，請在 app 的頁面開啟「於側邊欄顯示」。面板會下載並驗證 Claude Code，再顯示登入連結。
+2. 登入，並將代碼貼回面板。`entry` 是 Nestbox 自己的資料夾，接著會出現在 Claude app 裡，列在你的 Home Assistant 主機名稱底下。
+3. 加入第一個資料夾：在 Claude app 中請 `entry` 加入，或在面板執行 `nestbox add <路徑>`。
+
+### 3. 加入整合
+
+[![在你的 Home Assistant 的 Marketplace 開啟這個儲存庫。](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&repository=nestbox-ha&category=integration)
+
+Nestbox 在 Home Assistant 的 Marketplace 中屬於自訂儲存庫，Home Assistant 會要求你先連接 GitHub 帳號；連接後再開啟一次連結。加入儲存庫，開啟 **Nestbox**，再按「安裝」。不使用按鈕時，進入「設定 → Marketplace → 從連結新增」，輸入 `https://github.com/KitSprout/nestbox-ha`。
+
+不使用 Marketplace 時，將這個儲存庫的 `custom_components/nestbox` 資料夾複製到 Home Assistant 設定資料夾的 `custom_components` 中，再重新啟動 Home Assistant。
+
+如果設定頁沒有自動開啟，接著設定整合：
+
+[![在你的 Home Assistant 加入這個整合。](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nestbox)
+
+或進入「設定 → 裝置與服務 → 增加整合 → Nestbox」。已安裝的 app 會直接使用，停止中的 app 會先啟動。只有需要你決定時，設定才會詢問：
+
+| 詢問內容 | 出現時機 | 說明 |
+| --- | --- | --- |
+| 安裝 Nestbox，含「在側邊欄顯示」 | 沒有安裝 Nestbox app | 按下「傳送」後，會將這個儲存庫加入 app 商店，再安裝並啟動 app。期間若關閉頁面，安裝仍會繼續：再新增一次整合即可完成設定 |
+| 「App」 | 安裝了多個 Nestbox app | 要設定的 app；每個 app 各新增一次整合 |
+
+App 先前寫入的實體會保留原本的 entity ID 與歷史紀錄。
+
+## 實體與事件
+
+整合為每個 app 建立一個裝置。`<name>` 是資料夾的短名稱，改為小寫，其他字元以 `_` 代替；`<kind>` 是用量上限的種類，例如 `weekly_all`。顯示名稱依系統語言而定，entity ID 不變。
+
+| 實體 | 內容 |
 | --- | --- |
-| [Nestbox](nestbox/) | Nestbox，加上用來設定、登入和在 tmux 裡使用 Claude Code 的側邊欄面板 |
+| `sensor.nestbox_status`、`sensor.nestbox_login`、`sensor.nestbox_folder_<name>`、`sensor.nestbox_events_open`、`sensor.nestbox_sessions_waiting`、`sensor.nestbox_usage_<kind>`、`sensor.nestbox_run` | 與沒有整合時相同：見[狀態與屬性（英文）](nestbox/DOCS.md#nestbox-in-home-assistant)。資料夾另有屬性 `needs_restart`、`pending_version` 與 `expires` |
+| `sensor.nestbox_sessions_working` | 工作中的 session 數，包含在背景工作的 |
+| `sensor.nestbox_pending_changes` | 等你回覆的 Nestbox 變更數 |
+| `sensor.nestbox_messages_left_unread` | Nestbox 收件匣中逾時未讀的訊息數（Nestbox 的設定 `inbox.unread_warn_after`，預設一天） |
+| `sensor.nestbox_login_expires` | Claude 登入的到期時間 |
+| `sensor.nestbox_reset_<kind>`、`sensor.nestbox_memory_<name>`、`sensor.nestbox_last_backup`、`sensor.nestbox_nestbox_version`、`sensor.nestbox_claude_code_version` | 用量重設時間、資料夾使用的記憶體、Nestbox 的上次備份、兩者的版本。預設停用，需自行啟用 |
+| `sensor.nestbox_sessions` | 執行中的 session 數；屬性 `sessions` 是清單，不寫入歷史紀錄。預設停用，需自行啟用 |
+
+| 事件實體 | 事件類型 | 屬性 |
+| --- | --- | --- |
+| `event.nestbox_attention` | `opened`：需要你處理；`closed`：已解決 | `code`、`folder`、`what`、`todo` |
+| `event.nestbox_session` | `waiting`：session 等你回覆；`finished`：Claude 已回答，或背景工作已結束，因此經常發生 | `folder`、`title`、`address` |
+| `event.nestbox_run_finished` | 自動化要求的執行如何結束：`ok`、`error`、`timeout`、`busy`、`disabled`、`not_ready` 或 `interrupted` | `folder`、`duration_s` |
+
+重新啟動資料夾（`button.nestbox_restart_<name>`）、檢查並安裝 Claude Code 更新（`button.nestbox_check_update`）與立即備份（`button.nestbox_backup_now`）的按鈕，只有在 Nestbox 允許沒有終端機的程式執行這些動作時才會出現（Nestbox 的設定 `actions.unattended`）。沒有這項設定的 Nestbox 不會有按鈕。
+
+**選項。** 在「設定 → 裝置與服務 → Nestbox」按「設定」，可以變更「顯示 session 標題」，預設開啟。你的 Home Assistant 的每位使用者都能讀取實體的狀態，也就看得到標題；不想顯示時請關閉。
+
+## 操作
+
+| 操作 | 說明 | 欄位 | 傳回 |
+| --- | --- | --- | --- |
+| `nestbox.run` | 讓 Claude Code 在資料夾中回答提示；每次執行都會消耗你的 Claude 用量 | `folder`、`prompt`；選填 `model`、`timeout`（1 到 3600 秒，預設 900） | `status`、`result`、`exit_code`、`duration_s`、`truncated` |
+| `nestbox.get_sessions` | 列出執行中的 session | 選填 `folder`、`activity`（`turn`、`background`、`waiting`、`idle`） | `sessions`，每筆含 `title`、`address`、`folder`、`activity`、`model`、`context_percent`、`started_at` |
+| `nestbox.get_events` | 列出尚未解決、需要你處理的事件 | | `events`，每筆含 `id`、`code`、`folder`、`what`、`todo`、`started_at` |
+
+設定了多個 Nestbox app 時，每個操作還需要 `config_entry_id`：在「Nestbox」欄位選擇 app。
+
+下面的自動化每天早上請 Claude Code 讀取一個檔案，並傳送答案（`my-folder` 代表你的某個資料夾）：
+
+```yaml
+alias: Morning reminder from my notes
+triggers:
+  - trigger: time
+    at: "07:00:00"
+actions:
+  - action: nestbox.run
+    data:
+      folder: my-folder
+      prompt: Read notes.md and name the three most urgent items, one line each.
+      timeout: 300
+    response_variable: answer
+  - action: notify.notify
+    data:
+      title: "Notes: {{ answer.status }}"
+      message: "{{ answer.result }}"
+```
+
+每種 `status` 的意義、操作在哪些情況下會直接失敗，以及沒有整合時的做法，見 [Runs from automations（英文）](nestbox/DOCS.md#runs-from-automations)。
+
+## 藍圖
+
+每個藍圖都以你選擇的操作傳送通知，例如 `notify.mobile_app_my_phone`。
+
+| 通知時機 | 匯入 |
+| --- | --- |
+| Nestbox 有需要你處理的事，並說明該做什麼 | [![匯入這個藍圖。](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fnestbox%2Fattention.yaml) |
+| session 等你回覆；也可以選擇在完成時通知 | [![匯入這個藍圖。](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fnestbox%2Fsession.yaml) |
+| 用量超過指定的百分比 | [![匯入這個藍圖。](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fnestbox%2Fusage.yaml) |
+
+## 資料更新方式
+
+App 每 30 秒查詢一次 Nestbox，並在主機內將結果送給整合；整合不會主動查詢。App 停止，或超過 180 秒沒有資料時，實體會變成無法使用。用量取自 Nestbox 最近一次記錄的讀數（Nestbox 的設定 `usage.interval`，預設 10 分鐘）。
+
+## 限制
+
+- 持續時間不到 30 秒的狀態可能不會被發現，例如 session 短暫的等待。
+- Home Assistant 或 app 啟動後，最多約一分鐘內實體無法使用，操作也會失敗。
+- 執行期間 Claude Code 無法請你確認，需要確認的工具會被拒絕。
+- 提示最長約 1 MB；答案超過約 24 KB 會被截斷，此時 `truncated` 為 `true`。
+- 停止自動化不會停止它要求的執行：執行會繼續，並消耗用量。
+- 只有管理員與自動化可以使用 `nestbox.run`；其他使用者執行呼叫它的腳本時會被拒絕。另外兩個操作每位使用者都能使用。
+- 整合接手實體時（設定整合，以及停用後再啟用），沒有寫 `from:` 的狀態觸發器可能會觸發一次。
+
+## 疑難排解
+
+可以由你解決的問題會列在「設定 → 系統 → 修復」，解決後自動消失：
+
+| 修復提示 | 處理方式 |
+| --- | --- |
+| 完成 Nestbox 的設定；為 Nestbox 加入資料夾 | 在面板完成提示列出的步驟。如果不需要 `entry` 以外的資料夾，請忽略第二項 |
+| Nestbox 沒有登入 Claude | 開啟面板，按 **+** 開新視窗，就能重新登入 |
+| Nestbox 因錯誤而結束 | 從修復提示啟動 app；此狀態持續 10 分鐘後才會出現。由你自己停止的 app 不會有提示 |
+| Nestbox 沒有送來資料 | 更新 app；app 的日誌可能會說明原因 |
+| Nestbox 或整合的版本對另一方來說太舊 | 更新提示指出的那一個 |
+| Nestbox 已不在這個系統上 | 從修復提示重新安裝 app，或移除整合設定 |
+| 另一個 Nestbox app 正在執行，但尚未設定整合 | 從修復提示設定，或忽略 |
+
+- **操作失敗**：錯誤訊息會說明該怎麼做。
+- **無法安裝 app**：設定頁會顯示原因。再新增一次整合重試，或依[步驟 1](#1-安裝-app) 安裝 app。
+- **回報問題**：開啟 [issue](https://github.com/KitSprout/nestbox-ha/issues)，附上 app 的日誌，以及從「設定 → 裝置與服務 → Nestbox → ⋮ → 下載診斷資料」取得的檔案。檔案不含標題、位址，以及資料夾、主機與帳號的名稱。
+
+## 更新
+
+兩個部分都會出現在「設定 → 更新」，各自更新：
+
+- **App** 更新時會重新啟動，所有 session 也會跟著重新啟動。新的 Nestbox 隨 app 更新提供；Nestbox 在這裡不會自行更新。
+- **整合**由 Marketplace 更新，更新後需要重新啟動 Home Assistant。自行複製的整合需要自行替換。
+
+## 移除
+
+1. **整合**：在「設定 → 裝置與服務 → Nestbox」選擇「⋮ → 刪除」，會移除裝置與它的實體。接著在 Marketplace 移除整合，或刪除 `custom_components/nestbox` 資料夾，再重新啟動 Home Assistant。如果 app 仍然安裝著，它會繼續執行，並重新寫入自己的實體（選項 `ha_entities`）；你改過的 entity ID 會變回原本的。
+2. **App**：見 [Removing the app（英文）](nestbox/DOCS.md#removing-the-app)，其中也說明會留下什麼。
+3. **自動化**：以藍圖建立的自動化與匯入的藍圖會保留，直到你刪除它們。
 
 ## 安全
 
-Nestbox 和它的對話在 app 的容器裡以 root 執行，Claude Code 的沙箱在那裡不會啟動：對話執行的指令可以改動 app 以可寫方式掛載的任何內容，包括 Home Assistant 的設定，把關的是你在 Claude Code 裡的確認。面板只給管理員使用。見[安全（英文）](nestbox/DOCS.md#security)和 [SECURITY.md（英文）](SECURITY.md)。
+Nestbox 和它的 session 在 app 的容器裡以 root 執行，Claude Code 的沙箱在那裡不會啟動：session 執行的指令可以改動 app 以可寫方式掛載的任何內容，包括 Home Assistant 的設定，把關的是你在 Claude Code 裡的確認。選項 `supervisor_api` 預設開啟，session 因此也能管理 app 並使用 Home Assistant 的 API。自動化要求的執行沒有人確認，由該資料夾的 Claude Code 設定決定。面板只給管理員使用。見[安全（英文）](nestbox/DOCS.md#security)和 [SECURITY.md（英文）](SECURITY.md)。
 
 ## 文件
 
-- [說明文件（英文）](nestbox/DOCS.md)：面板、每個選項、更新、資料夾與限制（也是 app 的 Documentation 分頁）。
-- [變更紀錄（英文）](nestbox/CHANGELOG.md)：每個 app 版本改了什麼（更新前 Home Assistant 會顯示）。
-- [開發（英文）](docs/development.md)：儲存庫結構、在本機試改動，以及換到新的 Nestbox 發行版。
+- [App 說明文件（英文）](nestbox/DOCS.md)：面板、每個選項、自動化要求的執行、更新、資料夾與限制（也是 app 的 Documentation 分頁）。
+- [App 變更紀錄（英文）](nestbox/CHANGELOG.md)：每個 app 版本改了什麼（更新前 Home Assistant 會顯示）。整合的變更列在它的[發行版（英文）](https://github.com/KitSprout/nestbox-ha/releases)。
+- [開發（英文）](docs/development.md)：儲存庫結構、試用變更、檢查與發行。
 - [參與（英文）](CONTRIBUTING.md)：如何提出變更，以及 pull request 要具備什麼。
 - [安全政策（英文）](SECURITY.md)：如何私下回報安全漏洞。
 

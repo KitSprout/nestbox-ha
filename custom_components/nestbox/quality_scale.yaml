@@ -1,5 +1,6 @@
 # Home Assistant's rules for an integration (https://contributors.home-assistant.io/core/quality-scale/):
-# done, exempt with the reason, or todo.
+# done, or exempt with the reason. The documents its docs rules ask for are README.md and, for how a run ends,
+# nestbox/DOCS.md.
 rules:
   # Bronze
   action-setup: done
@@ -13,13 +14,13 @@ rules:
   dependency-transparency:
     status: exempt
     comment: The integration needs no library.
-  docs-actions: todo
+  docs-actions: done
   docs-conditions:
     status: exempt
     comment: The integration has no conditions of its own.
-  docs-high-level-description: todo
-  docs-installation-instructions: todo
-  docs-removal-instructions: todo
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
   docs-triggers:
     status: exempt
     comment: The integration has no triggers of its own.
@@ -36,8 +37,8 @@ rules:
   # Silver
   action-exceptions: done
   config-entry-unloading: done
-  docs-configuration-parameters: todo
-  docs-installation-parameters: todo
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
   entity-unavailable: done
   integration-owner: done
   log-when-unavailable: done
@@ -54,15 +55,15 @@ rules:
   discovery-update-info:
     status: exempt
     comment: An entry holds the app's slug only, which does not change.
-  docs-data-update: todo
-  docs-examples: todo
-  docs-known-limitations: todo
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
   docs-supported-devices:
     status: exempt
     comment: The integration works with the Nestbox app, not with devices.
-  docs-supported-functions: todo
-  docs-troubleshooting: todo
-  docs-use-cases: todo
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
   dynamic-devices:
     status: exempt
     comment: Each entry is one app and one device.
