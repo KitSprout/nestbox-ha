@@ -7,7 +7,7 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 ### Added
 
 - The app works with the new Home Assistant integration `nestbox`, which is
-  [installed separately](https://github.com/KitSprout/nestbox-ha#3-add-the-integration) and has events, actions and
+  [installed separately](https://github.com/KitSprout/nestbox-ha#install) and has events, actions and
   repairs. The app gives it Nestbox's state every 30 seconds and leaves the entities to it, under the same entity ids.
   Without the integration nothing changes: the app writes `sensor.nestbox_*` itself.
 - Where the integration is installed but not set up, the app has Home Assistant offer its setup under
