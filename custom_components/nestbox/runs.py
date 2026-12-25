@@ -48,7 +48,8 @@ async def async_run(
         return RunAnswer(NO_ANSWER)
     return RunAnswer(
         answer.get("status", ""),
-        answer.get("result") or "",
+        # Claude Code ends its output with a line break, which is no part of the answer.
+        (answer.get("result") or "").rstrip("\n"),
         answer.get("exit_code"),
         answer.get("duration_s"),
         answer.get("truncated") is True,

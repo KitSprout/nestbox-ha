@@ -350,11 +350,11 @@
   "issues": {
     "setup_unfinished": {
       "title": "完成 {app} 的設定",
-      "description": "Nestbox 尚未設定。請開啟 [Nestbox 面板]({panel})：\n\n1. 依畫面上的步驟操作，並登入 Claude。\n2. 加入第一個資料夾：在面板執行 `nestbox add` 加上資料夾路徑，或在 Claude app 中請 Nestbox 的 entry 加入。"
+      "description": "Nestbox 尚未設定。請開啟 [Nestbox 面板]({panel})：\n\n1. 依畫面上的步驟操作，並登入 Claude。\n2. 加入第一個資料夾：在面板執行 `nestbox add` 加上資料夾路徑，或在 Claude app 中請名為 `entry` 的 session 加入。"
     },
     "no_folder": {
       "title": "為 {app} 加入資料夾",
-      "description": "Nestbox 已設定完成，但清單中只有 entry，也就是 Nestbox 自己的資料夾。請加入第一個資料夾：在 [Nestbox 面板]({panel})執行 `nestbox add` 加上資料夾路徑，或在 Claude app 中請 entry 加入。\n\n如果只需要 entry，請忽略這個修復提示。"
+      "description": "Nestbox 已設定完成，但清單中只有 `entry`，這是 Nestbox 自己的資料夾。要加入第一個資料夾，請在 [Nestbox 面板]({panel})執行 `nestbox add` 加上資料夾路徑，或在 Claude app 中請名為 `entry` 的 session 加入。\n\n如果不需要其他資料夾，請忽略這個修復提示。"
     },
     "login_invalid": {
       "title": "{app} 沒有登入 Claude",
@@ -548,7 +548,7 @@
       "message": "設定了多個 Nestbox app。請在 Nestbox 欄位（config_entry_id）選擇要使用的 app。"
     },
     "unknown_folder": {
-      "message": "app 最近一次送來的資料中沒有名為 {folder} 的資料夾。Nestbox 的資料夾：{folders}"
+      "message": "Nestbox 沒有名為 {folder} 的資料夾。目前的資料夾：{folders}"
     },
     "wait_ended": {
       "message": "Home Assistant 正在停止，或整合已卸載，因此不再等待 {app} 的回應。app 仍可能完成這項要求。"

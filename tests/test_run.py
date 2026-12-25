@@ -141,6 +141,18 @@ async def test_every_status_is_returned(
     assert await run(hass) == NO_ANSWER | {"status": status, "result": "why"}
 
 
+async def test_the_answer_ends_without_a_line_break(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+) -> None:
+    """A template can compare the answer; its other line breaks stay."""
+    client = await start(hass, hass_client, config_entry)
+    assert await post(client, load_payload()) == 200
+    listening(hass, ANSWER | {"result": "One\n\nTwo\n"})
+    assert (await run(hass))["result"] == "One\n\nTwo"
+
+
 async def test_no_answer(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
