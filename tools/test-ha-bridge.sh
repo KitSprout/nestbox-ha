@@ -124,9 +124,9 @@ close() {
   if [ -n "$fake" ]; then
     local unknown; unknown=$(docker exec "$box" cat /test/unknown 2>/dev/null)
     [ -z "$unknown" ] || fail "the stand-in for nestbox does not know: $unknown"
-    if docker logs "$box" 2>&1 | grep -q 'ended by itself'; then fail "the bridge ended"; fi
-    if docker logs "$box" 2>&1 | grep -q 'finish ended with'; then fail "finish did not end well"; fi
-    if docker logs "$box" 2>&1 | grep -q 'ws-hold'; then fail "the log tells of the WebSocket's holder"; fi
+    if docker logs "$box" 2>&1 | grep 'ended by itself' >/dev/null; then fail "the bridge ended"; fi
+    if docker logs "$box" 2>&1 | grep 'finish ended with' >/dev/null; then fail "finish did not end well"; fi
+    if docker logs "$box" 2>&1 | grep 'ws-hold' >/dev/null; then fail "the log tells of the WebSocket's holder"; fi
     [ -n "$failed" ] || echo ok
     kill "$fake" 2>/dev/null; wait "$fake" 2>/dev/null
   fi
