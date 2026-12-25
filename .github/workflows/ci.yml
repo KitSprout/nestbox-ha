@@ -1,10 +1,11 @@
 # Checks every pull request into main or into a version's branch (feat/<version>), and every push to main:
-# the public-text rules, the shell scripts' syntax, the mapping to Home Assistant entities, and for each architecture, on a machine of that
-# architecture, a build of the app's image (which fails unless the Nestbox release's signature and SHA-256
-# check out) and a run of it: tools/smoke-test.sh. The app's link to Home Assistant runs against a stand-in on amd64:
-# tools/test-ha-bridge.sh. For the Home Assistant integration: its tests, ruff and mypy, and the checks Home Assistant
-# (hassfest) and HACS make of an integration. Started by hand on a branch, it can also run the app and the integration
-# in a complete Home Assistant, its Supervisor included: tools/test-ha-supervisor.sh.
+# the public-text rules, that no other file is taken for an app's configuration, the shell scripts' syntax, the mapping
+# to Home Assistant entities, and for each architecture, on a machine of that architecture, a build of the app's image
+# (which fails unless the Nestbox release's signature and SHA-256 check out) and a run of it: tools/smoke-test.sh. The
+# app's link to Home Assistant runs against a stand-in on amd64: tools/test-ha-bridge.sh. For the Home Assistant
+# integration: its tests, ruff and mypy, and the checks Home Assistant (hassfest) and HACS make of an integration.
+# Started by hand on a branch, it can also run the app and the integration in a complete Home Assistant, its Supervisor
+# included: tools/test-ha-supervisor.sh.
 name: CI
 
 on:
@@ -40,6 +41,14 @@ jobs:
       - name: Public text of the commits
         if: github.event_name == 'pull_request'
         run: tools/check-public.sh --commits "origin/${{ github.base_ref }}..HEAD"
+      - name: One app configuration
+        run: |
+          found=$(find . -path ./.git -prune -o \( -name config.yaml -o -name config.yml -o -name config.json \) -print)
+          if [ "$found" != ./nestbox/config.yaml ]; then
+            echo "The Supervisor takes each file of these names for an app; only ./nestbox/config.yaml may have one:"
+            echo "$found"
+            exit 1
+          fi
       - name: Shell syntax
         run: |
           for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* \

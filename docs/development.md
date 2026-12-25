@@ -1,7 +1,7 @@
 # Development
 
-How the app and the Home Assistant integration are laid out, how to try a change on a Home Assistant host, and how the
-app moves to a new Nestbox release. For using the app, see the [Documentation](../nestbox/DOCS.md).
+How the app and the Home Assistant integration are laid out, tried, checked and released, and how the app moves to a new
+Nestbox release. For using them, see the [README](../README.md) and the app's [Documentation](../nestbox/DOCS.md).
 
 ## Layout
 
@@ -28,10 +28,15 @@ app moves to a new Nestbox release. For using the app, see the [Documentation](.
 
 ## Trying a change
 
-Copy the `nestbox/` folder into the host's local apps folder and install it from the app store's Local apps, as
-Home Assistant's [Your first app](https://contributors.home-assistant.io/apps/first-app/) describes. Give the copy its
-own `slug` and `name` in its `config.yaml` to keep it apart from an installed Nestbox app, and raise the version (a
-fourth number) for the Supervisor to offer it an update.
+Copy the `nestbox/` folder into the host's local apps folder and install it from the app store's Local apps, as Home
+Assistant's [Your first app](https://contributors.home-assistant.io/apps/first-app/) describes. Give the copy its own
+`slug` and `name` in its `config.yaml` to keep it apart from an installed Nestbox app, and raise the version (a fourth
+number) for the Supervisor to offer it an update. The integration finds an installed app by its slug, which has to end
+in `_nestbox` or be `local_nestbox_dev`, so the copy needs the slug `nestbox` or `nestbox_dev`.
+
+Two Nestbox apps on one Home Assistant write the same entity ids while no integration has them. For the integration,
+copy `custom_components/nestbox/` into `custom_components/` of Home Assistant's configuration folder and restart Home
+Assistant; a changed file needs a restart again.
 
 ## Checks
 
@@ -100,14 +105,32 @@ files, and the HACS action, which looks at the repository on GitHub. Started by 
 integration can be installed on.
 
 No file but `nestbox/config.yaml` may be called `config.yaml`, `config.yml` or `config.json`: the Supervisor takes each
-for an app.
+for an app. GitHub Actions checks it with this command, which must print only that file:
+
+    find . -path ./.git -prune -o \( -name config.yaml -o -name config.yml -o -name config.json \) -print
 
 ## Versions
 
-The app version is the Nestbox version it ships, `X.Y.Z`; a change of the app only adds a fourth number, `X.Y.Z.N`.
-The Supervisor orders `0.2.1` before `0.2.1.1` and `0.2.1.1` before `0.2.2`; a suffix such as `0.2.1-1` would not count
-as newer. Each version is gathered on its own branch `feat/<version>` and goes into `main` by one pull request; a
-version on `main` is what Home Assistant offers.
+The app and the integration are released apart.
+
+**The app.** The app version, in `nestbox/config.yaml`, is the Nestbox version it ships, `X.Y.Z`; a change of the app
+only adds a fourth number, `X.Y.Z.N`. The Supervisor orders `0.2.1` before `0.2.1.1` and `0.2.1.1` before `0.2.2`; a
+suffix such as `0.2.1-1` would not count as newer. Each version is gathered on its own branch `feat/<version>` and goes
+into `main` by one pull request; a version on `main` is what Home Assistant offers. The app gets no tag and no GitHub
+release.
+
+**The integration.** Its version is `version` in `custom_components/nestbox/manifest.json`, with numbers of its own. The
+Marketplace offers each GitHub release of this repository as a version of the integration, so releases and tags belong
+to the integration only:
+
+1. Raise the version in `manifest.json`, and merge it into `main`.
+2. Make a GitHub release on `main`, not a tag alone, with the tag `v<version>` and the title
+   `Nestbox integration v<version>`. Its text says what changed for users, and which app version it needs when an
+   older one does not do.
+
+The two sides agree on the form of the data by the number `PROTOCOL` in `const.py` and `protocol` in `ha-payload.jq`.
+Fields are only added, and never change their meaning; any other change raises both numbers, and a repair in
+Home Assistant then tells the user which side to update.
 
 ## Moving to a new Nestbox release
 
@@ -150,8 +173,8 @@ difference; a build that passes with a wrong value is a bug.
 
 ## Moving to a new Home Assistant CLI
 
-The `ha` command (option `supervisor_api`) is a pinned release of [home-assistant/cli](https://github.com/home-assistant/cli).
-In `nestbox/Dockerfile` set `HA_CLI_VERSION`, `HA_CLI_SHA256_AMD64` and `HA_CLI_SHA256_AARCH64`, the SHA-256 of the
-release's `ha_amd64` and `ha_aarch64` (the release publishes no checksum file: take GitHub's asset digests and check them
-against the downloaded files), and add the change to `nestbox/CHANGELOG.md` under a fourth version number. The build
-fails when a binary's SHA-256 differs.
+The `ha` command (option `supervisor_api`) is a pinned release of
+[home-assistant/cli](https://github.com/home-assistant/cli). In `nestbox/Dockerfile` set `HA_CLI_VERSION`,
+`HA_CLI_SHA256_AMD64` and `HA_CLI_SHA256_AARCH64`, the SHA-256 of the release's `ha_amd64` and `ha_aarch64` (the release
+publishes no checksum file: take GitHub's asset digests and check them against the downloaded files), and add the change
+to `nestbox/CHANGELOG.md` under a fourth version number. The build fails when a binary's SHA-256 differs.
