@@ -1,7 +1,9 @@
 <div align="center">
 
-<img alt="Nestbox" src="brand/nestbox-logo-light.svg#gh-light-mode-only" width="420">
-<img alt="Nestbox" src="brand/nestbox-logo-dark.svg#gh-dark-mode-only" width="420">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./brand/nestbox-logo-dark.svg">
+  <img alt="Nestbox" src="./brand/nestbox-logo-light.svg" width="420">
+</picture>
 
 <br><br>
 
@@ -18,8 +20,9 @@
 **Keeps Claude Code Remote Control running for your folders, on your Home Assistant host.**
 
 [Nestbox](https://github.com/KitSprout/nestbox) keeps one Claude Code Remote Control service running for each folder you
-list, so each folder is in the Claude app on your phone as `<host>/<folder>`, under your own Claude account, and comes
-back by itself after a crash, a lost network or a restart. This repository holds two parts for Home Assistant:
+list. Each folder is in the Claude app on your phone, under **Code → Devices** and your Home Assistant host, in your own
+Claude account, and comes back by itself after a crash, a lost network or a restart. This repository holds two parts for
+Home Assistant:
 
 - **The app** runs Nestbox on your Home Assistant host, with a sidebar panel for setup, sign-in and Claude Code.
 - **The integration** gives Home Assistant Nestbox's state, events and actions, and can install the app for you. The app
@@ -62,8 +65,9 @@ If Home Assistant asks you to connect a GitHub account first, do so and select t
 In the setup, **Show in the sidebar** adds the panel to the sidebar. An app that is already installed is used as it is,
 and started if it is stopped; with several, choose one under **App**.
 
-`entry`, Nestbox's own folder, is now in the Claude app under your Home Assistant host's name. To work in another
-folder, such as `/config`, Home Assistant's configuration, ask `entry` to add it.
+Then, in the Claude app under **Code → Devices**, choose your Home Assistant host and `nestbox-entry`, Nestbox's own
+folder, and write the first message. To work in another folder, such as `/config`, Home Assistant's configuration, ask
+there to add it.
 
 <details>
 <summary>The app alone, without the integration</summary>

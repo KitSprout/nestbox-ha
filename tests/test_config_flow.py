@@ -103,7 +103,7 @@ async def test_app_has_an_entry(hass: HomeAssistant) -> None:
 SEVERAL = (
     RUNNING,
     ("32eb3618_nestbox", "Nestbox", "stopped"),
-    ("local_nestbox_dev", "Nestbox (dev)", "started"),
+    ("local_nestbox", "Nestbox (dev)", "started"),
 )
 
 
@@ -125,12 +125,12 @@ async def test_several_apps_give_a_choice(hass: HomeAssistant) -> None:
         assert _choice(result) == {
             SLUG: f"Nestbox ({SLUG})",
             "32eb3618_nestbox": "Nestbox (32eb3618_nestbox)",
-            "local_nestbox_dev": "Nestbox (dev) (local_nestbox_dev)",
+            "local_nestbox": "Nestbox (dev) (local_nestbox)",
         }
         assert text(result)
         assert not fake.has_changed()
-        result = await _go_on(hass, result, {"slug": "local_nestbox_dev"})
-        _assert_entry(result, "local_nestbox_dev")
+        result = await _go_on(hass, result, {"slug": "local_nestbox"})
+        _assert_entry(result, "local_nestbox")
         assert result["title"] == "Nestbox (dev)"
         assert not fake.has_changed()
 
@@ -157,7 +157,7 @@ async def test_chosen_app_is_gone(hass: HomeAssistant) -> None:
         result = await _start(hass)
         del fake.apps[SLUG]
         result = await _go_on(hass, result, {"slug": SLUG})
-        assert set(_choice(result)) == {"32eb3618_nestbox", "local_nestbox_dev"}
+        assert set(_choice(result)) == {"32eb3618_nestbox", "local_nestbox"}
 
 
 @pytest.mark.parametrize("sidebar", [True, False])
@@ -433,7 +433,7 @@ async def _offer(
 
 async def test_offer_waits_for_the_user(hass: HomeAssistant) -> None:
     """The offered setup names the app; only its confirmation makes the entry."""
-    with supervisor(("local_nestbox_dev", "Nestbox (dev)", "started"), RUNNING):
+    with supervisor(("local_nestbox", "Nestbox (dev)", "started"), RUNNING):
         result = await _offer(hass)
         await hass.async_block_till_done()
         assert result["type"] is FlowResultType.FORM

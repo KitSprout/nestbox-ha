@@ -20,7 +20,7 @@ from custom_components.nestbox.entity import NestboxEntity
 
 from .common import URL, app_writes, load_payload, make_entry, post, shown, start
 
-OTHER = "local_nestbox_dev"
+OTHER = "local_nestbox"
 
 
 async def test_all_in_place(

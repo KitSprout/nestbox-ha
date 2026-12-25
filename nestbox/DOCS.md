@@ -1,11 +1,12 @@
 # Home Assistant app: Nestbox
 
-Nestbox keeps one Claude Code Remote Control service running for each folder you list, so each folder is in the Claude
-app on your phone as `<host>/<folder>`, under your own Claude account, and comes back by itself after a crash, a lost
-network or a restart. This app runs Nestbox on your Home Assistant host and adds a sidebar panel for its setup, its
-sign-in and Claude Code in the browser. The app works on its own; the integration `nestbox`, which is [installed
-separately](https://github.com/KitSprout/nestbox-ha#install), gives Home Assistant more entities, and
-events, actions and repairs. Nestbox itself is described at [KitSprout/nestbox](https://github.com/KitSprout/nestbox).
+Nestbox keeps one Claude Code Remote Control service running for each folder you list. Each folder is in the Claude
+app on your phone, under **Code → Devices** and your Home Assistant host, in your own Claude account, and comes back
+by itself after a crash, a lost network or a restart. This app runs Nestbox on your Home Assistant host and adds a
+sidebar panel for its setup, its sign-in and Claude Code in the browser. The app works on its own; the integration
+`nestbox`, which is [installed separately](https://github.com/KitSprout/nestbox-ha#install), gives Home Assistant more
+entities, and events, actions and repairs. Nestbox itself is described at
+[KitSprout/nestbox](https://github.com/KitSprout/nestbox).
 
 ## Installation
 
@@ -17,8 +18,8 @@ events, actions and repairs. Nestbox itself is described at [KitSprout/nestbox](
 3. Open **Nestbox** in the sidebar. If it is not there, turn on **Show in sidebar** on the app's page.
 4. The panel sets Nestbox up: it downloads and verifies Claude Code, then shows a sign-in link. Open it, sign in with
    a Claude account that can use Remote Control, and paste the code back into the panel.
-5. The entry, Nestbox's own folder, appears in the Claude app under your Home Assistant host's name. Ask the
-   entry there to add folders, or press `Ctrl+C` twice in the panel for a shell and run `nestbox add <path>`.
+5. In the Claude app, under Code, Devices, your Home Assistant host, choose `nestbox-entry`, Nestbox's own folder, and
+   ask it to add folders. Or press `Ctrl+C` twice in the panel for a shell and run `nestbox add <path>`.
 
 ## The panel
 
@@ -47,7 +48,7 @@ terminal_folder: /share/nestbox/terminal
 extra_folders:
   - /config
 start_claude: true
-remote_control: true
+remote_control: false
 claude_updates: auto
 claude_channel: stable
 supervisor_api: true
@@ -97,8 +98,8 @@ and the app's own `/data`. The folders are added to each conversation started in
 
 ### Option: `remote_control`
 
-`true`: Claude Code started in a panel window is also in the Claude app (`--remote-control`). Claude Code you start
-yourself in the shell is not, until you type `/rc` in it.
+`false`: Claude Code started in a panel window is only in the panel, until you type `/rc` in it. `true`: it is also in
+the Claude app (`--remote-control`), one session for each window. Claude Code you start yourself in the shell is not.
 
 ### Option: `claude_updates`
 
@@ -178,7 +179,7 @@ is set up until you confirm it there.
 | `sensor.nestbox_folder_<name>` | the folder's state: `online`, `starting`, `down`, `disabled`, `missing`, `needs_action` or `unknown` | `folder`, `reason`, `sessions` |
 | `sensor.nestbox_events_open` | how many of Nestbox's events need you | `briefs` |
 | `sensor.nestbox_sessions_waiting` | how many sessions wait for you | |
-| `sensor.nestbox_usage_<kind>` | percent used of a usage limit, such as `weekly_all`, from Nestbox's newest recorded reading; `unknown` when it has none | `resets_at`, `severity` |
+| `sensor.nestbox_usage_<kind>` | percent used of a usage limit, such as `weekly_all`, from Nestbox's newest recorded reading; gone while that reading gives no figures (with the integration: `unknown`) | `resets_at`, `severity` |
 | `sensor.nestbox_run` | `idle` or `running` (only with `ha_runs` on) | `running`, `queued` |
 
 - `<name>` is the folder's short name in lowercase, other characters as `_`. Usage entities appear once Nestbox has
@@ -281,7 +282,7 @@ with a default, such as `r.result | default('')`. `status` is one of:
 - The event takes two more fields, which the script leaves out. `model`: the model for this run, such as `opus`, given
   to Claude Code as `--model`; without it the folder's settings decide. `app`: the slug of the app that is to answer,
   such as `44225ccf_nestbox`, as in the address of its page in Home Assistant. Two Nestbox apps on one Home Assistant
-  both answer a request that names none, the script's too; the action always names its app. An app older than 0.2.3.2
+  both answer a request that names none, the script's too; the action always names its app. An app older than 0.4.0
   does not know `app` and runs the prompt too.
 - One run at a time in a folder, at most 2 at once and 3 waiting. The timeout counts from the request.
 - A prompt can be up to about 1 MB. An automation that is stopped does not stop the run it asked for.

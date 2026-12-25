@@ -443,7 +443,7 @@ async def test_runs(
 
     for app, status in (
         (SLUG, "timeout"),
-        ("local_nestbox_dev", "ok"),
+        ("local_nestbox", "ok"),
         (None, "ok"),
         (SLUG, "new"),
         (SLUG, "error"),
@@ -513,9 +513,9 @@ async def test_two_apps(
     config_entry: MockConfigEntry,
 ) -> None:
     """Each app has events of its own, named after its device."""
-    dev = make_entry("local_nestbox_dev", "Nestbox (dev)")
+    dev = make_entry("local_nestbox", "Nestbox (dev)")
     client = await start(hass, hass_client, config_entry, dev)
-    second = {"app": {"slug": "local_nestbox_dev", "version": "0.2.3.2"}}
+    second = {"app": {"slug": "local_nestbox", "version": "0.2.3.2"}}
     for payload in (load_payload(), changed(new_event("evt-10"))):
         assert await post(client, load_payload()) == 200
         assert await post(client, payload | second) == 200

@@ -1,7 +1,9 @@
 <div align="center">
 
-<img alt="Nestbox" src="brand/nestbox-logo-light.svg#gh-light-mode-only" width="420">
-<img alt="Nestbox" src="brand/nestbox-logo-dark.svg#gh-dark-mode-only" width="420">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./brand/nestbox-logo-dark.svg">
+  <img alt="Nestbox" src="./brand/nestbox-logo-light.svg" width="420">
+</picture>
 
 <br><br>
 
@@ -17,7 +19,7 @@
 
 **在你的 Home Assistant 主機上，讓每個資料夾的 Claude Code Remote Control 持續運作。**
 
-[Nestbox](https://github.com/KitSprout/nestbox/blob/main/README.zh-TW.md) 為你列出的每個資料夾執行一個 Claude Code Remote Control 服務，每個資料夾以 `<主機>/<資料夾>` 出現在手機的 Claude app 裡，用的是你自己的 Claude 帳號；當掉、斷網或重新啟動後都會自動恢復。這個儲存庫包含 Home Assistant 使用的兩個部分：
+[Nestbox](https://github.com/KitSprout/nestbox/blob/main/README.zh-TW.md) 為你列出的每個資料夾執行一個 Claude Code Remote Control 服務，每個資料夾都會出現在手機 Claude app 的「Code → Devices」中，列在你的 Home Assistant 主機底下，用的是你自己的 Claude 帳號；當掉、斷網或重新啟動後都會自動恢復。這個儲存庫包含 Home Assistant 使用的兩個部分：
 
 - **App** 在你的 Home Assistant 主機上執行 Nestbox，並提供用來設定、登入和使用 Claude Code 的側邊欄面板。
 - **整合**讓 Home Assistant 取得 Nestbox 的狀態、事件與操作，也能為你安裝 app。不安裝整合，app 也能使用。
@@ -55,7 +57,7 @@
 
 設定中的「在側邊欄顯示」會將面板加入側邊欄。已安裝的 app 會直接使用，停止中的會先啟動；有多個 app 時，請在「App」選擇一個。
 
-`entry` 是 Nestbox 自己的資料夾，現在會出現在 Claude app 裡，列在你的 Home Assistant 主機名稱底下。要在其他資料夾工作時，請 `entry` 加入，例如 Home Assistant 的設定資料夾 `/config`。
+接著在 Claude app 的「Code → Devices」選擇你的 Home Assistant 主機，再選擇 Nestbox 自己的資料夾 `nestbox-entry`，輸入第一則訊息。要在其他資料夾工作時，請它加入該資料夾，例如 Home Assistant 的設定資料夾 `/config`。
 
 <details>
 <summary>只安裝 app，不安裝整合</summary>

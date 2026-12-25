@@ -164,7 +164,7 @@ async def test_no_answer(
     listening(
         hass,
         ANSWER | {"id": "another"},
-        ANSWER | {"app": "local_nestbox_dev"},
+        ANSWER | {"app": "local_nestbox"},
         # This app names itself.
         ANSWER | {"app": None},
     )
@@ -347,7 +347,7 @@ async def test_which_app(
     config_entry: MockConfigEntry,
 ) -> None:
     """With several apps one has to be named; with one it need not be."""
-    dev = make_entry("local_nestbox_dev", "Nestbox (dev)")
+    dev = make_entry("local_nestbox", "Nestbox (dev)")
     client = await start(hass, hass_client, config_entry, dev)
     assert await post(client, load_payload()) == 200
     app = listening(hass, ANSWER)
@@ -384,7 +384,7 @@ async def test_an_app_without_data_that_does_not_run(
     app = listening(hass, ANSWER)
     with supervisor((SLUG, "Nestbox", state)):
         assert (await refusal(hass)).translation_key == "app_not_running"
-    with supervisor(("local_nestbox_dev", "Nestbox (dev)", "started")):
+    with supervisor(("local_nestbox", "Nestbox (dev)", "started")):
         assert (await refusal(hass)).translation_key == "app_not_running"
     assert app.requests == []
 
@@ -398,7 +398,7 @@ async def test_an_old_app(
     await start(hass, hass_client, config_entry)
     app = listening(
         hass,
-        ANSWER | {"app": "local_nestbox_dev", "result": "of another app"},
+        ANSWER | {"app": "local_nestbox", "result": "of another app"},
         ANSWER | {"app": None},
     )
     with supervisor((SLUG, "Nestbox", "started")):
@@ -474,7 +474,7 @@ async def test_the_menu_of_folders(
     config_entry: MockConfigEntry,
 ) -> None:
     """The folders of all apps can be chosen; a change of them is told to browsers."""
-    dev = make_entry("local_nestbox_dev", "Nestbox (dev)")
+    dev = make_entry("local_nestbox", "Nestbox (dev)")
     client = await start(hass, hass_client, config_entry, dev)
     actions = ("run", "get_sessions")
     for action in actions:
@@ -500,7 +500,7 @@ async def test_the_menu_of_folders(
     assert limits.items() <= before["fields"]["timeout"]["selector"]["number"].items()
     assert after["fields"]["prompt"]["required"]
 
-    second = {"app": {"slug": "local_nestbox_dev", "version": "0.2.3.2"}}
+    second = {"app": {"slug": "local_nestbox", "version": "0.2.3.2"}}
     one = folders(("entry", "entry"), ("lab", "lab")) | second
     assert await post(client, one) == 200
     assert await selector(hass, "run") == menu("docs", "entry", "lab")

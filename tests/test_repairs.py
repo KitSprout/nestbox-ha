@@ -33,7 +33,7 @@ from .common import (
     text,
 )
 
-DEV = "local_nestbox_dev"
+DEV = "local_nestbox"
 NOT_SET_UP = load_payload("payload_not_set_up")
 NO_STATUS = load_payload("payload_no_status")
 ONLY_ENTRY = folders(("entry", "entry"))

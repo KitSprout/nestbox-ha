@@ -350,11 +350,11 @@
   "issues": {
     "setup_unfinished": {
       "title": "完成 {app} 的設定",
-      "description": "Nestbox 尚未設定。請開啟 [Nestbox 面板]({panel})：\n\n1. 依畫面上的步驟操作，並登入 Claude。\n2. 加入第一個資料夾：在面板按兩次 `Ctrl+C` 進入命令列，執行 `nestbox add` 加上資料夾路徑，或在 Claude app 中請名為 `entry` 的 session 加入。"
+      "description": "Nestbox 尚未設定。請開啟 [Nestbox 面板]({panel})：\n\n1. 依畫面上的步驟操作，並登入 Claude。\n2. 加入第一個資料夾：在面板按兩次 `Ctrl+C` 進入命令列，執行 `nestbox add` 加上資料夾路徑，或在 Claude app 中選擇主機底下的 `nestbox-entry`，開啟 session 請它加入。"
     },
     "no_folder": {
       "title": "為 {app} 加入資料夾",
-      "description": "Nestbox 已設定完成，但清單中只有 `entry`，這是 Nestbox 自己的資料夾。要加入第一個資料夾，請在 [Nestbox 面板]({panel})按兩次 `Ctrl+C` 進入命令列，執行 `nestbox add` 加上資料夾路徑，或在 Claude app 中請名為 `entry` 的 session 加入。\n\n如果不需要其他資料夾，請忽略這個修復提示。"
+      "description": "Nestbox 已設定完成，但清單中只有 `entry`，這是 Nestbox 自己的資料夾。要加入第一個資料夾，請在 [Nestbox 面板]({panel})按兩次 `Ctrl+C` 進入命令列，執行 `nestbox add` 加上資料夾路徑，或在 Claude app 中選擇主機底下的 `nestbox-entry`，開啟 session 請它加入。\n\n如果不需要其他資料夾，請忽略這個修復提示。"
     },
     "login_invalid": {
       "title": "{app} 沒有登入 Claude",

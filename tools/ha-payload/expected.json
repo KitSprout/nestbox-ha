@@ -234,7 +234,8 @@
             "resets_at": null,
             "severity": null
           }
-        ]
+        ],
+        "plan": "max"
       }
     ],
     "recording": {

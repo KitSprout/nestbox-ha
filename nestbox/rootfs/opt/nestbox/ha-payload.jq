@@ -10,10 +10,13 @@ def part($answer): if $st[0] == null then null else $answer[0] end;
 
 {protocol: 1, app: ($ctx | {slug, version}), interval: $ctx.interval, installed: $ctx.installed,
  stopping: $ctx.stopping,
- # Without the two large fields nothing in Home Assistant shows.
+ # Without the two large fields nothing in Home Assistant shows; nor whose the login is, nor Claude Code's whole answer.
  status: ($st[0] | if . == null then . else del(.sources) end
    | if type == "object" and (.host | type) == "object" then del(.host.limits) else . end),
- sessions: part($se), login: part($lo), backup: part($ba), usage: part($us),
+ sessions: part($se),
+ login: (part($lo) | if (.logins? | type) == "array" then .logins |= map(del(.account?)) else . end),
+ backup: part($ba),
+ usage: (part($us) | if (.records? | type) == "array" then .records |= map(del(.answer?)) else . end),
  runs: $ctx.runs, actions: $ctx.actions,
  # The ids the app gives, with what each one stands for.
  entities: ($want[0] | map({entity_id, folder: .attributes.folder, kind, scope}))}
