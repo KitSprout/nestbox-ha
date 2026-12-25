@@ -1,10 +1,11 @@
 # Home Assistant app: Nestbox
 
-Nestbox keeps one Claude Code Remote Control service running for each folder you list, so each folder is in the
-Claude app on your phone as `<host>/<folder>`, under your own Claude account, and comes back by itself after a crash,
-a lost network or a restart. This app runs Nestbox on your Home Assistant host and adds a sidebar panel for its setup,
-its sign-in and Claude Code in the browser. Nestbox itself is described at
-[KitSprout/nestbox](https://github.com/KitSprout/nestbox).
+Nestbox keeps one Claude Code Remote Control service running for each folder you list, so each folder is in the Claude
+app on your phone as `<host>/<folder>`, under your own Claude account, and comes back by itself after a crash, a lost
+network or a restart. This app runs Nestbox on your Home Assistant host and adds a sidebar panel for its setup, its
+sign-in and Claude Code in the browser. The app works on its own; the integration `nestbox`, which is [installed
+separately](https://github.com/KitSprout/nestbox-ha#3-add-the-integration), gives Home Assistant more entities, and
+events, actions and repairs. Nestbox itself is described at [KitSprout/nestbox](https://github.com/KitSprout/nestbox).
 
 ## Installation
 
@@ -151,9 +152,8 @@ other than 0, are in the app's log.
 ### Option: `ha_entities`
 
 On (the default), Nestbox appears in Home Assistant as entities, with history: see
-[Nestbox in Home Assistant](#nestbox-in-home-assistant). Off, the app removes them. When an integration in Home
-Assistant answers the app and takes its data, that integration has the entities, whatever this option says. Applied at
-the app's start.
+[Nestbox in Home Assistant](#nestbox-in-home-assistant). Off, the app removes them. Where the integration `nestbox` is
+set up, the entities come from it, whatever this option says. Applied at the app's start.
 
 ### Option: `ha_runs`
 
@@ -164,12 +164,12 @@ of yours asks. Off, a request is answered `disabled`. Applied at the app's start
 ## Nestbox in Home Assistant
 
 With `ha_entities` on, the app keeps these entities up to date (every 30 seconds) while it runs. They need no
-integration and nothing to set up, and they keep history, so automations and history graphs can use them. When an
-integration in Home Assistant takes the app's data, these entities are the integration's, under the same entity ids;
-the app offers its data to Home Assistant with `ha_entities` off too.
+integration and nothing to set up, and they keep history, so automations and history graphs can use them.
 
-Where the integration `nestbox` is installed but not set up, the app has Home Assistant offer its setup under
-**Settings → Devices & services**. Nothing is set up until you confirm it there.
+Where the integration `nestbox` is set up, these entities are the integration's, under the same entity ids and also with
+`ha_entities` off, and there are [more of them](https://github.com/KitSprout/nestbox-ha#entities-and-events). Where it
+is installed but not set up, the app has Home Assistant offer its setup under **Settings → Devices & services**. Nothing
+is set up until you confirm it there.
 
 | Entity | State | Attributes |
 | --- | --- | --- |
@@ -247,7 +247,7 @@ actions:
   - action: script.nestbox_run
     data:
       folder: my-folder
-      prompt: Summarize today's errors in home-assistant.log in three lines.
+      prompt: Read notes.md and name the three most urgent items, one line each.
     response_variable: r
   - if: "{{ r.status == 'ok' }}"
     then:
@@ -257,10 +257,11 @@ actions:
 ```
 
 Where the integration `nestbox` is set up, an automation can also use its action `nestbox.run`, which needs no script
-and returns `status`, `result`, `exit_code`, `duration_s` and `truncated` as below; the script goes on working beside it.
-Where it is known that the app cannot run the prompt (it does not run, `ha_runs` is off, Nestbox is not set up or not
-signed in, or the folder is not listed), the action fails at once instead, and the automation stops unless the step has
-`continue_on_error: true`. A Home Assistant user who is no administrator cannot use the action, nor a script that calls it.
+and returns `status`, `result`, `exit_code`, `duration_s` and `truncated` as below; the script goes on working beside
+it. Where it is known that the app cannot run the prompt (it does not run or has only just started, `ha_runs` is off,
+Nestbox is not set up or not signed in, or the folder is not listed), the action fails at once instead, and the
+automation stops unless the step has `continue_on_error: true`. A Home Assistant user who is no administrator cannot use
+the action, nor a script that calls it.
 
 The answer has `id`, `app` (the slug of the app that answers), `folder`, `status`, `result` (Claude Code's output),
 `exit_code`, `truncated` and `duration_s`; the script's own `no_answer` has only `id` and `status`, so read the others
@@ -280,8 +281,10 @@ with a default, such as `r.result | default('')`. `status` is one of:
 - The event takes two more fields, which the script leaves out. `model`: the model for this run, such as `opus`, given
   to Claude Code as `--model`; without it the folder's settings decide. `app`: the slug of the app that is to answer,
   such as `44225ccf_nestbox`, as in the address of its page in Home Assistant. Two Nestbox apps on one Home Assistant
-  both answer a request that names none. An app older than 0.2.3.2 does not know `app` and runs the prompt too.
+  both answer a request that names none, the script's too; the action always names its app. An app older than 0.2.3.2
+  does not know `app` and runs the prompt too.
 - One run at a time in a folder, at most 2 at once and 3 waiting. The timeout counts from the request.
+- A prompt can be up to about 1 MB. An automation that is stopped does not stop the run it asked for.
 - `result` is cut at about 24 KB (`truncated` then is `true`), because Home Assistant does not store larger events.
 - Each run is one line in the app's log: its id, folder, the Home Assistant user who asked, and its status.
 - In `-p`, Claude Code cannot ask you for confirmation: tools that need it are refused, and what its settings allow
@@ -312,20 +315,37 @@ are idle.
 - Nestbox's data is in the app's own `/data/nestbox`, Claude Code's settings and sign-in in `/data/claude-config`.
   Home Assistant backups of the app include them, except the sign-in itself: sign in again after a restore.
 
+## Removing the app
+
+In **Settings → Apps → Nestbox**, select **Uninstall**. This ends every session and deletes the app's own data:
+Nestbox's folder list, settings and history, Claude Code's settings and conversations, and the sign-in. Make a backup of
+the app first if you may want them again (see [Folders and backups](#folders-and-backups)).
+
+These stay until you remove them yourself:
+
+- your folders with their files, `/share/nestbox/terminal` included;
+- the script `nestbox_run`, and automations that use it;
+- the repository in the app store, under **⋮ → Repositories**;
+- the integration, if you use it: see [Remove](https://github.com/KitSprout/nestbox-ha#remove).
+
+Entities the app wrote itself are `unavailable` until the next restart of Home Assistant, and then gone.
+
 ## Security
 
 - Nestbox and its sessions run as root in the app's container, and Claude Code's sandbox does not start there. A
-  session's commands can change anything mapped writable, Home Assistant's configuration included; your confirmations
-  in Claude Code are the guard (not for runs from automations, below). In `/addons` a session can also write local apps, which the Supervisor builds and
-  runs once you install them from the app store: read what a local app asks for before installing it.
+  session's commands can change anything mapped writable, Home Assistant's configuration included; your confirmations in
+  Claude Code are the guard (not for runs from automations, below). In `/addons` a session can also write local apps,
+  which the Supervisor builds and runs once you install them from the app store: read what a local app asks for before
+  installing it.
 - Managed settings deny Claude Code's file tools on Home Assistant's secrets and credentials; shell commands are not
   covered by them.
 - The panel is for administrators only.
 - With `ha_runs` on, whoever can start the script or fire the event `nestbox_run` can have Claude Code work in a folder
-  Nestbox lists: Home Assistant administrators by the event; every Home Assistant user, and voice assistants, through
-  the script; and other apps that may use Home Assistant's API. In `-p` your confirmations do not guard a run; the
-  folder's Claude Code settings do. Turn `ha_runs` off if that is too much. Prompts and answers are kept in Home
-  Assistant's history and backups. An automation that repeats a run can use up your usage limits: give it a condition.
+  Nestbox lists: Home Assistant administrators by the event or the integration's action; every Home Assistant user, and
+  voice assistants, through the script; and other apps that may use Home Assistant's API. In `-p` your confirmations do
+  not guard a run; the folder's Claude Code settings do. Turn `ha_runs` off if that is too much. Prompts and answers are
+  kept in Home Assistant's history and backups. An automation that repeats a run can use up your usage limits: give it a
+  condition.
 - With `supervisor_api` on, a session can also install, update, start and stop apps, this one included, and read and
   change Home Assistant's state through its API, as your confirmations in Claude Code allow. Managed settings deny
   the file tools on the files that hold the token; a shell command can still read them. Turned off, the option gives
@@ -348,7 +368,7 @@ are idle.
 
 ## Support
 
-Open an [issue](https://github.com/KitSprout/nestbox-ha/issues) for a problem with the app, or in
+Open an [issue](https://github.com/KitSprout/nestbox-ha/issues) for a problem with the app or the integration, or in
 [Nestbox](https://github.com/KitSprout/nestbox/issues) for one with Nestbox itself. Report a vulnerability privately,
 as [SECURITY.md](https://github.com/KitSprout/nestbox-ha/blob/main/SECURITY.md) says.
 

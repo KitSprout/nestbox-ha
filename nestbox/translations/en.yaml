@@ -53,11 +53,12 @@ configuration:
     name: Nestbox in Home Assistant
     description: >-
       Nestbox's status, login, folders, events that need you, sessions waiting and usage as
-      sensor.nestbox_* entities, with history, written by the app while no integration in Home Assistant has
-      them. Applied at the app's start.
+      sensor.nestbox_* entities, with history, written by the app. Where the integration nestbox is set up,
+      the entities come from it, whatever this option says. Applied at the app's start.
   ha_runs:
     name: Runs from automations
     description: >-
-      The event nestbox_run (the script in the app's documentation) runs Claude Code with a prompt in a
-      folder Nestbox lists and answers with the result; this spends usage only when your automations ask.
+      The event nestbox_run, sent by the script in the app's documentation or by the integration's action
+      nestbox.run, runs Claude Code with a prompt in a folder Nestbox lists and answers with the result;
+      this spends usage only when your automations ask.
       Off, a request is answered disabled. Applied at the app's start.
