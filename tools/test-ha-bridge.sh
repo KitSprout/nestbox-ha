@@ -74,6 +74,8 @@ cat > "$work/app/start" <<'START'
 # What the app's other services have done before the bridge starts, then the service itself.
 mkdir -p /run/nestbox /data/nestbox/bin /data/nestbox/state /data/work
 echo /test/ha/ha.sock > /run/nestbox/ha-socket
+# As in seed.sh, the app's slug is asked for before the bridge can get a request.
+( . /opt/nestbox/env.sh; rm -f "$NB_SELF"; nb_self /test/ha/ha.sock )
 cp /test/app/nestbox /data/nestbox/bin/nestbox
 chmod 755 /data/nestbox/bin/nestbox
 touch /data/nestbox/state/s6-keeper.env
@@ -302,7 +304,8 @@ done
 scenario "no slug yet, the integration is installed"
 rm "$dir/self"
 app -e MANIFEST=1
-within 10 "the question for the slug" asked_who_it_is 4
+# Once before the bridge starts, then at least four times by the bridge.
+within 10 "the question for the slug" asked_who_it_is 5
 now "data went without a slug" test "$(pushes)" -eq 0
 now "states were written" nothing_written
 put self "$self"
