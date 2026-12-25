@@ -57,5 +57,5 @@ actions:
     data:
       title: "Nestbox: {{ 'settled' if settled else 'needs you' }}{{ ' (' ~ folder ~ ')' if folder }}"
       message: >-
-        {{ trigger.to_state.attributes.what }}
+        {{ 'No longer the case: ' if settled }}{{ trigger.to_state.attributes.what }}
         {{ '' if settled else trigger.to_state.attributes.todo }}

@@ -60,7 +60,8 @@ actions:
       resets_at: "{{ trigger.to_state.attributes.resets_at or '' }}"
   - action: !input notify_action
     data:
-      title: "{{ trigger.to_state.name }}: {{ trigger.to_state.state }} %"
+      # The number first: a phone cuts a long title.
+      title: "Nestbox: {{ trigger.to_state.state }} % used"
       message: >-
-        More than {{ '%g' | format(trigger.above) }} % is used.
+        {{ trigger.to_state.name }}: more than {{ '%g' | format(trigger.above) }} % is used.
         {% if resets_at %}It resets on {{ as_timestamp(resets_at) | timestamp_custom('%Y-%m-%d %H:%M') }}.{% endif %}

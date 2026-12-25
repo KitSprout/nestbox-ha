@@ -110,7 +110,7 @@ async def test_attention(
     assert await post(client, payload) == 200
     await hass.async_block_till_done()
     assert sent(calls) == [
-        ("Nestbox: settled", "The login ends soon."),
+        ("Nestbox: settled", "No longer the case: The login ends soon."),
         ("Nestbox: needs you (entry)", "The folder is down. Sign in again."),
         ("Nestbox: needs you", "The login ends soon. Sign in again."),
     ]
@@ -212,8 +212,8 @@ async def test_usage(
     assert await reads(80) == []
     assert await reads(82) == [
         (
-            "Nestbox Usage, weekly, all models: 82 %",
-            "More than 80 % is used. It resets on 2026-12-28 05:00.",
+            "Nestbox: 82 % used",
+            "Nestbox Usage, weekly, all models: more than 80 % is used. It resets on 2026-12-28 05:00.",
         )
     ]
     # Not at each new value, nor when the sensor had none for a while.
