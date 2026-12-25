@@ -18,7 +18,7 @@ events, actions and repairs. Nestbox itself is described at [KitSprout/nestbox](
 4. The panel sets Nestbox up: it downloads and verifies Claude Code, then shows a sign-in link. Open it, sign in with
    a Claude account that can use Remote Control, and paste the code back into the panel.
 5. The entry, Nestbox's own folder, appears in the Claude app under your Home Assistant host's name. Ask the
-   entry there to add folders, or run `nestbox add <path>` in the panel.
+   entry there to add folders, or press `Ctrl+C` twice in the panel for a shell and run `nestbox add <path>`.
 
 ## The panel
 

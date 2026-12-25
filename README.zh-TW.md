@@ -197,7 +197,7 @@ Nestbox 和它的 session 在 app 的容器裡以 root 執行，Claude Code 的�
 
 ## 文件
 
-- [App 說明文件（英文）](nestbox/DOCS.md)：面板、每個選項、自動化要求的執行、更新、資料夾與限制（也是 app 的 「相關文件」分頁）。
+- [App 說明文件（英文）](nestbox/DOCS.md)：面板、每個選項、自動化要求的執行、更新、資料夾與限制（也是 app 的「相關文件」分頁）。
 - [App 變更紀錄（英文）](nestbox/CHANGELOG.md)：每個 app 版本改了什麼（更新前 Home Assistant 會顯示）。整合的變更列在它的[發行版（英文）](https://github.com/KitSprout/nestbox-ha/releases)。
 - [開發（英文）](docs/development.md)：儲存庫結構、試用變更、檢查與發行。
 - [參與（英文）](CONTRIBUTING.md)：如何提出變更，以及 pull request 要具備什麼。
