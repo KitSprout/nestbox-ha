@@ -4,7 +4,7 @@ Nestbox keeps one Claude Code Remote Control service running for each folder you
 app on your phone as `<host>/<folder>`, under your own Claude account, and comes back by itself after a crash, a lost
 network or a restart. This app runs Nestbox on your Home Assistant host and adds a sidebar panel for its setup, its
 sign-in and Claude Code in the browser. The app works on its own; the integration `nestbox`, which is [installed
-separately](https://github.com/KitSprout/nestbox-ha#3-add-the-integration), gives Home Assistant more entities, and
+separately](https://github.com/KitSprout/nestbox-ha#install), gives Home Assistant more entities, and
 events, actions and repairs. Nestbox itself is described at [KitSprout/nestbox](https://github.com/KitSprout/nestbox).
 
 ## Installation

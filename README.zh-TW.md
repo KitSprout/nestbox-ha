@@ -43,44 +43,47 @@
 
 ## 安裝
 
-需要 amd64 或 aarch64 上的 Home Assistant OS，以及能使用 Remote Control 的 Claude 帳號；整合另需 Home Assistant 2026.12.0 或更新的版本。
-
-也可以從步驟 3 開始：沒有安裝 Nestbox app 時，整合會安裝它，完成後再進行步驟 2。
-
-### 1. 安裝 app
-
-[![在你的 Home Assistant 開啟這個 app。](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
-
-詢問是否加入這個儲存庫時按確認，再安裝並啟動 app。App 會在你的主機上建置，需要數分鐘。
-
-不使用按鈕時，進入「設定 → 應用程式 → 安裝應用程式 → ⋮ → 管理存放庫」，加入 `https://github.com/KitSprout/nestbox-ha`，再到商店開啟 **Nestbox**。
-
-### 2. 登入並加入資料夾
-
-1. 開啟側邊欄的 **Nestbox**；若沒有出現，請在 app 的頁面開啟「於側邊欄顯示」。面板會下載並驗證 Claude Code，再顯示登入連結。
-2. 登入，並將代碼貼回面板。`entry` 是 Nestbox 自己的資料夾，接著會出現在 Claude app 裡，列在你的 Home Assistant 主機名稱底下。
-3. 加入第一個資料夾：在 Claude app 中請 `entry` 加入，或在面板按兩次 `Ctrl+C` 進入命令列，再執行 `nestbox add /config`。`/config` 是 Home Assistant 的設定資料夾，也可以加入 `/share`、`/media` 與 `/addons` 裡的資料夾。
-
-### 3. 加入整合
+需要 amd64 或 aarch64 上的 Home Assistant OS、Home Assistant 2026.12.0 或更新的版本，以及能使用 Remote Control 的 Claude 帳號。
 
 [![在你的 Home Assistant 的 Marketplace 開啟這個儲存庫。](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&repository=nestbox-ha&category=integration)
 
-Nestbox 在 Home Assistant 的 Marketplace 中屬於自訂儲存庫，Home Assistant 會要求你先連接 GitHub 帳號；連接後再開啟一次連結。加入儲存庫，開啟 **Nestbox**，再按「安裝」。不使用按鈕時，進入「設定 → Marketplace → 從連結新增」，輸入 `https://github.com/KitSprout/nestbox-ha`。
+如果 Home Assistant 要求先連接 GitHub 帳號，請連接後再按一次按鈕。
 
-不使用 Marketplace 時，將這個儲存庫的 `custom_components/nestbox` 資料夾複製到 Home Assistant 設定資料夾的 `custom_components` 中，再重新啟動 Home Assistant。
+1. 確認加入儲存庫，再按「安裝」。
+2. 設定視窗會開啟。按「傳送」，它會安裝並啟動 Nestbox app，需要數分鐘。
+3. 從最後一頁開啟面板，或開啟側邊欄的 **Nestbox**。用面板顯示的連結登入 Claude，並將代碼貼回面板。
 
-如果設定頁沒有自動開啟，接著設定整合：
+設定中的「在側邊欄顯示」會將面板加入側邊欄。已安裝的 app 會直接使用，停止中的會先啟動；有多個 app 時，請在「App」選擇一個。
 
-[![在你的 Home Assistant 加入這個整合。](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nestbox)
+`entry` 是 Nestbox 自己的資料夾，現在會出現在 Claude app 裡，列在你的 Home Assistant 主機名稱底下。要在其他資料夾工作時，請 `entry` 加入，例如 Home Assistant 的設定資料夾 `/config`。
 
-或進入「設定 → 裝置與服務 → 增加整合 → Nestbox」。已安裝的 app 會直接使用，停止中的 app 會先啟動。只有需要你決定時，設定才會詢問：
+<details>
+<summary>只安裝 app，不安裝整合</summary>
 
-| 詢問內容 | 出現時機 | 說明 |
-| --- | --- | --- |
-| 安裝 Nestbox，含「在側邊欄顯示」 | 沒有安裝 Nestbox app | 按下「傳送」後，會將這個儲存庫加入 app 商店，再安裝並啟動 app。期間若關閉頁面，安裝仍會繼續：再新增一次整合即可完成設定 |
-| 「App」 | 安裝了多個 Nestbox app | 要設定的 app；每個 app 各新增一次整合 |
+Home Assistant 2026.12.0 之前的版本也能使用。
 
-App 先前寫入的實體會保留原本的 entity ID 與歷史紀錄。
+[![在你的 Home Assistant 開啟這個 app。](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
+
+1. 確認加入這個儲存庫，再安裝並啟動 app。App 會在你的主機上建置，需要數分鐘。
+2. 開啟側邊欄的 **Nestbox**，依上方步驟 3 登入。如果側邊欄沒有出現，請在 app 的頁面開啟「於側邊欄顯示」。
+
+之後仍可加入整合：它會使用已安裝的 app，實體也會保留原本的 entity ID 與歷史紀錄。
+
+</details>
+
+<details>
+<summary>按鈕無法使用，或設定視窗沒有開啟</summary>
+
+- **設定**：進入「設定 → 裝置與服務 → 增加整合 → Nestbox」，或按：
+
+  [![在你的 Home Assistant 加入這個整合。](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nestbox)
+
+  如果安裝期間關閉了頁面，這樣就能完成設定。安裝了多個 Nestbox app 時，每個 app 各新增一次整合。
+- **整合**：進入「設定 → Marketplace → 從連結新增」，輸入 `https://github.com/KitSprout/nestbox-ha`。不使用 Marketplace 時，將這個儲存庫的 `custom_components/nestbox` 資料夾複製到 Home Assistant 設定資料夾的 `custom_components` 中，再重新啟動 Home Assistant。
+- **App**：進入「設定 → 應用程式 → 安裝應用程式 → ⋮ → 管理存放庫」，加入 `https://github.com/KitSprout/nestbox-ha`，再到商店開啟 **Nestbox**。
+- **不透過 Claude app 加入資料夾**：在面板按兩次 `Ctrl+C` 進入命令列，再執行 `nestbox add /config`；也可以加入 `/share`、`/media` 與 `/addons` 裡的資料夾。
+
+</details>
 
 ## 實體與事件
 
@@ -175,7 +178,7 @@ App 每 30 秒查詢一次 Nestbox，並在主機內將結果送給整合；整�
 | 另一個 Nestbox app 正在執行，但尚未設定整合 | 從修復提示設定，或忽略 |
 
 - **操作失敗**：錯誤訊息會說明該怎麼做。
-- **無法安裝 app**：設定頁會顯示原因。再新增一次整合重試，或依[步驟 1](#1-安裝-app) 安裝 app。
+- **無法安裝 app**：設定頁會顯示原因。再新增一次整合重試，或先[只安裝 app](#安裝)。
 - **回報問題**：開啟 [issue](https://github.com/KitSprout/nestbox-ha/issues)，附上 app 的日誌，以及從「設定 → 裝置與服務 → Nestbox → ⋮ → 下載診斷資料」取得的檔案。檔案不含標題、位址，以及資料夾、主機與帳號的名稱。
 
 ## 更新
