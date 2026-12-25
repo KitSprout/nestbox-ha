@@ -3,9 +3,9 @@
 Nestbox keeps one Claude Code Remote Control service running for each folder you list. Each folder is in the Claude
 app on your phone, under **Code → Devices** and your Home Assistant host, in your own Claude account, and comes back
 by itself after a crash, a lost network or a restart. This app runs Nestbox on your Home Assistant host and adds a
-sidebar panel for its setup, its sign-in and Claude Code in the browser. The app works on its own; the integration
-`nestbox`, which is [installed separately](https://github.com/KitSprout/nestbox-ha#install), gives Home Assistant more
-entities, and events, actions and repairs. Nestbox itself is described at
+panel for its setup, its sign-in and Claude Code in the browser. The app works on its own. The integration `nestbox`,
+which is [installed separately](https://github.com/KitSprout/nestbox-ha#the-integration-for-automations), makes Nestbox
+easier to use in automations: an action, events, blueprints, repairs and more sensors. Nestbox itself is described at
 [KitSprout/nestbox](https://github.com/KitSprout/nestbox).
 
 ## Installation
@@ -15,11 +15,12 @@ entities, and events, actions and repairs. Nestbox itself is described at
    [![Open this app in your Home Assistant instance.](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
 
 2. Select **Install**, then **Start**.
-3. Open **Nestbox** in the sidebar. If it is not there, turn on **Show in sidebar** on the app's page.
+3. Select **Open Web UI** on the app's page. To have the panel in the sidebar too, turn on **Show in sidebar** there.
 4. The panel sets Nestbox up: it downloads and verifies Claude Code, then shows a sign-in link. Open it, sign in with
    a Claude account that can use Remote Control, and paste the code back into the panel.
 5. In the Claude app, under Code, Devices, your Home Assistant host, choose `nestbox-entry`, Nestbox's own folder, and
-   ask it to add folders. Or press `Ctrl+C` twice in the panel for a shell and run `nestbox add <path>`.
+   ask it to add folders, such as `/config`, and approve that. Or press `Ctrl+C` twice in the panel for a shell and
+   run `nestbox add <path>`.
 
 ## The panel
 
@@ -33,7 +34,9 @@ entities, and events, actions and repairs. Nestbox itself is described at
   with **Paste**; `Ctrl+V` pastes too. Claude Code can copy to the clipboard; programs in the panel cannot read it.
 - **Your own tmux settings** go in `/data/home/.tmux.local.conf`.
 - **Sign-in.** When the Claude sign-in has expired, the next panel window that starts renews it. Nestbox also reminds
-  you in its last week, in `nestbox status` and in the entry.
+  you in its last week, in `nestbox status` and in the entry. Claude can also refuse Remote Control to a sign-in that is
+  valid, for example from a device your organization does not trust: the next window then says so and asks once whether
+  to sign in again.
 
 ## Configuration
 
@@ -189,6 +192,34 @@ is set up until you confirm it there.
 - While the app writes them, they go through Home Assistant's state API, so they have no device and cannot be renamed
   or given an area in the UI; use their entity ids.
 
+This automation notifies you when something in Nestbox needs you or a session waits for you. The end of the sign-in is
+among it, from seven days before. With the integration you can use its
+[blueprints](https://github.com/KitSprout/nestbox-ha#blueprints) instead.
+
+```yaml
+alias: Nestbox needs you
+triggers:
+  - trigger: state
+    entity_id:
+      - sensor.nestbox_events_open
+      - sensor.nestbox_sessions_waiting
+    not_from:
+      - unavailable
+      - unknown
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.from_state is not none and trigger.to_state is not none
+         and trigger.to_state.state | int(0) > trigger.from_state.state | int(0) }}
+actions:
+  - action: notify.notify
+    data:
+      title: Nestbox needs you
+      message: >-
+        Sessions waiting: {{ states('sensor.nestbox_sessions_waiting') }}.
+        {{ (state_attr('sensor.nestbox_events_open', 'briefs') or []) | join('; ') }}
+```
+
 ## Runs from automations
 
 With `ha_runs` on, an automation or script can ask Claude Code a question in a folder Nestbox lists and use the
@@ -295,9 +326,13 @@ with a default, such as `r.result | default('')`. `status` is one of:
 
 - The app version is the Nestbox version it ships; a fourth number is a change of the app only. Nestbox never updates
   itself in this app, so it changes only when you update the app.
-- After an app update, the app runs the new Nestbox's install by itself and Nestbox restarts on it; the log ends with
-  `now on Nestbox <version>`. If the Claude sign-in has expired, open the panel to finish. `nestbox status` shows the
-  version in use.
+- After an app update, the app runs the new Nestbox's install by itself and Nestbox restarts on it; the log then says
+  `now on Nestbox <version>`. If it says `the update did not finish`, open the panel: a new window signs you in again if
+  needed and finishes the update. `nestbox status` shows the version in use, and whether the folders are online.
+- Open the panel once after an update. If it asks you to, sign in to Claude; until then the folders are offline and
+  runs from automations end with `error`.
+- There is no way back to an earlier version: Home Assistant offers only newer ones, and restoring a backup of the app
+  needs a sign-in too (see [Folders and backups](#folders-and-backups)).
 - Each update restarts the app, so every folder is briefly offline together.
 
 ## The host's name

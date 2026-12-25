@@ -24,9 +24,10 @@ list. Each folder is in the Claude app on your phone, under **Code → Devices**
 Claude account, and comes back by itself after a crash, a lost network or a restart. This repository holds two parts for
 Home Assistant:
 
-- **The app** runs Nestbox on your Home Assistant host, with a sidebar panel for setup, sign-in and Claude Code.
-- **The integration** gives Home Assistant Nestbox's state, events and actions, and can install the app for you. The app
-  also works without it.
+- **The app** runs Nestbox on your Home Assistant host, with a panel for setup, sign-in and Claude Code. It is what you
+  install, and works on its own.
+- **The integration** makes Nestbox easier to use in automations: an action, events, ready-made notifications and
+  repairs. You can add it to the app at any time.
 
 <p align="center">
   📖 <a href="nestbox/DOCS.md">App documentation</a> ·
@@ -44,67 +45,73 @@ Home Assistant:
 - **Work in your folders from your phone**, in the Claude app, Home Assistant's configuration included if you list it.
 - **Use Claude Code in the browser**: each window of the panel runs it in tmux and keeps running when the page is
   closed.
-- **Be told when you are needed**: a session waits for you, the sign-in has ended, a folder is down.
-- **Let automations ask Claude Code**: a prompt in one of your folders, and the answer in a variable.
+- **Be told when you are needed**: a session waits for you, the sign-in has ended, a folder is down. The integration
+  brings blueprints for this.
+- **Let automations ask Claude Code**: a prompt in one of your folders, and the answer in a variable. With the
+  integration this is an action; without it, a script you add once.
 - **Follow your usage limits** on a dashboard, with history.
 
 ## Install
 
-You need Home Assistant OS on amd64 or aarch64, Home Assistant 2026.12.0 or later, and a Claude account that can use
-Remote Control.
+You need Home Assistant OS on amd64 or aarch64, and a Claude account that can use Remote Control. Install the app; add
+the integration if you use automations.
 
-[![Open this repository in the Marketplace of your Home Assistant instance.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&repository=nestbox-ha&category=integration)
-
-If Home Assistant asks you to connect a GitHub account first, do so and select the button again.
-
-1. Confirm adding the repository, then select **Install**.
-2. The setup opens. Select **Submit**: it installs and starts the Nestbox app, which takes several minutes.
-3. Open the panel from the last page, or **Nestbox** in the sidebar. Sign in to Claude with the link it shows, and paste
-   the code back into the panel.
-
-In the setup, **Show in the sidebar** adds the panel to the sidebar. An app that is already installed is used as it is,
-and started if it is stopped; with several, choose one under **App**.
-
-Then, in the Claude app under **Code → Devices**, choose your Home Assistant host and `nestbox-entry`, Nestbox's own
-folder, and write the first message. To work in another folder, such as `/config`, Home Assistant's configuration, ask
-there to add it.
-
-<details>
-<summary>The app alone, without the integration</summary>
-
-This also works before Home Assistant 2026.12.0.
+### The app
 
 [![Open this app in your Home Assistant instance.](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
 
 1. Confirm adding this repository, then select **Install** and **Start**. The app is built on your host, which takes
    several minutes.
-2. Open **Nestbox** in the sidebar and sign in as in step 3 above. If it is not in the sidebar, turn on **Show in
-   sidebar** on the app's page.
+2. Select **Open Web UI** on the app's page. Sign in to Claude with the link the panel shows, and paste the code back
+   into the panel. To have the panel in the sidebar too, turn on **Show in sidebar** on the app's page.
+3. In the Claude app under **Code → Devices**, choose your Home Assistant host and `nestbox-entry`, Nestbox's own
+   folder, and write the first message. To work in another folder, such as `/config`, Home Assistant's configuration,
+   ask there to add it, and approve that.
 
-You can add the integration later: it uses the installed app, and the entities keep their entity ids and their history.
+### The integration, for automations
 
-</details>
+The app alone already gives Home Assistant [sensors, and runs from automations](nestbox/DOCS.md#nestbox-in-home-assistant).
+With the integration you also get:
+
+- the action `nestbox.run` in the automation editor, with a menu of your folders and the answer in a variable;
+- events for a session that waits, something that needs you and a run that ended, and [blueprints](#blueprints) that send
+  you a notification;
+- repairs that say what is wrong and what to do;
+- more sensors, and one device whose entities you can rename and give an area.
+
+It needs Home Assistant 2026.12.0 or later.
+
+[![Open this repository in the Marketplace of your Home Assistant instance.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&repository=nestbox-ha&category=integration)
+
+1. Confirm adding the repository, then select **Install**. If Home Assistant asks you to connect a GitHub account first,
+   do so and select the button again.
+2. The setup opens and takes the app you installed; its entities keep their entity ids and their history. If the app is
+   stopped, the setup asks before it starts it; with several apps, choose one under **App**. Without an app it shows how
+   to install it.
 
 <details>
 <summary>A button does not work, or the setup did not open</summary>
 
-- **The setup:** go to **Settings → Devices & services → Add integration → Nestbox**, or select:
-
-  [![Add the integration to your Home Assistant instance.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nestbox)
-
-  If you closed the page during the installation, this finishes the setup. With several Nestbox apps installed, add the
-  integration once for each.
+- **The app:** go to **Settings → Apps → Install app → ⋮ → Repositories**, add
+  `https://github.com/KitSprout/nestbox-ha`, and open **Nestbox** in the store.
 - **The integration:** go to **Settings → Marketplace → Add from link** and enter
   `https://github.com/KitSprout/nestbox-ha`. Without the Marketplace, copy the folder `custom_components/nestbox` of this
   repository into `custom_components` in Home Assistant's configuration folder, and restart Home Assistant.
-- **The app:** go to **Settings → Apps → Install app → ⋮ → Repositories**, add
-  `https://github.com/KitSprout/nestbox-ha`, and open **Nestbox** in the store.
+- **The setup:** select **Add** on the Nestbox card under **Settings → Devices & services**, which is there while the app
+  runs, or go to **Add integration → Nestbox** there, or select:
+
+  [![Add the integration to your Home Assistant instance.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nestbox)
+
+  With several Nestbox apps installed, add the integration once for each.
 - **A folder without the Claude app:** press `Ctrl+C` twice in the panel for a shell and run `nestbox add /config`;
   `/share`, `/media` and `/addons` are there too.
 
 </details>
 
 ## Entities and events
+
+This section and the next two are about the integration; what the app gives without it is in
+[Nestbox in Home Assistant](nestbox/DOCS.md#nestbox-in-home-assistant).
 
 The integration makes one device for each app. `<name>` is the folder's short name in lowercase, with other characters
 as `_`, and `<kind>` a usage limit such as `weekly_all`. The names shown follow the system's language; the entity ids do
@@ -166,7 +173,7 @@ What each `status` means, when the action fails instead, and how to do the same 
 
 ## Blueprints
 
-Each sends a notification through the action you choose, such as `notify.mobile_app_my_phone`.
+They need the integration. Each sends a notification through the action you choose, such as `notify.mobile_app_my_phone`.
 
 | Notifies you when | Import |
 | --- | --- |
@@ -199,17 +206,18 @@ Problems you can solve are in **Settings → System → Repairs**, and close by 
 
 | Repair | What to do |
 | --- | --- |
-| Finish setting up Nestbox; Add a folder to Nestbox | take the steps it lists in the panel. If you want no folder but `entry`, ignore the second one |
+| Finish setting up Nestbox; Add a folder to Nestbox | take the steps it lists. If you want no folder but `entry`, ignore the second one |
 | Nestbox is not signed in to Claude | open the panel and start a new window with **+**, which lets you sign in again |
+| Claude refuses Remote Control to Nestbox | sign in again from a device you trust, or ask the administrator of your organization |
 | Nestbox ended with an error | start the app from the repair, which appears once this state has lasted 10 minutes; an app you stopped yourself gives no repair |
 | Nestbox sends no data | update the app; its log can say more |
 | Nestbox, or the integration, is too old for the other | update the one it names |
-| Nestbox is not installed any more | install the app again from the repair, or remove the entry |
+| Nestbox is not installed any more | install the app again with the steps the repair shows, or remove the entry |
 | Another Nestbox app runs without an entry | set it up from the repair, or ignore it |
 
 - **An action fails:** its error says what to do.
-- **The setup could not install the app:** it shows the reason. Add the integration again to try once more, or install
-  [the app alone](#install) first.
+- **The setup does not find the app:** while the app is being built it is not installed yet. Wait until its page shows
+  **Start**, start it, and select **Submit** again.
 - **To report a problem**, open an [issue](https://github.com/KitSprout/nestbox-ha/issues) with the app's log and the
   file from **Settings → Devices & services → Nestbox → ⋮ → Download diagnostics**. The file leaves out titles,
   addresses, and the names of folders, the host and the account.
@@ -228,7 +236,8 @@ Both parts appear under **Settings → System → Updates** and are updated apar
 1. **The integration:** in **Settings → Devices & services → Nestbox**, select **⋮ → Delete**, which removes the device
    and its entities. Then uninstall the integration in the Marketplace, or delete the folder
    `custom_components/nestbox`, and restart Home Assistant. An app that is still installed goes on running and writes
-   its own entities again (option `ha_entities`), with their original entity ids where you had changed one.
+   its own entities again (option `ha_entities`), with their original entity ids where you had changed one. What only the
+   integration has, such as `sensor.nestbox_login_expires` and the events, is gone.
 2. **The app:** see [Removing the app](nestbox/DOCS.md#removing-the-app), which also says what stays.
 3. **Automations** made from the blueprints, and the blueprints you imported, stay until you delete them.
 
