@@ -20,8 +20,9 @@
 **Keeps Claude Code Remote Control running for your folders, on your Home Assistant host.**
 
 [Nestbox](https://github.com/KitSprout/nestbox) keeps one Claude Code Remote Control service running for each folder you
-list, so each folder is in the Claude app on your phone as `<host>/<folder>`, under your own Claude account, and comes
-back by itself after a crash, a lost network or a restart. This repository holds two parts for Home Assistant:
+list. Each folder is in the Claude app on your phone, under **Code → Devices** and your Home Assistant host, in your own
+Claude account, and comes back by itself after a crash, a lost network or a restart. This repository holds two parts for
+Home Assistant:
 
 - **The app** runs Nestbox on your Home Assistant host, with a sidebar panel for setup, sign-in and Claude Code.
 - **The integration** gives Home Assistant Nestbox's state, events and actions, and can install the app for you. The app

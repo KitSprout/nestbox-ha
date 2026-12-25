@@ -1,11 +1,12 @@
 # Home Assistant app: Nestbox
 
-Nestbox keeps one Claude Code Remote Control service running for each folder you list, so each folder is in the Claude
-app on your phone as `<host>/<folder>`, under your own Claude account, and comes back by itself after a crash, a lost
-network or a restart. This app runs Nestbox on your Home Assistant host and adds a sidebar panel for its setup, its
-sign-in and Claude Code in the browser. The app works on its own; the integration `nestbox`, which is [installed
-separately](https://github.com/KitSprout/nestbox-ha#install), gives Home Assistant more entities, and
-events, actions and repairs. Nestbox itself is described at [KitSprout/nestbox](https://github.com/KitSprout/nestbox).
+Nestbox keeps one Claude Code Remote Control service running for each folder you list. Each folder is in the Claude
+app on your phone, under **Code → Devices** and your Home Assistant host, in your own Claude account, and comes back
+by itself after a crash, a lost network or a restart. This app runs Nestbox on your Home Assistant host and adds a
+sidebar panel for its setup, its sign-in and Claude Code in the browser. The app works on its own; the integration
+`nestbox`, which is [installed separately](https://github.com/KitSprout/nestbox-ha#install), gives Home Assistant more
+entities, and events, actions and repairs. Nestbox itself is described at
+[KitSprout/nestbox](https://github.com/KitSprout/nestbox).
 
 ## Installation
 
@@ -178,7 +179,7 @@ is set up until you confirm it there.
 | `sensor.nestbox_folder_<name>` | the folder's state: `online`, `starting`, `down`, `disabled`, `missing`, `needs_action` or `unknown` | `folder`, `reason`, `sessions` |
 | `sensor.nestbox_events_open` | how many of Nestbox's events need you | `briefs` |
 | `sensor.nestbox_sessions_waiting` | how many sessions wait for you | |
-| `sensor.nestbox_usage_<kind>` | percent used of a usage limit, such as `weekly_all`, from Nestbox's newest recorded reading; `unknown` when it has none | `resets_at`, `severity` |
+| `sensor.nestbox_usage_<kind>` | percent used of a usage limit, such as `weekly_all`, from Nestbox's newest recorded reading; gone while that reading gives no figures (with the integration: `unknown`) | `resets_at`, `severity` |
 | `sensor.nestbox_run` | `idle` or `running` (only with `ha_runs` on) | `running`, `queued` |
 
 - `<name>` is the folder's short name in lowercase, other characters as `_`. Usage entities appear once Nestbox has

@@ -20,6 +20,8 @@ before end and stay under the old one; read "Changed" first if you have sessions
 
 - The entry and the folders start with no session of their own: you open the first one in the Claude app, under Code,
   Devices, your computer. After the update they are offline for about five minutes, until Claude Code accepts this.
+  - Each of them then opens the event `folder_new_computer`, which counts as needing you. Archive the old sessions in
+    the Claude app if you do not want them, and close the event in the panel with `nestbox events ack <id>`.
   - To go on with sessions opened before, run in the panel, within about four hours after the update,
     `nestbox settings set folder.create_session true --folder <name>`, or for the entry
     `nestbox settings set entry.create_session true`. After about five minutes it is the earlier computer again.
@@ -49,7 +51,7 @@ Not released on its own: 0.4.0 is the first release with these changes.
   slug. An app does not answer a request that names another. The answer `nestbox_run_done` has `app` and `folder`.
 - The event `nestbox_action` asks for a folder's restart, an update or a backup and is answered with
   `nestbox_action_done`. The app only passes it on when Nestbox allows programs without a terminal to do this;
-  Nestbox 0.2.3 does not, so the answer is an error.
+  Nestbox 0.4.0 does not, so the answer is an error.
 
 ### Changed
 

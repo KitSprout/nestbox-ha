@@ -19,7 +19,7 @@
 
 **在你的 Home Assistant 主機上，讓每個資料夾的 Claude Code Remote Control 持續運作。**
 
-[Nestbox](https://github.com/KitSprout/nestbox/blob/main/README.zh-TW.md) 為你列出的每個資料夾執行一個 Claude Code Remote Control 服務，每個資料夾以 `<主機>/<資料夾>` 出現在手機的 Claude app 裡，用的是你自己的 Claude 帳號；當掉、斷網或重新啟動後都會自動恢復。這個儲存庫包含 Home Assistant 使用的兩個部分：
+[Nestbox](https://github.com/KitSprout/nestbox/blob/main/README.zh-TW.md) 為你列出的每個資料夾執行一個 Claude Code Remote Control 服務，每個資料夾都會出現在手機 Claude app 的「Code → Devices」中，列在你的 Home Assistant 主機底下，用的是你自己的 Claude 帳號；當掉、斷網或重新啟動後都會自動恢復。這個儲存庫包含 Home Assistant 使用的兩個部分：
 
 - **App** 在你的 Home Assistant 主機上執行 Nestbox，並提供用來設定、登入和使用 Claude Code 的側邊欄面板。
 - **整合**讓 Home Assistant 取得 Nestbox 的狀態、事件與操作，也能為你安裝 app。不安裝整合，app 也能使用。
