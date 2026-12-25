@@ -4,6 +4,10 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 ## 0.4.0
 
+**After the update, open the Nestbox panel once.** If it asks you to, sign in to Claude again; until then your folders are
+offline and runs from automations end with `error`. There is no way back to an earlier version, and a restored backup
+needs a sign-in too.
+
 With this update the entry and each folder become a new entry under Devices in the Claude app, once. Sessions opened
 before end and stay under the old one; read "Changed" first if you have sessions open that you want to go on with.
 
@@ -28,9 +32,13 @@ before end and stay under the old one; read "Changed" first if you have sessions
 - Claude Code in a panel window no longer appears in the Claude app by itself: the option `remote_control` is off by
   default. This also holds after an update, unless you have saved the app's options before. Type `/rc` in Claude Code to
   have one session there, or turn the option on.
+- When Claude refuses Remote Control to a sign-in that is valid, a new panel window says so and asks once whether to sign
+  in again.
 
 ### Fixed
 
+- An update whose install failed was logged as `now on Nestbox <version>`, and nothing finished it. The log now says that
+  it did not finish, and the next panel window, or else the next start of the app, finishes it.
 - From Nestbox: a usage reading stands under the account it was read from, also right after a change of login, and an
   event that ended or was acknowledged no longer counts as needing you.
 

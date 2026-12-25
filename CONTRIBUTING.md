@@ -19,13 +19,14 @@ change to Nestbox itself belongs in [KitSprout/nestbox](https://github.com/KitSp
 
     tools/check-public.sh                              # the public-text rules, on every file to be committed
     tools/check-public.sh --commits origin/main..HEAD  # the same on your commit messages
-    for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish tools/smoke-test.sh tools/test-ha-entities.sh tools/test-ha-payload.sh tools/test-ha-link.sh; do sh -n "$f"; done
+    for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish tools/smoke-test.sh tools/test-ha-entities.sh tools/test-ha-payload.sh tools/test-ha-link.sh tools/test-panel.sh; do sh -n "$f"; done
     bash -n tools/check-public.sh
     bash -n tools/test-ha-supervisor.sh
     bash -n tools/test-ha-bridge.sh
     tools/test-ha-entities.sh                          # the mapping to Home Assistant entities (needs jq)
     tools/test-ha-payload.sh                           # the data for an integration in Home Assistant (needs jq)
     tools/test-ha-link.sh                              # who writes the entities, by Home Assistant's answer, and which actions Nestbox allows
+    tools/test-panel.sh                                # the panel's sign-in, and the end of an update (needs jq)
 
 and for the Home Assistant integration, after `python -m pip install -r requirements_test.txt` (Python 3.14.2 or later):
 

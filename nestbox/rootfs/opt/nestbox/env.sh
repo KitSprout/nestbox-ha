@@ -14,6 +14,11 @@ NB_IMAGE_VERSION=$(cat /opt/nestbox/VERSION)
 NB_OPTIONS=/data/options.json
 NB_DEFAULT_FOLDER=/share/nestbox/terminal
 NB_ADDON_STATE=/data/addon
+# There from the begin of an update's install (update.sh) until one ended well; the link to the installed version moves
+# at the begin, so it tells nothing of the end.
+NB_UNFINISHED=$NB_ADDON_STATE/update-unfinished
+# There while update.sh runs that install.
+NB_UPDATING=/run/nestbox/updating
 # The option supervisor_api: the Supervisor's socket paths and token, written by seed.sh while the option is on
 # (sessions started after it get them; the login profile reads the same file).
 NB_API_ENV=$NB_ADDON_STATE/api.env
