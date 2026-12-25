@@ -2,6 +2,33 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
+## 0.4.0
+
+With this update the entry and each folder become a new entry under Devices in the Claude app, once. Sessions opened
+before end and stay under the old one; read "Changed" first if you have sessions open that you want to go on with.
+
+### Added
+
+- Nestbox 0.4.0 instead of 0.2.3 (it includes 0.2.4, 0.3.0 and 0.3.1). What the app gets from them:
+  - Extensions: programs that add commands to Nestbox and tools to its sessions, added in the panel with
+    `nestbox extensions add`. They can exchange messages with sessions and be given a report of the computer again and
+    again. The Alpine packages one needs go into the option `apk_packages`.
+  - A menu of Nestbox's settings: `nestbox settings set` without a key.
+  - `nestbox login` shows which account is in use, and `nestbox inbox` what happens next with each message that waits.
+
+### Changed
+
+- The entry and the folders start with no session of their own: you open the first one in the Claude app, under Code,
+  Devices, your computer. After the update they are offline for about five minutes, until Claude Code accepts this.
+  - To go on with sessions opened before, run in the panel, within about four hours after the update,
+    `nestbox settings set folder.create_session true --folder <name>`, or for the entry
+    `nestbox settings set entry.create_session true`. After about five minutes it is the earlier computer again.
+
+### Fixed
+
+- From Nestbox: a usage reading stands under the account it was read from, also right after a change of login, and an
+  event that ended or was acknowledged no longer counts as needing you.
+
 ## 0.2.3.2
 
 ### Added

@@ -1,9 +1,9 @@
 # Nestbox on Home Assistant.
-# The app version is the Nestbox version it ships (0.2.3); a packaging-only fix adds a fourth
-# number (0.2.3.1), which the Supervisor orders after 0.2.3 and before 0.2.4.
+# The app version is the Nestbox version it ships (0.4.0); a packaging-only fix adds a fourth
+# number (0.4.0.1), which the Supervisor orders after 0.4.0 and before 0.4.1.
 # Changing it: docs/development.md, "Moving to a new Nestbox release".
 name: Nestbox
-version: "0.2.3.2"
+version: "0.4.0"
 slug: nestbox
 description: Keeps Claude Code Remote Control running for the folders you list. Sidebar panel for setup, sign-in and a terminal with Claude.
 url: https://github.com/KitSprout/nestbox-ha
