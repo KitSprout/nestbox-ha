@@ -23,7 +23,6 @@ REPOSITORY = "https://github.com/KitSprout/nestbox-ha"
 STORE_SLUG = "44225ccf_nestbox"
 
 SLUG_ENDING = "_nestbox"
-DEVELOPMENT_SLUG = "local_nestbox_dev"
 
 STATE_STARTED = "started"
 STATE_ERROR = "error"
@@ -81,7 +80,7 @@ async def find_apps(hass: HomeAssistant) -> list[FoundApp]:
     return [
         FoundApp(app.slug, app.name, str(app.state))
         for app in apps
-        if app.slug.endswith(SLUG_ENDING) or app.slug == DEVELOPMENT_SLUG
+        if app.slug.endswith(SLUG_ENDING)
     ]
 
 

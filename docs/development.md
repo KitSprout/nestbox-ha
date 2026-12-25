@@ -30,9 +30,9 @@ Nestbox release. For using them, see the [README](../README.md) and the app's [D
 
 Copy the `nestbox/` folder into the host's local apps folder and install it from the app store's Local apps, as Home
 Assistant's [Your first app](https://contributors.home-assistant.io/apps/first-app/) describes. Give the copy its own
-`slug` and `name` in its `config.yaml` to keep it apart from an installed Nestbox app, and raise the version (a fourth
+`name` in its `config.yaml` to keep it apart from an installed Nestbox app, and raise the version (a fourth
 number) for the Supervisor to offer it an update. The integration finds an installed app by its slug, which has to end
-in `_nestbox` or be `local_nestbox_dev`, so the copy needs the slug `nestbox` or `nestbox_dev`.
+in `_nestbox`, so for a trial with it the copy keeps the slug `nestbox`; the Supervisor makes it `local_nestbox`.
 
 Two Nestbox apps on one Home Assistant write the same entity ids while no integration has them. For the integration,
 copy `custom_components/nestbox/` into `custom_components/` of Home Assistant's configuration folder and restart Home

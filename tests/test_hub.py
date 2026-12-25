@@ -266,10 +266,10 @@ async def test_other_folder_and_app_stay(
     config_entry: MockConfigEntry,
 ) -> None:
     """A folder goes by its exact name, and from its own app only."""
-    dev = make_entry("local_nestbox_dev", "Nestbox (dev)")
+    dev = make_entry("local_nestbox", "Nestbox (dev)")
     client = await start(hass, hass_client, config_entry, dev)
     both = folders(("foo", "foo"), ("Foo", "foo_2"))
-    second = both | {"app": {"slug": "local_nestbox_dev", "version": "0.2.3.2"}}
+    second = both | {"app": {"slug": "local_nestbox", "version": "0.2.3.2"}}
     assert await post(client, both) == 200
     assert await post(client, second) == 200
     others = registered(hass, dev)
@@ -316,7 +316,7 @@ async def _left_behind(client: TestClient) -> None:
         ({}, 200),
         ({"protocol": 2}, 426),
         ({"entities": None}, 400),
-        ({"app": {"slug": "local_nestbox_dev"}}, 409),
+        ({"app": {"slug": "local_nestbox"}}, 409),
     ],
 )
 async def test_state_left_behind(
