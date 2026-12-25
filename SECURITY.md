@@ -3,7 +3,7 @@
 ## Supported versions
 
 Security fixes go into the latest version of the app and of the integration only. Home Assistant shows them under
-**Settings → Updates**.
+**Settings → System → Updates**.
 
 ## Reporting a vulnerability
 

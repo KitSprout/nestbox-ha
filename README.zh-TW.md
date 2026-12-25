@@ -38,14 +38,14 @@
 - **從手機在你的資料夾中工作**：使用 Claude app；列入清單的話，也包括 Home Assistant 的設定資料夾。
 - **在瀏覽器使用 Claude Code**：面板的每個視窗都在 tmux 中執行 Claude Code，關閉網頁後繼續執行。
 - **需要你處理時收到通知**：session 等你回覆、登入已失效、資料夾未運作。
-- **讓自動化詢問 Claude Code**：在你的某個資料夾執行提示，答案存入變數。
+- **讓自動化詢問 Claude Code**：在你的某個資料夾執行提示詞，答案存入變數。
 - **在儀表板查看用量上限**，並保留歷史紀錄。
 
 ## 安裝
 
 需要 amd64 或 aarch64 上的 Home Assistant OS，以及能使用 Remote Control 的 Claude 帳號；整合另需 Home Assistant 2026.12.0 或更新的版本。
 
-也可以從步驟 3 開始：沒有安裝 Nestbox app 時，整合會安裝它。
+也可以從步驟 3 開始：沒有安裝 Nestbox app 時，整合會安裝它，完成後再進行步驟 2。
 
 ### 1. 安裝 app
 
@@ -59,7 +59,7 @@
 
 1. 開啟側邊欄的 **Nestbox**；若沒有出現，請在 app 的頁面開啟「於側邊欄顯示」。面板會下載並驗證 Claude Code，再顯示登入連結。
 2. 登入，並將代碼貼回面板。`entry` 是 Nestbox 自己的資料夾，接著會出現在 Claude app 裡，列在你的 Home Assistant 主機名稱底下。
-3. 加入第一個資料夾：在 Claude app 中請 `entry` 加入，或在面板執行 `nestbox add <路徑>`。
+3. 加入第一個資料夾：在 Claude app 中請 `entry` 加入，或在面板按兩次 `Ctrl+C` 進入命令列，再執行 `nestbox add /config`。`/config` 是 Home Assistant 的設定資料夾，也可以加入 `/share`、`/media` 與 `/addons` 裡的資料夾。
 
 ### 3. 加入整合
 
@@ -102,15 +102,13 @@ App 先前寫入的實體會保留原本的 entity ID 與歷史紀錄。
 | `event.nestbox_session` | `waiting`：session 等你回覆；`finished`：Claude 已回答，或背景工作已結束，因此經常發生 | `folder`、`title`、`address` |
 | `event.nestbox_run_finished` | 自動化要求的執行如何結束：`ok`、`error`、`timeout`、`busy`、`disabled`、`not_ready` 或 `interrupted` | `folder`、`duration_s` |
 
-重新啟動資料夾（`button.nestbox_restart_<name>`）、檢查並安裝 Claude Code 更新（`button.nestbox_check_update`）與立即備份（`button.nestbox_backup_now`）的按鈕，只有在 Nestbox 允許沒有終端機的程式執行這些動作時才會出現（Nestbox 的設定 `actions.unattended`）。沒有這項設定的 Nestbox 不會有按鈕。
-
 **選項。** 在「設定 → 裝置與服務 → Nestbox」按「設定」，可以變更「顯示 session 標題」，預設開啟。你的 Home Assistant 的每位使用者都能讀取實體的狀態，也就看得到標題；不想顯示時請關閉。
 
 ## 操作
 
 | 操作 | 說明 | 欄位 | 傳回 |
 | --- | --- | --- | --- |
-| `nestbox.run` | 讓 Claude Code 在資料夾中回答提示；每次執行都會消耗你的 Claude 用量 | `folder`、`prompt`；選填 `model`、`timeout`（1 到 3600 秒，預設 900） | `status`、`result`、`exit_code`、`duration_s`、`truncated` |
+| `nestbox.run` | 讓 Claude Code 在資料夾中回答提示詞；每次執行都會消耗你的 Claude 用量 | `folder`、`prompt`；選填 `model`、`timeout`（1 到 3600 秒，預設 900） | `status`、`result`、`exit_code`、`duration_s`、`truncated` |
 | `nestbox.get_sessions` | 列出執行中的 session | 選填 `folder`、`activity`（`turn`、`background`、`waiting`、`idle`） | `sessions`，每筆含 `title`、`address`、`folder`、`activity`、`model`、`context_percent`、`started_at` |
 | `nestbox.get_events` | 列出尚未解決、需要你處理的事件 | | `events`，每筆含 `id`、`code`、`folder`、`what`、`todo`、`started_at` |
 
@@ -157,7 +155,7 @@ App 每 30 秒查詢一次 Nestbox，並在主機內將結果送給整合；整�
 - 持續時間不到 30 秒的狀態可能不會被發現，例如 session 短暫的等待。
 - Home Assistant 或 app 啟動後，最多約一分鐘內實體無法使用，操作也會失敗。
 - 執行期間 Claude Code 無法請你確認，需要確認的工具會被拒絕。
-- 提示最長約 1 MB；答案超過約 24 KB 會被截斷，此時 `truncated` 為 `true`。
+- 提示詞最長約 1 MB；答案超過約 24 KB 會被截斷，此時 `truncated` 為 `true`。
 - 停止自動化不會停止它要求的執行：執行會繼續，並消耗用量。
 - 只有管理員與自動化可以使用 `nestbox.run`；其他使用者執行呼叫它的腳本時會被拒絕。另外兩個操作每位使用者都能使用。
 - 整合接手實體時（設定整合，以及停用後再啟用），沒有寫 `from:` 的狀態觸發器可能會觸發一次。
@@ -182,7 +180,7 @@ App 每 30 秒查詢一次 Nestbox，並在主機內將結果送給整合；整�
 
 ## 更新
 
-兩個部分都會出現在「設定 → 更新」，各自更新：
+兩個部分都會出現在「設定 → 系統 → 更新」，各自更新：
 
 - **App** 更新時會重新啟動，所有 session 也會跟著重新啟動。新的 Nestbox 隨 app 更新提供；Nestbox 在這裡不會自行更新。
 - **整合**由 Marketplace 更新，更新後需要重新啟動 Home Assistant。自行複製的整合需要自行替換。
@@ -199,7 +197,7 @@ Nestbox 和它的 session 在 app 的容器裡以 root 執行，Claude Code 的�
 
 ## 文件
 
-- [App 說明文件（英文）](nestbox/DOCS.md)：面板、每個選項、自動化要求的執行、更新、資料夾與限制（也是 app 的 Documentation 分頁）。
+- [App 說明文件（英文）](nestbox/DOCS.md)：面板、每個選項、自動化要求的執行、更新、資料夾與限制（也是 app 的 「相關文件」分頁）。
 - [App 變更紀錄（英文）](nestbox/CHANGELOG.md)：每個 app 版本改了什麼（更新前 Home Assistant 會顯示）。整合的變更列在它的[發行版（英文）](https://github.com/KitSprout/nestbox-ha/releases)。
 - [開發（英文）](docs/development.md)：儲存庫結構、試用變更、檢查與發行。
 - [參與（英文）](CONTRIBUTING.md)：如何提出變更，以及 pull request 要具備什麼。

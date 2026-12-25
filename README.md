@@ -50,7 +50,7 @@ back by itself after a crash, a lost network or a restart. This repository holds
 You need Home Assistant OS on amd64 or aarch64 and a Claude account that can use Remote Control; for the integration,
 Home Assistant 2026.12.0 or later.
 
-You can also begin with step 3: where no Nestbox app is installed, the integration installs it.
+You can also begin with step 3: where no Nestbox app is installed, the integration installs it. Then go on with step 2.
 
 ### 1. Install the app
 
@@ -68,7 +68,8 @@ Without the button, go to **Settings → Apps → Install app → ⋮ → Reposi
    downloads and verifies Claude Code, then shows a sign-in link.
 2. Sign in, and paste the code back into the panel. `entry`, Nestbox's own folder, appears in the Claude app under your
    Home Assistant host's name.
-3. Add your first folder: ask `entry` in the Claude app, or run `nestbox add <path>` in the panel.
+3. Add your first folder: ask `entry` in the Claude app, or press `Ctrl+C` twice in the panel for a shell and run
+   `nestbox add /config`. That is Home Assistant's configuration; `/share`, `/media` and `/addons` are there too.
 
 ### 3. Add the integration
 
@@ -116,10 +117,6 @@ not change.
 | `event.nestbox_attention` | `opened`: something needs you; `closed`: it no longer does | `code`, `folder`, `what`, `todo` |
 | `event.nestbox_session` | `waiting`: a session waits for you; `finished`: Claude has answered, or its background work has ended, so it comes often | `folder`, `title`, `address` |
 | `event.nestbox_run_finished` | how a run from an automation ended: `ok`, `error`, `timeout`, `busy`, `disabled`, `not_ready` or `interrupted` | `folder`, `duration_s` |
-
-Buttons to restart a folder (`button.nestbox_restart_<name>`), to check for and install Claude Code updates
-(`button.nestbox_check_update`) and to back up now (`button.nestbox_backup_now`) exist only while Nestbox lets programs
-without a terminal do this (its setting `actions.unattended`). A Nestbox without that setting has no buttons.
 
 **Option.** Under **Settings → Devices & services → Nestbox**, **Configure** has **Show the titles of sessions**, on by
 default. Every user of your Home Assistant can read the states of entities, so the titles too; turn it off to leave them
@@ -196,7 +193,7 @@ Problems you can solve are in **Settings → System → Repairs**, and close by 
 | --- | --- |
 | Finish setting up Nestbox; Add a folder to Nestbox | take the steps it lists in the panel. If you want no folder but `entry`, ignore the second one |
 | Nestbox is not signed in to Claude | open the panel and start a new window with **+**, which lets you sign in again |
-| Nestbox ended with an error | start the app from the repair, after 10 minutes in this state; one you stopped yourself gives no repair |
+| Nestbox ended with an error | start the app from the repair, which appears once this state has lasted 10 minutes; an app you stopped yourself gives no repair |
 | Nestbox sends no data | update the app; its log can say more |
 | Nestbox, or the integration, is too old for the other | update the one it names |
 | Nestbox is not installed any more | install the app again from the repair, or remove the entry |
@@ -211,7 +208,7 @@ Problems you can solve are in **Settings → System → Repairs**, and close by 
 
 ## Updates
 
-Both parts appear under **Settings → Updates** and are updated apart:
+Both parts appear under **Settings → System → Updates** and are updated apart:
 
 - **The app** restarts with an update, and every session with it. A new Nestbox comes with it; Nestbox never updates
   itself here.

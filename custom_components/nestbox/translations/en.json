@@ -350,11 +350,11 @@
   "issues": {
     "setup_unfinished": {
       "title": "Finish setting up {app}",
-      "description": "Nestbox is not set up yet. Open the [Nestbox panel]({panel}):\n\n1. Follow the steps there and sign in to Claude.\n2. Add your first folder: run `nestbox add` with the folder's path in the panel, or ask the session `entry` in the Claude app to add it."
+      "description": "Nestbox is not set up yet. Open the [Nestbox panel]({panel}):\n\n1. Follow the steps there and sign in to Claude.\n2. Add your first folder: press `Ctrl+C` twice in the panel for a shell and run `nestbox add` with the folder's path, or ask the session `entry` in the Claude app to add it."
     },
     "no_folder": {
       "title": "Add a folder to {app}",
-      "description": "Nestbox is set up, but the only folder on its list is `entry`, which is Nestbox's own. To add your first folder, run `nestbox add` with the folder's path in the [Nestbox panel]({panel}), or ask the session `entry` in the Claude app to add it.\n\nIf you need no other folder, ignore this repair."
+      "description": "Nestbox is set up, but the only folder on its list is `entry`, which is Nestbox's own. To add your first folder, press `Ctrl+C` twice in the [Nestbox panel]({panel}) for a shell and run `nestbox add` with the folder's path, or ask the session `entry` in the Claude app to add it.\n\nIf you need no other folder, ignore this repair."
     },
     "login_invalid": {
       "title": "{app} is not signed in to Claude",
