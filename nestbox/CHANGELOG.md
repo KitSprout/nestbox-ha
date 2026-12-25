@@ -26,6 +26,7 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 - A run from an automation with a prompt of more than about 64 KB was lost, and nobody answered it. The limit is now
   about 1 MB.
+- The log no longer gets a line `Terminated` each time the app's connection to Home Assistant ends.
 
 ## 0.2.3.1
 

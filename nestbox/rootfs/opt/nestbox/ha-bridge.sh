@@ -61,7 +61,7 @@ listen() {
         '{"id":1,"type":"subscribe_events","event_type":"nestbox_run"}' \
         '{"id":2,"type":"subscribe_events","event_type":"nestbox_action"}'
       sh -c 'echo $$ > /run/nestbox/ha/ws-hold.pid; exec sleep 2147483647'
-    } | websocat -t -E -B 1048576 --ping-interval 30 --ping-timeout 90 --ws-c-uri=ws://supervisor/core/websocket - \
+    } 2>/dev/null | websocat -t -E -B 1048576 --ping-interval 30 --ping-timeout 90 --ws-c-uri=ws://supervisor/core/websocket - \
           "ws-c:unix:$HA_SOCK" 2>/dev/null \
       | { while IFS= read -r line; do
             case $line in
