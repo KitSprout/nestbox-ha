@@ -13,17 +13,14 @@ import probatio
 
 from .app import (
     STORE_SLUG,
+    STORE_URL,
     FoundApp,
-    InstallFailedError,
     StartFailedError,
-    async_install_and_start,
     async_start,
     async_wait_for,
 )
 from .const import CONF_SLUG, DOMAIN
 from .issues import APP_MISSING, APP_STOPPED
-
-FAILURES = {InstallFailedError: "install_failed", StartFailedError: "start_failed"}
 
 
 async def async_create_fix_flow(
@@ -45,11 +42,6 @@ async def async_create_fix_flow(
 
 class NestboxRepairFlow(RepairsFlow):
     """A fix that ends by telling what was done, or why it was not."""
-
-    # The work on the app, and this flow's own wait for it, which ends with the dialog.
-    _work: asyncio.Task[FoundApp]
-    _wait: asyncio.Task[None]
-    _action: str
 
     def __init__(self, names: dict[str, str]) -> None:
         """Keep what the texts name: the repair may close by itself meanwhile."""
@@ -78,23 +70,36 @@ class NestboxRepairFlow(RepairsFlow):
             data={}, description=how, description_placeholders=self._names
         )
 
-    @callback
-    def _async_wait_for(
-        self, action: str, work: asyncio.Task[FoundApp]
+
+class AppStoppedFlow(NestboxRepairFlow):
+    """Starts an app that ended with an error."""
+
+    # The start of the app, and this flow's own wait for it, which ends with the dialog.
+    _work: asyncio.Task[FoundApp]
+    _wait: asyncio.Task[None]
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        """Show the work on the app until it ends."""
-        self._action = action
-        self._work = work
+        """Ask first."""
+        return self._ask("confirm")
+
+    async def async_step_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Start the app."""
+        self._work = async_start(self.hass, self._names["slug"])
         self._wait = self.hass.async_create_background_task(
-            async_wait_for(work), f"{DOMAIN}: repair of {self.issue_id}"
+            async_wait_for(self._work), f"{DOMAIN}: repair of {self.issue_id}"
         )
         return self._show_progress()
 
     @callback
     def _show_progress(self) -> RepairsFlowResult:
+        """Show that the app is being started."""
         return self.async_show_progress(
             step_id="progress",
-            progress_action=self._action,
+            progress_action="start",
             progress_task=self._wait,
             description_placeholders=self._names,
         )
@@ -113,36 +118,20 @@ class NestboxRepairFlow(RepairsFlow):
         """Say whether the app runs again."""
         try:
             self._work.result()
-        except HomeAssistantError as err:
-            return self._end(FAILURES.get(type(err), "supervisor_silent"), str(err))
-        return self._end_fixed("installed" if self._action == "install" else "started")
-
-
-class AppStoppedFlow(NestboxRepairFlow):
-    """Starts an app that ended with an error."""
-
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> RepairsFlowResult:
-        """Ask first."""
-        return self._ask("confirm")
-
-    async def async_step_confirm(
-        self, user_input: dict[str, Any] | None = None
-    ) -> RepairsFlowResult:
-        """Start the app."""
-        return self._async_wait_for(
-            "start", async_start(self.hass, self._names["slug"])
-        )
+        except StartFailedError as err:
+            return self._end("start_failed", str(err))
+        except HomeAssistantError:
+            return self._end("supervisor_silent")
+        return self._end_fixed("started")
 
 
 class AppMissingFlow(NestboxRepairFlow):
-    """Installs the app again, or removes the entry it left."""
+    """Says how to install the app again, or removes the entry it left."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        """Let the user choose; only the published app can be installed from here."""
+        """Let the user choose; only the published app is in a store this knows."""
         if self._names["slug"] != STORE_SLUG:
             return self._ask("remove")
         return self.async_show_menu(
@@ -154,10 +143,9 @@ class AppMissingFlow(NestboxRepairFlow):
     async def async_step_install(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        """Install and start the app."""
-        return self._async_wait_for(
-            "install", async_install_and_start(self.hass, sidebar=True)
-        )
+        """Say how; the repair stays until the app is there."""
+        self._names = self._names | {"url": STORE_URL}
+        return self._end("how_to_install")
 
     async def async_step_remove(
         self, user_input: dict[str, Any] | None = None

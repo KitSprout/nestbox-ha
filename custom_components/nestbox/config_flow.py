@@ -16,41 +16,32 @@ from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 import probatio
 
 from .app import (
-    REPOSITORY,
     STATE_STARTED,
-    STORE_SLUG,
+    STORE_URL,
     FoundApp,
-    InstallFailedError,
     NoSupervisorError,
     StartFailedError,
     SupervisorSilentError,
     async_get_work,
-    async_install_and_start,
     async_start,
     async_wait_for,
     find_apps,
 )
 from .const import CONF_SESSION_TITLES, CONF_SLUG, DOMAIN
 
-CONF_SIDEBAR = "sidebar"
-
 NESTBOX_URL = "https://github.com/KitSprout/nestbox"
-# Opens the app in the store, and offers to add its repository first.
-STORE_URL = (
-    f"https://my.home-assistant.io/redirect/supervisor_addon/?addon={STORE_SLUG}"
-    "&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha"
-)
 
 
 class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Set up an entry for a Nestbox app, which is installed and started if need be."""
+    """Set up an entry for an installed Nestbox app, started if the user agrees."""
 
     VERSION = 1
 
-    # The work on the app, and this flow's own wait for it, which ends with the page.
+    # The stopped app the user is asked about.
+    _app: FoundApp
+    # The start of the app, and this flow's own wait for it, which ends with the page.
     _work: asyncio.Task[FoundApp]
     _wait: asyncio.Task[None]
-    _action: str
 
     @staticmethod
     @callback
@@ -63,16 +54,36 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Take the one app, let the user choose from several, or offer to install it."""
+        """Take the one app, let the user choose from several, or say how to get one."""
         apps = await self._async_find_apps()
         if len(apps) > 1:
             return await self.async_step_choose()
         if apps:
-            return await self._async_set_up(apps[0])
-        # While the Supervisor builds the app it does not list it.
-        if work := async_get_work(self.hass, STORE_SLUG):
-            return await self._async_wait_for("install", STORE_SLUG, work)
-        return await self.async_step_confirm()
+            return await self._async_set_up(apps[0], may_start=False)
+        return await self.async_step_install()
+
+    async def async_step_install(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Say how to install the app, and look again once the user has done it."""
+        if user_input is None:
+            return self._show_how_to_install("install")
+        return await self.async_step_not_installed(user_input)
+
+    async def async_step_not_installed(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Look again, as often as the user asks."""
+        if user_input is not None and await self._async_find_apps():
+            return await self.async_step_user()
+        return self._show_how_to_install("not_installed")
+
+    @callback
+    def _show_how_to_install(self, step_id: str) -> ConfigFlowResult:
+        """Show the steps, which are the user's to take."""
+        return self.async_show_form(
+            step_id=step_id, description_placeholders={"url": STORE_URL}
+        )
 
     async def async_step_choose(
         self, user_input: dict[str, Any] | None = None
@@ -87,7 +98,8 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
         if not apps:
             return self.async_abort(reason="already_configured")
         if user_input is not None and (app := apps.get(user_input[CONF_SLUG])):
-            return await self._async_set_up(app)
+            # The page says that an app that does not run is started.
+            return await self._async_set_up(app, may_start=True)
         choice = {slug: f"{app.name} ({slug})" for slug, app in apps.items()}
         return self.async_show_form(
             step_id="choose",
@@ -96,42 +108,32 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
         )
 
-    async def async_step_confirm(
-        self, user_input: dict[str, Any] | None = None
+    async def _async_set_up(
+        self, app: FoundApp, *, may_start: bool
     ) -> ConfigFlowResult:
-        """Install and start the app once the user agrees."""
-        if user_input is None:
-            return self.async_show_form(
-                step_id="confirm",
-                data_schema=probatio.Schema(
-                    {probatio.Required(CONF_SIDEBAR, default=True): bool}
-                ),
-                description_placeholders={"repository": REPOSITORY},
-            )
-        work = async_install_and_start(self.hass, sidebar=user_input[CONF_SIDEBAR])
-        return await self._async_wait_for("install", STORE_SLUG, work)
-
-    async def _async_set_up(self, app: FoundApp) -> ConfigFlowResult:
-        """Make the entry of an installed app, which is started first if need be."""
+        """Make the entry of an app that runs; start another one if the user agrees."""
         # The app's own offer may be open beside this; it goes with the entry.
         await self.async_set_unique_id(app.slug, raise_on_progress=False)
         self._abort_if_unique_id_configured()
         if app.state == STATE_STARTED:
             return self._create_entry(app)
-        return await self._async_wait_for(
-            "start", app.slug, async_start(self.hass, app.slug)
-        )
+        self._app = app
+        # A start that goes on was agreed to on a page that is closed now.
+        if may_start or async_get_work(self.hass, app.slug):
+            return await self.async_step_start({})
+        return await self.async_step_start()
 
-    async def _async_wait_for(
-        self, action: str, slug: str, work: asyncio.Task[FoundApp]
+    async def async_step_start(
+        self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Show the work on an app until it ends."""
-        await self.async_set_unique_id(slug, raise_on_progress=False)
-
-        self._action = action
-        self._work = work
+        """Start the app once the user agrees."""
+        if user_input is None:
+            return self.async_show_form(
+                step_id="start", description_placeholders={"app": self._app.name}
+            )
+        self._work = async_start(self.hass, self._app.slug)
         self._wait = self.hass.async_create_background_task(
-            async_wait_for(work), f"{DOMAIN}: setup of {slug}"
+            async_wait_for(self._work), f"{DOMAIN}: setup of {self._app.slug}"
         )
         return self._show_progress()
 
@@ -149,11 +151,6 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
         """Make the entry, or say why the app does not run."""
         try:
             app = self._work.result()
-        except InstallFailedError as err:
-            return self.async_abort(
-                reason="install_failed",
-                description_placeholders={"reason": str(err), "url": STORE_URL},
-            )
         except StartFailedError as err:
             return self.async_abort(
                 reason="start_failed",
@@ -164,11 +161,7 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         except SupervisorSilentError:
             return self.async_abort(reason="supervisor_silent")
-        # The entry of an app that was uninstalled is still there and has its app again.
-        self._abort_if_unique_id_configured(
-            error="app_installed_again",
-            description_placeholders={"panel": f"/app/{app.slug}"},
-        )
+        self._abort_if_unique_id_configured()
         return self._create_entry(app)
 
     @override
@@ -223,10 +216,10 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @callback
     def _show_progress(self) -> ConfigFlowResult:
-        """Show what is done with the app now."""
+        """Show that the app is being started."""
         return self.async_show_progress(
             step_id="progress",
-            progress_action=self._action,
+            progress_action="start",
             progress_task=self._wait,
         )
 

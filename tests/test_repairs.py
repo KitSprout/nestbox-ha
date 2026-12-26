@@ -46,6 +46,19 @@ def login(state: str) -> dict[str, Any]:
     return payload
 
 
+def refused(reason: str | None = "login_invalid", **login: str) -> dict[str, Any]:
+    """Return data of a sign-in that is valid and refused for Remote Control."""
+    payload = load_payload()
+    status = payload["status"]
+    status["host"]["logins"][0] |= login
+    status["folders"][0] |= {"state": "needs_action", "reason": reason}
+    event = status["events"][0]
+    status["events"].append(
+        event | {"id": "99", "code": "folder_needs_action", "folder": "entry"}
+    )
+    return payload
+
+
 def repairs(hass: HomeAssistant) -> dict[str, str]:
     """Return the open repairs: the text of each, by its id without the entry's."""
     return {
@@ -78,6 +91,7 @@ async def silent_for(
         (NOT_SET_UP, {"setup_unfinished": "setup_unfinished"}),
         (ONLY_ENTRY, {"no_folder": "no_folder"}),
         (login("invalid"), {"login_invalid": "login_invalid"}),
+        (refused(), {"login_refused": "login_refused"}),
         ({"protocol": 2}, {"protocol": "protocol_integration"}),
         ({"protocol": 0}, {"protocol": "protocol_app"}),
     ],
@@ -108,6 +122,42 @@ async def test_by_the_apps_data(
         assert await post(client, payload | {"stopping": True}) == 200
         assert repairs(hass) == opened
 
+    assert await post(client, load_payload()) == 200
+    assert repairs(hass) == {}
+
+
+async def test_sign_in_is_refused(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+) -> None:
+    """The repair stays while Nestbox tries again, and gives way to a lost sign-in."""
+    client = await start(hass, hass_client, config_entry)
+    # A renewed sign-in can leave the reason behind for a moment, without an event.
+    renewed = refused()
+    renewed["status"]["events"].pop()
+    # Another reason is not the sign-in's.
+    for payload in (
+        renewed,
+        refused("remote_control_disabled"),
+        refused(state="unknown"),
+    ):
+        assert await post(client, payload) == 200
+        assert repairs(hass) == {}
+
+    assert await post(client, refused()) == 200
+    assert repairs(hass) == {"login_refused": "login_refused"}
+    ir.async_ignore_issue(hass, DOMAIN, issue_id(hass), True)
+    for reason in (None, "login_invalid"):
+        assert await post(client, refused(reason)) == 200
+        issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id(hass))
+        assert issue
+        assert issue.dismissed_version
+
+    assert await post(client, refused(state="invalid")) == 200
+    assert repairs(hass) == {"login_invalid": "login_invalid"}
+    assert await post(client, refused()) == 200
+    assert repairs(hass) == {"login_refused": "login_refused"}
     assert await post(client, load_payload()) == 200
     assert repairs(hass) == {}
 
@@ -406,6 +456,12 @@ async def end_of_work(
             "The reason:\n\nno port",
             {"app_stopped": "app_stopped"},
         ),
+        (
+            SupervisorError("down"),
+            "abort",
+            "did not answer",
+            {"app_stopped": "app_stopped"},
+        ),
     ],
 )
 async def test_fix_of_a_stopped_app(
@@ -425,13 +481,20 @@ async def test_fix_of_a_stopped_app(
         flow = await start_repair_fix_flow(client, DOMAIN, issue_id(hass))
         assert flow["type"] == "form"
         assert "ended with an error" in text(flow, repair="app_stopped")
-        assert not fake.has_changed()
+        fake.start.assert_not_called()
 
         if error:
             fake.start.side_effect = error
+        if ending == "did not answer":
+            fake.client.addons.list.side_effect = error
+        fake.may_start.clear()
         flow = await process_repair_fix_flow(client, flow["flow_id"], {})
         assert flow["type"] == "progress"
         assert text(flow, repair="app_stopped")
+        if error is None:
+            response = await client.get(f"/api/repairs/issues/fix/{flow['flow_id']}")
+            assert (await response.json())["type"] == "progress"
+        fake.may_start.set()
         flow = await end_of_work(hass, client, flow["flow_id"])
         fake.start.assert_awaited_once_with(SLUG)
     assert flow["type"] == kind
@@ -439,13 +502,13 @@ async def test_fix_of_a_stopped_app(
     assert repairs(hass) == left
 
 
-async def test_app_is_installed_again(
+async def test_how_to_install_the_app_again(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
     config_entry: MockConfigEntry,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """The user chooses; the dialog shows the work, then says what was done."""
+    """The dialog shows the steps; the repair stays until the app is there."""
     with supervisor() as fake:
         client = await start(hass, hass_client, config_entry)
         await wait_for_repair(hass, freezer, "app_missing")
@@ -453,22 +516,20 @@ async def test_app_is_installed_again(
         assert flow["type"] == "menu"
         assert flow["menu_options"] == ["install", "remove"]
         assert text(flow, repair="app_missing")
-        assert not fake.has_changed()
 
-        fake.built.clear()
         choice = {"next_step_id": "install"}
         flow = await process_repair_fix_flow(client, flow["flow_id"], choice)
-        assert flow["type"] == "progress"
-        assert text(flow, repair="app_missing")
-        response = await client.get(f"/api/repairs/issues/fix/{flow['flow_id']}")
-        assert (await response.json())["type"] == "progress"
-        fake.built.set()
-        flow = await end_of_work(hass, client, flow["flow_id"])
-        assert fake.apps[SLUG][1] == "started"
-        fake.install.assert_awaited_once()
-    assert flow["type"] == "create_entry"
-    assert "installed again and runs" in text(flow, repair="app_missing")
-    assert repairs(hass) == {}
+        assert flow["type"] == "abort"
+        for language in ("en", "zh-Hant"):
+            shown = text(flow, language, repair="app_missing")
+            assert "](https://my.home-assistant.io/redirect/supervisor_addon/" in shown
+            assert f"](/app/{SLUG})" in shown
+        assert set(repairs(hass)) == {"app_missing"}
+
+        fake.apps[SLUG] = ["Nestbox", "stopped"]
+        await silent_for(hass, freezer, 1)
+        assert repairs(hass) == {}
+        fake.start.assert_not_called()
 
 
 async def test_no_look_during_the_work(
@@ -477,7 +538,7 @@ async def test_no_look_during_the_work(
     config_entry: MockConfigEntry,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """While the app is being installed it is not reported as missing."""
+    """While the app is being started it is not judged."""
     with supervisor() as fake:
         await start(hass, hass_client, config_entry)
         with pytest.MonkeyPatch.context() as patched:
@@ -489,38 +550,6 @@ async def test_no_look_during_the_work(
         assert repairs(hass) == {}
 
 
-@pytest.mark.parametrize(
-    ("where", "error", "ending"),
-    [
-        ("install", SupervisorBadRequestError("no disk"), "could not be installed"),
-        ("start", SupervisorBadRequestError("no port"), "installed but does not run"),
-        ("list", SupervisorError("down"), "did not answer"),
-    ],
-)
-async def test_install_fails(
-    hass: HomeAssistant,
-    hass_client: ClientSessionGenerator,
-    config_entry: MockConfigEntry,
-    freezer: FrozenDateTimeFactory,
-    where: str,
-    error: Exception,
-    ending: str,
-) -> None:
-    """The dialog says what went wrong, and the repair stays."""
-    with supervisor() as fake:
-        client = await start(hass, hass_client, config_entry)
-        await wait_for_repair(hass, freezer, "app_missing")
-        flow = await start_repair_fix_flow(client, DOMAIN, issue_id(hass))
-        call = fake.client.addons.list if where == "list" else getattr(fake, where)
-        call.side_effect = error
-        choice = {"next_step_id": "install"}
-        flow = await process_repair_fix_flow(client, flow["flow_id"], choice)
-        flow = await end_of_work(hass, client, flow["flow_id"])
-    assert flow["type"] == "abort"
-    assert ending in text(flow, repair="app_missing")
-    assert set(repairs(hass)) == {"app_missing"}
-
-
 @pytest.mark.parametrize("slug", [SLUG, DEV])
 async def test_fix_removes_the_entry(
     hass: HomeAssistant,
@@ -528,7 +557,7 @@ async def test_fix_removes_the_entry(
     freezer: FrozenDateTimeFactory,
     slug: str,
 ) -> None:
-    """The entry goes once the user agrees; only the published app can be installed."""
+    """The entry goes once the user agrees; only the published app has the steps."""
     entry = make_entry(slug)
     with supervisor() as fake:
         client = await start(hass, hass_client, entry)
@@ -542,7 +571,7 @@ async def test_fix_removes_the_entry(
         assert slug in text(flow, repair="app_missing")
         assert hass.config_entries.async_entries(DOMAIN) == [entry]
         flow = await process_repair_fix_flow(client, flow["flow_id"], {})
-        assert not fake.has_changed()
+        fake.start.assert_not_called()
     assert flow["type"] == "create_entry"
     assert "was removed" in text(flow, repair="app_missing")
     assert hass.config_entries.async_entries(DOMAIN) == []
@@ -641,6 +670,7 @@ async def test_texts(
         NOT_SET_UP,
         ONLY_ENTRY,
         login("invalid"),
+        refused(),
         {"protocol": 2, "app": {"slug": SLUG}},
         {"protocol": 0, "app": {"slug": SLUG}},
         of(DEV),

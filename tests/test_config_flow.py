@@ -1,13 +1,11 @@
 """Tests of the setup."""
 
-import asyncio
 import gc
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 from aiohasupervisor import SupervisorError
-from aiohasupervisor.models import AddonsOptions, StoreAddRepository
 from homeassistant.components.hassio.discovery import (
     HassIODiscovery,
     async_setup_discovery_view,
@@ -72,20 +70,31 @@ async def test_one_running_app_gives_an_entry(hass: HomeAssistant) -> None:
         result = await _start(hass)
     _assert_entry(result)
     assert result["title"] == "Nestbox"
-    assert not fake.has_changed()
+    fake.start.assert_not_called()
 
 
 async def test_stopped_app_is_started(hass: HomeAssistant) -> None:
-    """An installed app that does not run is started, then set up."""
+    """An installed app that does not run is started once the user agrees."""
     with supervisor(STOPPED) as fake:
         result = await _start(hass)
+        for language in ("en", "zh-Hant"):
+            assert "Nestbox" in text(result, language)
+        # The page can be loaded again.
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+        assert result["type"] is FlowResultType.FORM
+        assert result["step_id"] == "start"
+        fake.start.assert_not_called()
+
+        fake.may_start.clear()
+        result = await _go_on(hass, result, {})
         assert result["progress_action"] == "start"
         assert text(result)
+        # The page can be loaded again meanwhile.
+        shown = await hass.config_entries.flow.async_configure(result["flow_id"])
+        assert shown["type"] is FlowResultType.SHOW_PROGRESS
+        fake.may_start.set()
         _assert_entry(await _end(hass, result))
     fake.start.assert_awaited_once_with(SLUG)
-    fake.add_repository.assert_not_called()
-    fake.install.assert_not_called()
-    fake.set_options.assert_not_called()
 
 
 async def test_app_has_an_entry(hass: HomeAssistant) -> None:
@@ -97,7 +106,7 @@ async def test_app_has_an_entry(hass: HomeAssistant) -> None:
         assert result["type"] is FlowResultType.ABORT
         assert result["reason"] == "already_configured"
         assert text(result)
-        assert not fake.has_changed()
+        fake.start.assert_not_called()
 
 
 SEVERAL = (
@@ -128,11 +137,11 @@ async def test_several_apps_give_a_choice(hass: HomeAssistant) -> None:
             "local_nestbox": "Nestbox (dev) (local_nestbox)",
         }
         assert text(result)
-        assert not fake.has_changed()
+        fake.start.assert_not_called()
         result = await _go_on(hass, result, {"slug": "local_nestbox"})
         _assert_entry(result, "local_nestbox")
         assert result["title"] == "Nestbox (dev)"
-        assert not fake.has_changed()
+        fake.start.assert_not_called()
 
         # The next one: the app that is set up is not offered again.
         result = await _start(hass)
@@ -160,68 +169,81 @@ async def test_chosen_app_is_gone(hass: HomeAssistant) -> None:
         assert set(_choice(result)) == {"32eb3618_nestbox", "local_nestbox"}
 
 
-@pytest.mark.parametrize("sidebar", [True, False])
-async def test_no_app(hass: HomeAssistant, sidebar: bool) -> None:
-    """After one yes the app is installed, started and set up, and before it nothing."""
+def _assert_steps(result: ConfigFlowResult, step_id: str) -> None:
+    """Check that a flow shows how to install the app."""
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == step_id
+    assert not result["data_schema"]
+    assert not result["errors"]
+    for language in ("en", "zh-Hant"):
+        assert (
+            "](https://my.home-assistant.io/redirect/supervisor_addon/"
+            f"?addon={SLUG}&repository_url="
+            "https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)"
+        ) in text(result, language)
+
+
+async def test_no_app(hass: HomeAssistant) -> None:
+    """The user installs the app; the page looks for it whenever it is submitted."""
     with supervisor() as fake:
         result = await _start(hass)
-        assert result["type"] is FlowResultType.FORM
-        assert result["step_id"] == "confirm"
-        assert "https://github.com/KitSprout/nestbox-ha" in text(result)
-        assert result["data_schema"] is not None
-        assert result["data_schema"]({}) == {"sidebar": True}
-        await hass.async_block_till_done(wait_background_tasks=True)
-        assert not fake.has_changed()
+        _assert_steps(result, "install")
+        # Loaded again, the page looks for nothing.
+        fake.apps[SLUG] = ["Nestbox", "started"]
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+        _assert_steps(result, "install")
+        fake.apps.clear()
 
-        result = await _go_on(hass, result, {} if sidebar else {"sidebar": False})
-        assert result["progress_action"] == "install"
-        assert text(result)
-        result = await _end(hass, result)
-    _assert_entry(result)
-    assert result["title"] == "Nestbox"
-    fake.add_repository.assert_awaited_once_with(
-        StoreAddRepository(repository="https://github.com/KitSprout/nestbox-ha")
-    )
-    fake.install.assert_awaited_once_with(SLUG)
-    fake.start.assert_awaited_once_with(SLUG)
-    if sidebar:
-        fake.set_options.assert_awaited_once_with(
-            SLUG, AddonsOptions(ingress_panel=True)
-        )
-    else:
-        fake.set_options.assert_not_called()
-
-
-async def test_installation_fails(
-    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
-) -> None:
-    """The user sees the reason and another way; the setup can be started again."""
-    with supervisor() as fake:
-        build = fake.install.side_effect
-        fake.install.side_effect = SupervisorError("The build failed")
-        result = await _go_on(hass, await _start(hass), {})
-        result = await _end(hass, result)
-        assert result["type"] is FlowResultType.ABORT
-        assert result["reason"] == "install_failed"
-        for language in ("en", "zh-Hant"):
-            assert "The build failed" in text(result, language)
-            assert (
-                "](https://my.home-assistant.io/redirect/supervisor_addon/"
-                f"?addon={SLUG}&repository_url="
-                "https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)"
-            ) in text(result, language)
-        assert "The build failed" in caplog.text
-        fake.start.assert_not_called()
+        for _ in range(2):
+            result = await _go_on(hass, result, {})
+            _assert_steps(result, "not_installed")
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+        _assert_steps(result, "not_installed")
         assert not hass.config_entries.async_entries(DOMAIN)
 
-        fake.install.side_effect = build
-        result = await _go_on(hass, await _start(hass), {})
-        _assert_entry(await _end(hass, result))
+        fake.apps[SLUG] = ["Nestbox", "started"]
+        result = await _go_on(hass, result, {})
+        _assert_entry(result)
+    fake.start.assert_not_called()
 
 
-async def test_app_does_not_start(hass: HomeAssistant) -> None:
-    """The user is led to the app; the next setup starts it and installs nothing."""
+async def test_app_is_installed_and_not_started(hass: HomeAssistant) -> None:
+    """Who forgets to start the app is asked."""
     with supervisor() as fake:
+        result = await _start(hass)
+        fake.apps[SLUG] = ["Nestbox", "stopped"]
+        result = await _go_on(hass, result, {})
+        assert result["step_id"] == "start"
+        fake.start.assert_not_called()
+        _assert_entry(await _end(hass, await _go_on(hass, result, {})))
+    fake.start.assert_awaited_once_with(SLUG)
+
+
+async def test_several_apps_after_the_steps(hass: HomeAssistant) -> None:
+    """The user says which app if there is more than one by then."""
+    with supervisor() as fake:
+        result = await _start(hass)
+        fake.apps |= {slug: [name, state] for slug, name, state in SEVERAL}
+        result = await _go_on(hass, result, {})
+        assert len(_choice(result)) == 3
+        _assert_entry(await _go_on(hass, result, {"slug": SLUG}))
+
+
+async def test_supervisor_goes_silent_during_the_steps(hass: HomeAssistant) -> None:
+    """An app that cannot be looked for is not reported as missing."""
+    with supervisor() as fake:
+        result = await _start(hass)
+        fake.client.addons.list.side_effect = SupervisorError("down")
+        result = await _go_on(hass, result, {})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "supervisor_silent"
+
+
+async def test_app_does_not_start(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The user is led to the app, and can start the setup again."""
+    with supervisor(STOPPED) as fake:
         start = fake.start.side_effect
         fake.start.side_effect = SupervisorError("A port is in use")
         result = await _go_on(hass, await _start(hass), {})
@@ -231,29 +253,31 @@ async def test_app_does_not_start(hass: HomeAssistant) -> None:
         for language in ("en", "zh-Hant"):
             assert "A port is in use" in text(result, language)
             assert f"](/config/app/{SLUG}/info)" in text(result, language)
+        assert "A port is in use" in caplog.text
+        assert not hass.config_entries.async_entries(DOMAIN)
 
         fake.start.side_effect = start
-        _assert_entry(await _end(hass, await _start(hass)))
-    fake.install.assert_awaited_once()
+        result = await _go_on(hass, await _start(hass), {})
+        _assert_entry(await _end(hass, result))
 
 
-async def test_supervisor_goes_silent_during_the_work(hass: HomeAssistant) -> None:
+async def test_supervisor_goes_silent_during_the_start(hass: HomeAssistant) -> None:
     """The state of the app is then unknown, and so is said."""
     with supervisor(STOPPED) as fake:
+        result = await _start(hass)
         fake.start.side_effect = SupervisorError("down")
-        apps = fake.client.addons.list.side_effect
-        fake.client.addons.list.side_effect = [await apps(), SupervisorError("down")]
-        result = await _end(hass, await _start(hass))
+        fake.client.addons.list.side_effect = SupervisorError("down")
+        result = await _end(hass, await _go_on(hass, result, {}))
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "supervisor_silent"
 
 
-async def test_page_closed_during_the_build_and_added_again(
+async def test_page_closed_during_the_start_and_added_again(
     hass: HomeAssistant,
 ) -> None:
-    """The next flow goes on with the same work, without asking again."""
-    with supervisor() as fake:
-        fake.built.clear()
+    """The next flow goes on with the same start, without asking again."""
+    with supervisor(STOPPED) as fake:
+        fake.may_start.clear()
         result = await _go_on(hass, await _start(hass), {})
         assert result["type"] is FlowResultType.SHOW_PROGRESS
         hass.config_entries.flow.async_abort(result["flow_id"])
@@ -261,51 +285,20 @@ async def test_page_closed_during_the_build_and_added_again(
 
         result = await _start(hass)
         assert result["type"] is FlowResultType.SHOW_PROGRESS
-        assert result["progress_action"] == "install"
-        # The page can be loaded again meanwhile.
-        shown = await hass.config_entries.flow.async_configure(result["flow_id"])
-        assert shown["type"] is FlowResultType.SHOW_PROGRESS
-
-        fake.built.set()
+        fake.may_start.set()
         _assert_entry(await _end(hass, result))
-    fake.add_repository.assert_awaited_once()
-    fake.install.assert_awaited_once()
-    fake.start.assert_awaited_once()
-    assert list(fake.apps) == [SLUG]
-
-
-async def test_page_closed_before_the_start_and_added_again(
-    hass: HomeAssistant,
-) -> None:
-    """An app that is installed and about to be started is started once."""
-    with supervisor() as fake:
-        starting = asyncio.Event()
-
-        async def start(slug: str) -> None:
-            await starting.wait()
-            fake.apps[slug][1] = "started"
-
-        fake.start.side_effect = start
-        result = await _go_on(hass, await _start(hass), {})
-        hass.config_entries.flow.async_abort(result["flow_id"])
-        assert fake.apps[SLUG] == ["Nestbox", "stopped"]
-        result = await _start(hass)
-        starting.set()
-        _assert_entry(await _end(hass, result))
-    fake.install.assert_awaited_once()
     fake.start.assert_awaited_once()
 
 
 async def test_page_closed_for_good(hass: HomeAssistant) -> None:
-    """The work goes on without a page; the entry waits for the user."""
-    with supervisor() as fake:
-        fake.built.clear()
+    """The start goes on without a page; the entry waits for the user."""
+    with supervisor(STOPPED) as fake:
+        fake.may_start.clear()
         result = await _go_on(hass, await _start(hass), {})
         hass.config_entries.flow.async_abort(result["flow_id"])
-        fake.built.set()
+        fake.may_start.set()
         await hass.async_block_till_done(wait_background_tasks=True)
         assert fake.apps == {SLUG: ["Nestbox", "started"]}
-        fake.set_options.assert_awaited_once()
         assert not hass.config_entries.async_entries(DOMAIN)
 
         assert (await _offer(hass))["step_id"] == "confirm_discovery"
@@ -316,70 +309,39 @@ async def test_failure_without_a_page(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A failure nobody sees is in the log."""
-    with supervisor() as fake:
-        fake.built.clear()
+    with supervisor(STOPPED) as fake:
+        fake.start.side_effect = SupervisorError("A port is in use")
         result = await _go_on(hass, await _start(hass), {})
         hass.config_entries.flow.async_abort(result["flow_id"])
-        fake.install.side_effect = None
-        fake.start.side_effect = SupervisorError("A port is in use")
-        fake.built.set()
         await hass.async_block_till_done(wait_background_tasks=True)
         gc.collect()
     assert "A port is in use" in caplog.text
     assert "never retrieved" not in caplog.text
 
 
-async def test_home_assistant_restarted_during_the_build(hass: HomeAssistant) -> None:
-    """The Supervisor builds on; the request made after the restart waits for that."""
-    with supervisor() as fake:
-        fake.in_store = True
-        fake.built.clear()
-        before = hass.async_create_task(fake.install(SLUG))
-        result = await _start(hass)
-        assert result["step_id"] == "confirm"
-        result = await _go_on(hass, result, {})
-        assert result["type"] is FlowResultType.SHOW_PROGRESS
-        fake.built.set()
-        await before
-        _assert_entry(await _end(hass, result))
-    assert list(fake.apps) == [SLUG]
-    fake.set_options.assert_awaited_once()
-    fake.start.assert_awaited_once()
-
-
-async def test_home_assistant_stops_during_the_build(
+async def test_home_assistant_stops_during_the_start(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The stop does not wait for the build."""
-    with supervisor() as fake:
-        fake.built.clear()
+    """The stop does not wait for the app."""
+    with supervisor(STOPPED) as fake:
+        fake.may_start.clear()
         await _go_on(hass, await _start(hass), {})
         await hass.async_stop(force=True)
-    assert "was not set up" not in caplog.text
+    assert "was not started" not in caplog.text
     assert "never retrieved" not in caplog.text
 
 
-async def test_installed_by_hand_beside_the_page(hass: HomeAssistant) -> None:
-    """What is there at the submit is not installed again."""
-    with supervisor() as fake:
-        result = await _start(hass)
-        fake.apps[SLUG] = ["Nestbox", "started"]
-        _assert_entry(await _end(hass, await _go_on(hass, result, {})))
-    fake.add_repository.assert_not_called()
-    fake.install.assert_not_called()
-
-
 async def test_two_pages(hass: HomeAssistant) -> None:
-    """Two flows wait for the same work and make one entry."""
-    with supervisor() as fake:
-        fake.built.clear()
+    """Two flows wait for the same start and make one entry."""
+    with supervisor(STOPPED) as fake:
+        fake.may_start.clear()
         first = await _start(hass)
         second = await _start(hass)
         first = await _go_on(hass, first, {})
         second = await _go_on(hass, second, {})
-        fake.built.set()
+        fake.may_start.set()
         _assert_entry(await _end(hass, first))
-    fake.install.assert_awaited_once()
+    fake.start.assert_awaited_once()
     assert not hass.config_entries.flow.async_progress()
     assert len(hass.config_entries.async_entries(DOMAIN)) == 1
 
@@ -389,12 +351,11 @@ async def test_app_of_an_entry_was_uninstalled(hass: HomeAssistant) -> None:
     entry = make_entry()
     entry.add_to_hass(hass)
     with supervisor() as fake:
-        result = await _go_on(hass, await _start(hass), {})
-        result = await _end(hass, result)
+        result = await _start(hass)
+        fake.apps[SLUG] = ["Nestbox", "started"]
+        result = await _go_on(hass, result, {})
     assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "app_installed_again"
-    assert f"/app/{SLUG}" in text(result)
-    assert fake.apps == {SLUG: ["Nestbox", "started"]}
+    assert result["reason"] == "already_configured"
     assert hass.config_entries.async_entries(DOMAIN) == [entry]
 
 
@@ -527,14 +488,28 @@ async def test_added_by_hand_beside_the_card(hass: HomeAssistant) -> None:
     assert len(hass.config_entries.async_entries(DOMAIN)) == 1
 
 
-async def test_offer_during_the_setup(hass: HomeAssistant) -> None:
-    """The app starts before the entry is there; its offer adds no card then."""
+async def test_offer_beside_the_steps(hass: HomeAssistant) -> None:
+    """The app offers its setup once it runs; the open page ends that offer."""
     with supervisor() as fake:
-        result = await _go_on(hass, await _start(hass), {})
-        await hass.async_block_till_done(wait_background_tasks=True)
-        assert fake.apps == {SLUG: ["Nestbox", "started"]}
-        assert (await _offer(hass))["reason"] == "already_in_progress"
-        _assert_entry(await _end(hass, result))
+        result = await _start(hass)
+        fake.apps[SLUG] = ["Nestbox", "started"]
+        assert (await _offer(hass))["step_id"] == "confirm_discovery"
+        _assert_entry(await _go_on(hass, result, {}))
+    assert not hass.config_entries.flow.async_progress()
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+
+
+async def test_offer_taken_beside_the_steps(hass: HomeAssistant) -> None:
+    """Who takes the offer and then goes back to the page makes no second entry."""
+    with supervisor() as fake:
+        result = await _start(hass)
+        fake.apps[SLUG] = ["Nestbox", "started"]
+        offer = await _offer(hass)
+        await hass.config_entries.flow.async_configure(offer["flow_id"], {})
+        result = await _go_on(hass, result, {})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
 
 
 async def test_stopped_app_started_beside_its_card(hass: HomeAssistant) -> None:
@@ -542,7 +517,8 @@ async def test_stopped_app_started_beside_its_card(hass: HomeAssistant) -> None:
     with supervisor(RUNNING) as fake:
         await _offer(hass)
         fake.apps[SLUG][1] = "stopped"
-        _assert_entry(await _end(hass, await _start(hass)))
+        result = await _go_on(hass, await _start(hass), {})
+        _assert_entry(await _end(hass, result))
     assert not hass.config_entries.flow.async_progress()
 
 

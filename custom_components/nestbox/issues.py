@@ -20,7 +20,7 @@ from .app import (
     has_boot_issue,
 )
 from .const import APP_LIMIT, CONF_SLUG, DOMAIN, LOOK_EVERY, PROTOCOL
-from .models import Payload
+from .models import Payload, Status
 
 if TYPE_CHECKING:
     from .hub import NestboxConfigEntry
@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 SETUP_UNFINISHED = "setup_unfinished"
 NO_FOLDER = "no_folder"
 LOGIN_INVALID = "login_invalid"
+LOGIN_REFUSED = "login_refused"
 PROTOCOL_DIFFERS = "protocol"
 APP_STOPPED = "app_stopped"
 APP_MISSING = "app_missing"
@@ -35,11 +36,17 @@ APP_OUTDATED = "app_outdated"
 OTHER_APP = "other_app"
 
 # What the app's data tell, and what the Supervisor tells while there are none.
-BY_DATA = (SETUP_UNFINISHED, NO_FOLDER, LOGIN_INVALID, PROTOCOL_DIFFERS)
+BY_DATA = (
+    SETUP_UNFINISHED,
+    NO_FOLDER,
+    LOGIN_INVALID,
+    LOGIN_REFUSED,
+    PROTOCOL_DIFFERS,
+)
 BY_SUPERVISOR = (APP_STOPPED, APP_MISSING, APP_OUTDATED)
 
 # The repairs that make something work again, rather than tell what is left to do.
-ERRORS = (LOGIN_INVALID, PROTOCOL_DIFFERS, APP_STOPPED, APP_MISSING)
+ERRORS = (LOGIN_INVALID, LOGIN_REFUSED, PROTOCOL_DIFFERS, APP_STOPPED, APP_MISSING)
 FIXABLE = (APP_STOPPED, APP_MISSING)
 
 # The short name of Nestbox's own folder, which is always there.
@@ -95,6 +102,7 @@ class NestboxIssues:
         if not payload.installed:
             self._async_set(NO_FOLDER, False)
             self._async_set(LOGIN_INVALID, False)
+            self._async_set(LOGIN_REFUSED, False)
             return
         if (status := payload.status) is None:
             return
@@ -103,6 +111,32 @@ class NestboxIssues:
             self._async_set(NO_FOLDER, not others)
         if status.login in ("valid", "invalid"):
             self._async_set(LOGIN_INVALID, status.login == "invalid")
+        self._async_judge_refusal(status)
+
+    @callback
+    def _async_judge_refusal(self, status: Status) -> None:
+        """Judge whether Claude refuses Remote Control to a sign-in that is valid.
+
+        Nestbox's own folder tells, with an event that needs the user; without one it is
+        only the trace of a sign-in that was renewed. Nestbox tries to start the folder
+        every few minutes and gives no reason then, so a refusal lasts until it is online.
+        """
+        entry = next(
+            (folder for folder in status.folders or () if folder.short == ENTRY_FOLDER),
+            None,
+        )
+        if status.login == "invalid" or (entry and entry.state == "online"):
+            self._async_set(LOGIN_REFUSED, False)
+        elif (
+            status.login == "valid"
+            and entry
+            and entry.reason == "login_invalid"
+            and any(
+                (event.code, event.folder) == ("folder_needs_action", ENTRY_FOLDER)
+                for event in status.events or ()
+            )
+        ):
+            self._async_set(LOGIN_REFUSED, True)
 
     @callback
     def async_note_protocol(self, protocol: int) -> None:

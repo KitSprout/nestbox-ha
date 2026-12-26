@@ -1,0 +1,183 @@
+#!/bin/sh
+# Checks what the app does after an update (nestbox/rootfs/opt/nestbox/update.sh) and what a new window of the panel
+# does before Claude Code starts (window.sh): the sign-in, the end of an update, and a refusal of Remote Control.
+#
+# The scripts name places of the app's container. They run here as copies in a temporary folder in which every such place
+# is one in that folder, so nothing of the machine, or of an app this runs in, is read or changed; a place that is left is
+# an error. nestbox, claude, bash, clear, sleep and s6-svc are stand-ins; nestbox and s6-svc note what they are asked to do.
+set -eu
+src=$(cd "$(dirname "$0")/../nestbox/rootfs/opt/nestbox" && pwd)
+answers=$(cd "$(dirname "$0")/ha-payload" && pwd)
+t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+new=9.9.9
+bad=0
+app=$t/opt/nestbox
+state=$t/data/addon
+
+mkdir -p "$app/bin" "$t/usr/local/bin"
+for f in env.sh update.sh window.sh; do
+  sed -E "s#(^|[^A-Za-z0-9_.*-])/(opt|data|run|share|usr/local/bin/nestbox)(/|\$|[^A-Za-z0-9_-])#\\1$t/\\2\\3#g" "$src/$f" > "$app/$f"
+  if sed 's/#.*//' "$app/$f" | grep -v '^export PATH=' | sed "s#$t##g; s#^\\. ##" | grep -E '(^|[" =])/(etc|home|root|config|addons)/'; then
+    echo "test-panel: $f names a place that is not in the temporary folder"; exit 1
+  fi
+done
+[ "$(grep -c "$t/data" "$app/env.sh")" -ge 5 ] || { echo "test-panel: the places in env.sh were not replaced"; exit 1; }
+echo "$new" > "$app/VERSION"
+
+# The answers are files in $t/say: status, login, the version that runs, and the exit codes install, renew. An install
+# that places the program and does not fail restarts the keeper, as Nestbox's own does; one that finds it placed does not.
+cat > "$app/bin/nestbox" <<STANDIN
+#!/bin/sh
+say=$t/say
+case "\$*" in
+  "status --json") jq --arg v "\$(cat "\$say/running")" 'if .host then .host.nestbox_version = \$v else . end' "\$say/status" ;;
+  "login --json") cat "\$say/login" ;;
+  "login renew")
+    echo "renew" >> "$t/calls"
+    [ "\$(cat "\$say/renew")" = 0 ] || exit 1
+    echo '{"logins":[{"state":"valid"}]}' > "\$say/login" ;;
+  install*)
+    echo "install" >> "$t/calls"
+    placed=\$(readlink "$t/data/nestbox/bin/nestbox" || true)
+    # The link moves at the begin, also when the install then fails.
+    mkdir -p "$t/data/nestbox/versions/nestbox/$new" "$t/data/nestbox/bin"
+    cp "\$0" "$t/data/nestbox/versions/nestbox/$new/nestbox"
+    ln -sf "$t/data/nestbox/versions/nestbox/$new/nestbox" "$t/data/nestbox/bin/nestbox"
+    mkdir -p "$t/data/nestbox/state"; touch "$t/data/nestbox/state/s6-keeper.env"
+    [ ! -e "\$say/status-after" ] || mv "\$say/status-after" "\$say/status"
+    echo "a line of the install"
+    case "\$placed:\$(cat "\$say/install")" in *"/$new/nestbox:"*) ;; *:0) echo "$new" > "\$say/running" ;; esac
+    exit "\$(cat "\$say/install")" ;;
+  "restart "*) echo "\$*" >> "$t/calls" ;;
+esac
+STANDIN
+cp "$app/bin/nestbox" "$t/usr/local/bin/nestbox"
+printf '#!/bin/sh\necho claude >> "%s/calls"\n' "$t" > "$app/bin/claude"
+printf '#!/bin/sh\necho shell >> "%s/calls"\n' "$t" > "$app/bin/bash"
+printf '#!/bin/sh\n' > "$app/bin/clear"
+printf '#!/bin/sh\n' > "$app/bin/sleep"
+cat > "$app/bin/s6-svc" <<STANDIN
+#!/bin/sh
+echo "s6-svc \$*" | sed "s#$t##" >> "$t/calls"
+[ -e "$t/say/stuck" ] || echo "$new" > "$t/say/running"
+STANDIN
+chmod 755 "$app/bin/"* "$t/usr/local/bin/nestbox"
+
+# begin VERSION|none: a new app whose Nestbox is set up in this version, signed in, all well.
+begin() {
+  rm -rf "$t/data" "$t/run" "$t/say" "$t/share"; mkdir -p "$t/data/home" "$t/run/nestbox" "$t/say"
+  echo '{}' > "$t/data/options.json"
+  if [ "$1" != none ]; then
+    mkdir -p "$t/data/nestbox/versions/nestbox/$1" "$t/data/nestbox/bin" "$t/data/nestbox/state"
+    cp "$app/bin/nestbox" "$t/data/nestbox/versions/nestbox/$1/nestbox"
+    ln -s "$t/data/nestbox/versions/nestbox/$1/nestbox" "$t/data/nestbox/bin/nestbox"
+    touch "$t/data/nestbox/state/s6-keeper.env"
+  fi
+  echo "$1" > "$t/say/running"
+  sign_in valid
+  cp "$answers/status.json" "$t/say/status"
+  echo 0 > "$t/say/install"; echo 0 > "$t/say/renew"
+}
+sign_in() { echo "{\"logins\":[{\"state\":\"$1\"}]}" > "$t/say/login"; }
+# refused ID: Claude refuses Remote Control to Nestbox's own folder and to a second one; a third one is down.
+refused() {
+  jq --arg id "$1" '.folders[0] as $f | .folders += [$f + {short: "second one"}]
+    | .folders |= map(if .short == "entry" or .short == "second one"
+        then . + {state: "needs_action", reason: "login_invalid"} else . end)
+    | .events += [.events[0] + {id: $id, code: "folder_needs_action", folder: "entry", text: "It was refused."}]' \
+    "$answers/status.json"
+}
+# window [ANSWER]: opens a window of the panel, whose user types this and then Enter. Sets out.
+window() { : > "$t/calls"; out=$(printf '%s\n' "${1:-}" "" "" | sh "$app/window.sh" 2>&1) || true; }
+# update: starts the app after an update, and waits for the end of the install. Sets out.
+update() {
+  : > "$t/calls"; sh "$app/update.sh" > "$t/log" 2>&1; i=0
+  while [ -e "$t/run/nestbox/updating" ] || { [ -s "$t/log" ] && ! grep -qE 'now on|did not finish' "$t/log"; }; do
+    i=$((i + 1)); [ $i -le 100 ] || break; sleep 0.1
+  done
+  out=$(cat "$t/log")
+}
+check() { what=$1; shift; "$@" || { echo "test-panel: $what: not so: $*"; echo "$out" | sed 's/^/    /'; bad=1; }; }
+called() { [ "$(tr '\n' ' ' < "$t/calls" | sed 's/ $//')" = "$1" ]; }
+says() { case $out in *"$1"*) ;; *) return 1 ;; esac; }
+silent_on() { ! says "$1"; }
+finished() { [ ! -e "$state/update-unfinished" ]; }
+waiting() { [ -e "$state/update-unfinished" ]; }
+
+# --- the app's start
+begin none; update
+check "not set up" called ""
+begin "$new"; update
+check "nothing to update" called ""
+check "nothing to update" finished
+begin 1.0.0; update
+check "an update" called "install"
+check "an update" says "[nestbox] updating Nestbox 1.0.0 -> $new"
+check "an update" says "[nestbox] install: a line of the install"
+check "an update" says "[nestbox] now on Nestbox $new"
+check "an update" finished
+begin 1.0.0; echo 1 > "$t/say/install"; update
+check "an update that fails" says "the update did not finish"
+check "an update that fails" silent_on "now on Nestbox"
+check "an update that fails" waiting
+echo 0 > "$t/say/install"; update
+check "the next start finishes it" called "install"
+check "the next start finishes it" says "[nestbox] now on Nestbox $new"
+check "the next start finishes it" finished
+
+# --- a window of the panel
+begin none; window
+check "the first setup" called "install claude shell"
+begin "$new"; window
+check "all is well" called "claude shell"
+begin "$new"; sign_in invalid; window
+check "the sign-in has ended" called "renew claude shell"
+begin "$new"; mkdir -p "$state"; touch "$state/update-unfinished"; sign_in invalid; window
+check "an update that failed in the wait for the entry" called "renew install claude shell"
+check "an update that failed in the wait for the entry" finished
+begin 1.0.0; sign_in invalid; echo 1 > "$t/say/install"; update; echo 0 > "$t/say/install"; window
+check "an update that failed at the sign-in" called "renew install s6-svc -r /run/service/nestbox claude shell"
+check "an update that failed at the sign-in" says "Nestbox 1.0.0 still runs"
+check "an update that failed at the sign-in" finished
+begin 1.0.0; echo 1 > "$t/say/install"; update; echo 0 > "$t/say/install"; touch "$t/say/stuck"; window
+check "the new Nestbox does not start" called "install s6-svc -r /run/service/nestbox claude shell"
+check "the new Nestbox does not start" says "does not answer yet"
+check "the new Nestbox does not start" waiting
+begin "$new"; mkdir -p "$state"; touch "$state/update-unfinished"; echo '{"error":{"code":"not_running"}}' > "$t/say/status"; window
+check "Nestbox does not answer after the update" called "install claude shell"
+check "Nestbox does not answer after the update" waiting
+begin "$new"; mkdir -p "$state"; touch "$state/update-unfinished"; sign_in invalid; echo 1 > "$t/say/renew"; window
+check "the sign-in is not renewed" called "renew shell"
+check "the sign-in is not renewed" waiting
+begin 1.0.0; echo 1 > "$t/say/install"; window
+check "the update fails again" called "install shell"
+begin "$new"; mkdir -p "$state"; touch "$state/update-unfinished"; echo 1 > "$t/say/install"; window
+check "the update fails again" waiting
+begin "$new"; mkdir -p "$state"; touch "$state/update-unfinished" "$t/run/nestbox/updating"; window
+check "the update goes on" called "claude shell"
+check "the update goes on" waiting
+
+# --- Claude refuses Remote Control to a sign-in that is valid
+begin "$new"; refused 40 > "$t/say/status"; window s
+check "a refusal, skipped" says "It was refused."
+check "a refusal, skipped" called "claude shell"
+window
+check "the same refusal" called "claude shell"
+check "the same refusal" says "still refuses"
+check "the same refusal" silent_on "Sign in again?"
+refused 41 > "$t/say/status"; window
+check "a new refusal" called "renew restart entry restart second one claude shell"
+begin "$new"; refused 40 > "$t/say/status"; echo 1 > "$t/say/renew"; window
+check "a refusal, the sign-in not renewed" called "renew claude shell"
+window
+check "a refusal, the sign-in not renewed" called "claude shell"
+begin "$new"; refused 40 | jq '.events = []' > "$t/say/status"; window
+check "a refusal the user acknowledged" called "claude shell"
+begin "$new"; echo '{"error":{"code":"not_running"}}' > "$t/say/status"; window
+check "Nestbox does not answer" called "claude shell"
+begin "$new"; mkdir -p "$state"; touch "$state/update-unfinished"; refused 40 > "$t/say/status-after"; window
+check "a refusal seen after the update" called "install renew restart entry restart second one claude shell"
+check "a refusal seen after the update" finished
+
+[ "$bad" = 0 ] && echo "panel: as expected"
+exit "$bad"

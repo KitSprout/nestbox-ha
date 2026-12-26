@@ -17,8 +17,9 @@
 #   Assistant it has them again, and the app wrote none meanwhile;
 # - when the app stops they become unavailable, and come back with it;
 # - with the entry disabled or removed the app writes them itself; enabled again, the integration has them;
-# - with no app and no repository the integration's setup asks, and only then installs and starts the app and shows it in
-#   the sidebar; closed during the build and started again it goes on with the same installation;
+# - with no app and no repository the integration's setup shows how to install the app and changes nothing; it goes on
+#   once the app is installed, and starts it only after the user agrees; closed before the app is there, the app offers
+#   the setup when it starts, without a restart of Home Assistant;
 # - a Nestbox that is set up (a stand-in, below) closes the repair of the unfinished setup, and what is open in it at
 #   first starts no automation; a folder removed while Home Assistant is stopped is gone afterwards, its registry entry
 #   included; a sign-in that ends meanwhile opens its repair and starts an automation once, and one that is back closes
@@ -145,8 +146,6 @@ close_setup() { api DELETE "/config/config_entries/flow/$flow" >/dev/null; }
 setup_ended() { page=$(api GET "/config/config_entries/flow/$flow") && page_shows '.type != "progress"'; }
 nestbox_apps() { ha apps | jq -c '[(.data.addons // .data.apps)[].slug | select(endswith("_nestbox"))] | sort'; }
 repository_added() { ha store | jq -e --arg url "$address" 'any(.data.repositories[]; .source == $url)'; }
-being_installed() { ha jobs info | jq -e --arg slug "$slug" \
-  'any(.data.jobs[]; .name == "app_manager_install" and .reference == $slug and (.done | not))'; }
 app_state() { ha apps info "$slug" | jq -r .data.state; }
 app_is() { [ "$(app_state)" = "$1" ]; }
 # Home Assistant's open repairs of the integration, by their ids without the last part, which names the entry or, for
@@ -202,7 +201,6 @@ not_registered() { [ "$(registered "$1")" = false ]; }
 # How often the automation that waits for the event entity ran for this event.
 ran() { docker logs homeassistant 2>&1 | grep -cF "[automation_ran] attention $1" || true; }
 has_run() { [ "$(ran "$1")" -ge 1 ]; }
-installations() { docker logs hassio_supervisor 2>&1 | grep -c "App '$slug' successfully installed" || true; }
 bridge() { docker exec "$app" /command/s6-svc "$@" /run/service/ha-bridge; }
 # The app looks every 30 s, and once more before it writes entities itself.
 soon=120
@@ -333,31 +331,43 @@ wait_for "$soon" "removed: the offered setup again" offer_shown
 step "the setup without an app"
 ha_ok apps uninstall "$slug"
 ha_ok store delete "${slug%_nestbox}"
-# As on a system that never built the app: the build is long enough to close the page meanwhile.
-wait_for 60 "the build cache emptied" docker builder prune --all --force
-installed=$(installations)
 open_setup
-page_shows '.type == "form" and .step_id == "confirm"' || fail "the setup does not ask: $page"
+page_shows '.type == "form" and .step_id == "install"' || fail "the setup does not show the steps: $page"
+submit '{}'
+page_shows '.type == "form" and .step_id == "not_installed"' || fail "the setup goes on without an app: $page"
 sleep 5
-{ repository_added || being_installed; } >/dev/null && fail "the setup began before the user agreed"
+repository_added >/dev/null && fail "the setup added the repository"
 [ "$(nestbox_apps)" = '[]' ] || fail "an app is installed: $(nestbox_apps)"
-submit '{"sidebar":true}'
-page_shows '.type == "progress" and .progress_action == "install"' || fail "no progress after the agreement: $page"
-wait_for 120 "the installation begun" being_installed
-close_setup
-open_setup
-page_shows '.type == "progress" and .progress_action == "install"' || fail "the setup does not go on: $page"
-being_installed >/dev/null || fail "the installation ended with the page"
-wait_for 600 "the setup's end" setup_ended
+ha_ok store add "$address"
+ha_ok apps install "$slug"
+submit '{}'
+page_shows '.type == "form" and .step_id == "start"' || fail "the setup does not ask about the stopped app: $page"
+sleep 5
+app_is started && fail "the setup started the app before the user agreed"
+submit '{}'
+page_shows '.type == "progress" and .progress_action == "start"' || fail "no progress after the agreement: $page"
+wait_for 120 "the setup's end" setup_ended
 page_shows '.type == "create_entry"' || fail "the setup made no entry: $page"
-repository_added >/dev/null || fail "the repository was not added"
+app_is started || fail "the app does not run: $(app_state)"
 entry=$(jq -r .result.entry_id <<<"$page")
-ha apps info "$slug" | jq -c '.data | {version, state, ingress_panel}'
-ha apps info "$slug" | jq -e --arg version "$version" \
-  '.data | .version == $version and .state == "started" and .ingress_panel == true' >/dev/null \
-  || fail "the app is not this checkout's, does not run or is not in the sidebar"
+wait_for "$soon" "the integration's entities" the_integration_has_them
+[ "$(entries)" = "[\"$entry\"]" ] || fail "not one entry: $(entries)"
+
+step "the setup closed before the app is there"
+[ "$(code DELETE "/config/config_entries/entry/$entry")" = 200 ] || fail "the entry was not removed"
+ha_ok apps uninstall "$slug"
+open_setup
+page_shows '.type == "form" and .step_id == "install"' || fail "the setup does not show the steps: $page"
+close_setup
+ha_ok apps install "$slug"
+ha_ok apps start "$slug"
+wait_for "$soon" "the offered setup in Home Assistant" offer_shown
+[ "$(entries)" = '[]' ] || fail "an entry was made without the user's confirmation: $(entries)"
+submit '{}'
+page_shows '.type == "create_entry"' || fail "the offered setup made no entry: $page"
+entry=$(jq -r .result.entry_id <<<"$page")
+[ "$(ha apps info "$slug" | jq -r .data.version)" = "$version" ] || fail "the app is not this checkout's"
 [ "$(nestbox_apps)" = "[\"$slug\"]" ] || fail "not one app: $(nestbox_apps)"
-[ "$(installations)" -eq $((installed + 1)) ] || fail "installed $(($(installations) - installed)) times"
 wait_for "$soon" "the integration's entities" the_integration_has_them
 [ "$(entries)" = "[\"$entry\"]" ] || fail "not one entry: $(entries)"
 
