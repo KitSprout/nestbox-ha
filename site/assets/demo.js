@@ -363,7 +363,7 @@ function overlay() {
   } else if (o.k === "rc" || o.k === "manage") {
     cap = o.k === "rc" ? "nestbox claude in" : "Folders of Nestbox";
     h = S.folders.filter(function (f) { return o.k === "manage" || f.on; }).map(function (f, i) {
-      return keyed(btn((o.k === "rc" ? "open:" : "one:") + f.n, "<span>" + esc(f.n) + (f.on ? "" : " (disabled)") + '</span><span class="d">' + esc(f.p) + " &nbsp;" + (i + 1) + "</span>", o.k === "rc" && hint() === "rc" && !away() && f.n === (folder("config") && folder("config").on ? "config" : first()) ? "hot" : ""), i + 1);
+      return keyed(btn((o.k === "rc" ? "open:" : "one:") + f.n, "<span>" + esc(f.n) + (f.on ? "" : " (disabled)") + '</span><span class="d">' + esc(f.p) + " &nbsp;" + (i + 1) + "</span>", o.k === "rc" && needsRc() && !away() && f.n === (folder("config") && folder("config").on ? "config" : first()) ? "hot" : ""), i + 1);
     }).join("");
   } else if (o.k === "one") {
     var f = folder(o.n); cap = esc(o.n);
@@ -391,7 +391,7 @@ function panel() {
   h += '<div class="bar"><div class="wins">' + S.wins.map(function (x, i) {
     var name = i + 1 + ":" + esc(x.n);
     return i === S.cur ? '<span class="on">' + btn("win:" + i, name) + btn("x", "x", "x", "Close this window") + "</span>" : btn("win:" + i, name, elsewhere(x) ? "hot" : "");
-  }).join("") + '</div><div class="btns">' + btn("plus", "+", "", "New window") + btn("rc", "RC", (hint() === "rc" || (hint() === "sync" && !S.sync)) && !away() && !S.over ? "hot" : "", "New window with nestbox claude") + btn("shell", "$", "k", "Shell, and back") + btn("menu", "\u2261", "k", "Menu") + "</div></div>";
+  }).join("") + '</div><div class="btns">' + btn("plus", "+", "", "New window") + btn("rc", "RC", needsRc() && !away() && !S.over ? "hot" : "", "New window with nestbox claude") + btn("shell", "$", "k", "Shell, and back") + btn("menu", "\u2261", "k", "Menu") + "</div></div>";
   return '<div class="term" id="term" tabindex="0" role="group" aria-label="The Nestbox panel">' + h + overlay() + "</div>";
 }
 function browser() {
@@ -426,6 +426,8 @@ function phone() {
   return h;
 }
 function hint() { var s = STEPS.find(function (x) { return !S.done[x[0]]; }); return s ? s[0] : ""; }
+/* Whether RC is next: in its step, or when the session of the last step was closed. */
+function needsRc() { return hint() === "rc" || (hint() === "sync" && !S.sync); }
 /* The steps "add" and "rc" show something on the phone's list, so the phone goes back to it first. */
 function away() {
   var p = S.phone;
