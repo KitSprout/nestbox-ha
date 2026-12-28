@@ -2,7 +2,7 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
-## 0.4.0
+## 0.4.1
 
 **After the update, open the Nestbox panel once.** If it asks you to, sign in to Claude again; until then your folders are
 offline and runs from automations end with `error`. There is no way back to an earlier version, and a restored backup
@@ -13,7 +13,7 @@ before end and stay under the old one; read "Changed" first if you have sessions
 
 ### Added
 
-- Nestbox 0.4.0 instead of 0.2.3 (it includes 0.2.4, 0.3.0 and 0.3.1). What the app gets from them:
+- Nestbox 0.4.1 instead of 0.2.3 (it includes 0.2.4, 0.3.0, 0.3.1 and 0.4.0). What the app gets from them:
   - Extensions: programs that add commands to Nestbox and tools to its sessions, added in the panel with
     `nestbox extensions add`. They can exchange messages with sessions and be given a report of the computer again and
     again. The Alpine packages one needs go into the option `apk_packages`.
@@ -39,12 +39,13 @@ before end and stay under the old one; read "Changed" first if you have sessions
 
 - An update whose install failed was logged as `now on Nestbox <version>`, and nothing finished it. The log now says that
   it did not finish, and the next panel window, or else the next start of the app, finishes it.
-- From Nestbox: a usage reading stands under the account it was read from, also right after a change of login, and an
-  event that ended or was acknowledged no longer counts as needing you.
+- From Nestbox: a usage reading stands under the account it was read from, also right after a change of login, an event
+  that ended or was acknowledged no longer counts as needing you, and most open events no longer stay open for good after
+  the host was renamed.
 
 ## 0.2.3.2
 
-Not released on its own: 0.4.0 is the first release with these changes.
+Not released on its own: 0.4.1 is the first release with these changes.
 
 ### Added
 
@@ -59,7 +60,7 @@ Not released on its own: 0.4.0 is the first release with these changes.
   slug. An app does not answer a request that names another. The answer `nestbox_run_done` has `app` and `folder`.
 - The event `nestbox_action` asks for a folder's restart, an update or a backup and is answered with
   `nestbox_action_done`. The app only passes it on when Nestbox allows programs without a terminal to do this;
-  Nestbox 0.4.0 does not, so the answer is an error.
+  Nestbox 0.4.1 does not, so the answer is an error.
 
 ### Changed
 

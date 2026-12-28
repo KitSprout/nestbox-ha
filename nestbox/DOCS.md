@@ -313,7 +313,7 @@ with a default, such as `r.result | default('')`. `status` is one of:
 - The event takes two more fields, which the script leaves out. `model`: the model for this run, such as `opus`, given
   to Claude Code as `--model`; without it the folder's settings decide. `app`: the slug of the app that is to answer,
   such as `44225ccf_nestbox`, as in the address of its page in Home Assistant. Two Nestbox apps on one Home Assistant
-  both answer a request that names none, the script's too; the action always names its app. An app older than 0.4.0
+  both answer a request that names none, the script's too; the action always names its app. An app older than 0.4.1
   does not know `app` and runs the prompt too.
 - One run at a time in a folder, at most 2 at once and 3 waiting. The timeout counts from the request.
 - A prompt can be up to about 1 MB. An automation that is stopped does not stop the run it asked for.
