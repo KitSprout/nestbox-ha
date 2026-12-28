@@ -66,7 +66,8 @@ Assistant with its Supervisor. A change of the app is also tried on a Home Assis
 Everything in this repository is public, the commit messages included.
 
 - **English**, but for the Chinese README and the integration's `zh-Hant.json`. What the app prints is English.
-- **The current state only**, but for the changelog. No roadmap; the READMEs name no version.
+- **The current state only**, but for the changelog. No roadmap; the READMEs name no version but the oldest ones
+  the integration needs.
 - **Names.** "Nestbox" is the product, `nestbox` the command; options, keys and paths stay in code format.
 - **No internal references, no personal data.** No references to private notes or discussions; no people's names,
   e-mail addresses, host or machine names, home-folder paths or keys, not even in examples.

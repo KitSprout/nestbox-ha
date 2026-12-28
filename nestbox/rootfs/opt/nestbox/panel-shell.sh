@@ -11,5 +11,6 @@ window=$(tmux list-windows -f '#{@nb_shell}' -F '#{window_id}' | head -n 1)
 if [ -n "$window" ]; then
   tmux select-window -t "$window"
 else
-  tmux new-window -n bash -c "$2" 'exec bash -l' \; set -w @nb_shell 1
+  # tmux reads a # in the folder's name.
+  tmux new-window -n bash -c "$(printf '%s' "$2" | sed 's/#/##/g')" 'exec bash -l' \; set -w @nb_shell 1
 fi

@@ -244,6 +244,14 @@ rm "$dir/nestbox-down"
 within 10 "the data with nestbox again" last_push '.status != null and .sessions != null'
 now "states were written" nothing_written
 
+scenario "an integration that is too old"
+put code 200
+put too_old 1
+app
+within 10 "the data" pushed 4
+now "the log does not tell of it once" test "$(docker logs "$box" 2>&1 | grep -c 'is older than this app needs')" -eq 1
+now "states were written" nothing_written
+
 scenario "integration installed later"
 app
 within 15 "all states" all_states

@@ -4,9 +4,10 @@
 #   panel-folders.bash manage <client> <its width> <its height>    the one chosen gets the menu below
 #   panel-folders.bash one <client> <name as base64>               what can be done with it
 . /opt/nestbox/env.sh
+nb_click
 what=$1 client=$2
 entries=()
-show() { tmux display-menu -c "$client" -M -O -T "$1" -x C -y C "${entries[@]}"; }
+show() { nb_released; tmux display-menu -c "$client" -M -O -T "$1" -x C -y C "${entries[@]}"; }
 plain() { printf '%s' "${1//'#'/'##'}"; }
 
 if [ "$what" = one ]; then

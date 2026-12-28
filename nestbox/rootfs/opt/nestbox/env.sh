@@ -34,6 +34,10 @@ nb_installed_version() {
   basename "$(dirname "$link")"
 }
 nb_installed() { [ -f "$NB_DATA/state/s6-keeper.env" ] && [ -x "$NB_DATA/bin/nestbox" ]; }
+# A menu of the panel that comes up while the button of the mouse is still down, as after a choice in another menu, takes
+# its release for a click. nb_click at a program's begin and nb_released before its menu leave the time a click takes.
+nb_click() { sleep 0.3 & nb_pause=$!; }
+nb_released() { wait "$nb_pause" 2>/dev/null; }
 # nb_ask SECONDS ARGS...: the answer of a query of nestbox, an object on one line. Fails and prints nothing when nestbox
 # does not answer in time, or answers with an error, which is an object too: only its exit code tells.
 nb_ask() {
