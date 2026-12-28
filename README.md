@@ -37,7 +37,7 @@ Home Assistant:
 </p>
 
 <p align="center">
-  <img alt="The Nestbox panel in the Home Assistant sidebar: nestbox status, folders and sessions, and Claude Code with Remote Control" src="docs/images/panel.png">
+  <img alt="The Nestbox panel in Home Assistant with its overview of folders, sessions and usage, beside a phone that lists the same sessions and folders in the Claude app" src="docs/images/panel.png">
 </p>
 
 ## What you can do with it

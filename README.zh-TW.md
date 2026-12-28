@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <img alt="Home Assistant 側邊欄裡的 Nestbox 面板：nestbox status、folders 和 sessions，以及開著 Remote Control 的 Claude Code" src="docs/images/panel.png">
+  <img alt="Home Assistant 裡的 Nestbox 面板，總覽列出資料夾、session 與用量；旁邊的手機在 Claude app 列出相同的 session 與資料夾" src="docs/images/panel.png">
 </p>
 
 ## 用途
