@@ -21,7 +21,7 @@ before end and stay under the old one; read "Changed" first if you have sessions
   - `nestbox login` shows which account is in use, and `nestbox inbox` what happens next with each message that waits.
 - **Menu** in the panel's status line: open, switch, rename, split or close a window with the mouse, without knowing
   tmux. It shows the key of each, and takes the place of the hints in the status line. An **x** beside the name of the
-  window in front closes it at once.
+  window in front closes it at once. **New window, in the Claude app** opens Claude Code with `nestbox claude`.
 
 ### Changed
 

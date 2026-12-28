@@ -34,6 +34,7 @@ easier to use in automations: an action, events, blueprints, repairs and more se
   | Entry | Key | What it does |
   |---|---|---|
   | **New window** | `c` | opens a window, as **+** does |
+  | **New window, in the Claude app** | `a` | opens a window with `nestbox claude`: its Claude Code is in the Claude app too, and `nestbox sessions` lists it. The terminal folder has to be on Nestbox's list; if it is not, the window shows the command that adds it |
   | **Switch window** | `w` | lists the windows: choose with the arrow keys and Enter; `q` leaves the list |
   | **Rename window** | `,` | names the window in the status line; `/rename` in Claude names it in the Claude app |
   | **Scroll back** | `[` | shows earlier output, `q` goes back; in the menu only on a narrow screen, such as a phone |

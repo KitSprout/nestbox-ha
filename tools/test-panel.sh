@@ -56,6 +56,7 @@ case "\$*" in
     echo "a line of the install"
     case "\$placed:\$(cat "\$say/install")" in *"/$new/nestbox:"*) ;; *:0) echo "$new" > "\$say/running" ;; esac
     exit "\$(cat "\$say/install")" ;;
+  claude) echo "nestbox claude in \$(basename "\$PWD")" >> "$t/calls" ;;
   "restart "*) echo "\$*" >> "$t/calls" ;;
 esac
 STANDIN
@@ -98,8 +99,9 @@ refused() {
     | .events += [.events[0] + {id: $id, code: "folder_needs_action", folder: "entry", text: "It was refused."}]' \
     "$answers/status.json"
 }
-# window [ANSWER]: opens a window of the panel, whose user types this and then Enter. Sets out.
-window() { : > "$t/calls"; out=$(printf '%s\n' "${1:-}" "" "" | sh "$app/window.sh" 2>&1) || true; }
+# window [ANSWER]: opens a window of the panel, of the kind in kind, whose user types this and then Enter. Sets out.
+kind=
+window() { : > "$t/calls"; out=$(printf '%s\n' "${1:-}" "" "" | sh "$app/window.sh" $kind 2>&1) || true; }
 # update: starts the app after an update, and waits for the end of the install. Sets out.
 update() {
   : > "$t/calls"; sh "$app/update.sh" > "$t/log" 2>&1; i=0
@@ -157,6 +159,10 @@ begin none; window
 check "the first setup" called "install claude shell"
 begin "$new"; window
 check "all is well" called "claude shell"
+begin "$new"; kind=app; echo '{"start_claude":false}' > "$t/data/options.json"; window
+check "a window for the Claude app" called "nestbox claude in terminal shell"
+sign_in invalid; window
+check "a window for the Claude app, the sign-in has ended" called "renew nestbox claude in terminal shell"; kind=
 begin "$new"; sign_in invalid; window
 check "the sign-in has ended" called "renew claude shell"
 begin "$new"; mkdir -p "$state"; touch "$state/update-unfinished"; sign_in invalid; window
