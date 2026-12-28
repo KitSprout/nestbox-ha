@@ -17,9 +17,13 @@ change to Nestbox itself belongs in [KitSprout/nestbox](https://github.com/KitSp
 
 ## Checks
 
+    tools/check-local.sh                               # every check below that needs no Docker, in one command
+
+or one by one:
+
     tools/check-public.sh                              # the public-text rules, on every file to be committed
     tools/check-public.sh --commits origin/main..HEAD  # the same on your commit messages
-    for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish tools/smoke-test.sh tools/copy-integration.sh tools/test-ha-integration.sh tools/test-ha-entities.sh tools/test-ha-payload.sh tools/test-ha-link.sh tools/test-panel.sh; do sh -n "$f"; done
+    for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish tools/smoke-test.sh tools/copy-integration.sh tools/test-ha-integration.sh tools/test-ha-entities.sh tools/test-ha-payload.sh tools/test-ha-link.sh tools/test-panel.sh tools/test-copies.sh; do sh -n "$f"; done
     for f in nestbox/rootfs/opt/nestbox/*.bash; do bash -n "$f"; done
     node --check nestbox/rootfs/opt/nestbox/web/panel.js
     node --check site/assets/demo.js
@@ -33,6 +37,7 @@ change to Nestbox itself belongs in [KitSprout/nestbox](https://github.com/KitSp
     tools/copy-integration.sh --check                  # the app's copy of the integration is the same; without --check: makes it anew
     tools/test-ha-integration.sh                       # how the app installs and renews that copy (needs jq)
     tools/test-panel.sh                                # the panel's sign-in, and the end of an update (needs jq)
+    tools/test-copies.sh                               # how the first app makes the apps of further accounts (needs jq)
 
 and for the Home Assistant integration, after `python -m pip install -r requirements_test.txt` (Python 3.14.2 or later):
 
@@ -56,9 +61,9 @@ Assistant with its Supervisor. A change of the app is also tried on a Home Assis
 - **The integration's version** in `custom_components/nestbox/manifest.json` when the integration changes, and the oldest
   version of the other side when something new needs it (see [Versions](docs/development.md#versions)); then
   `tools/copy-integration.sh`, as the app brings a copy of it, and the app's version too.
-- **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`nestbox/translations/`**,
-  both languages, when an option changes.
-- **`custom_components/nestbox/translations/`**, both languages, when a text of the integration changes.
+- **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`nestbox/translations/en.yaml`** and the
+  demo's `site/options.zh-TW.yaml` when an option changes.
+- **`custom_components/nestbox/translations/en.json`** when a text of the integration changes.
 - **`blueprints/automation/nestbox/`** when an entity they use changes: a user's import is a copy, which goes on with
   the entity ids, attributes and event types of the day it was made.
 - **`README.md` and `README.zh-TW.md`** when the installation, an option, an entity, event or action of the integration, a repair
@@ -71,8 +76,8 @@ Assistant with its Supervisor. A change of the app is also tried on a Home Assis
 
 Everything in this repository is public, the commit messages included.
 
-- **English**, but for the Chinese README, the integration's `zh-Hant.json`, the options'
-  `zh-Hant.yaml` and the demo's `site/zh-TW.json`. What the app prints is English.
+- **English**, but for the Chinese README and the demo's `site/zh-TW.json` and `site/options.zh-TW.yaml`. What the app
+  prints, the app's options and the integration are English in Home Assistant.
 - **The current state only**, but for the changelog. No roadmap; the READMEs name no version but the oldest ones
   the integration needs.
 - **Names.** "Nestbox" is the product, `nestbox` the command; options, keys and paths stay in code format.
