@@ -44,6 +44,7 @@ var STEPS = [
 
 var S, ids = 0, prefix = false;
 function start() {
+  led = ""; shown = null;
   S = {
     run: ++ids, over: null, last: 0, cur: 0, done: {}, folders: [
       { n: "entry", p: ENTRY_PATH, on: true }, { n: "terminal", p: "/share/nestbox/terminal", on: true }],
@@ -490,7 +491,7 @@ function lead() {
 
 /* --- mouse and keys */
 document.addEventListener("click", function (e) {
-  if (e.target.closest("#again")) { led = ""; shown = null; start(); draw(); return; }
+  if (e.target.closest("#again")) { start(); draw(); return; }
   var b = e.target.closest("[data-a]"), p = e.target.closest("[data-p]");
   if (b) { act(b.getAttribute("data-a")); return; }
   if (S.over && e.target.closest("#term") && (!e.target.closest(".box") || e.target.closest(".ov"))) { act("none"); return; }
