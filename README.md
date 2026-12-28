@@ -65,9 +65,10 @@ the integration if you use automations.
    several minutes.
 2. Select **Open Web UI** on the app's page. Sign in to Claude with the link the panel shows, and paste the code back
    into the panel. To have the panel in the sidebar too, turn on **Show in sidebar** on the app's page.
-3. In the Claude app under **Code → Devices**, choose your Home Assistant host and `nestbox-entry`, Nestbox's own
-   folder, and write the first message. To work in another folder, such as `/config`, Home Assistant's configuration,
-   ask there to add it, and approve that. Or add it in the panel: click the line at the top, then **+ Add a folder**.
+3. Add your first folder: click the line at the top of the panel, then **+ Add a folder**, and type a path such as
+   `/config`, Home Assistant's configuration. Nestbox asks before it adds it, as this trusts the folder.
+4. In the Claude app under **Code → Devices**, choose your Home Assistant host and the folder, and write the first message.
+   Nestbox's own folder is there too, as `nestbox-entry`: ask there to add or change folders from your phone.
 
 ### The integration, for automations
 
@@ -105,10 +106,28 @@ differ; a repair says when one is too old for the other.
   [![Add the integration to your Home Assistant instance.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nestbox)
 
   With several Nestbox apps installed, add the integration once for each.
-- **A folder without the Claude app:** click the line at the top of the panel, then **+ Add a folder**, and type its path,
-  such as `/config`; `/share`, `/media` and `/addons` are there too.
 
 </details>
+
+## Options of the app
+
+Under **Settings → Apps → Nestbox → Configuration**. None has to be changed to begin. After a change, restart the app; some
+options are then applied when you next open the panel. Each one in detail is in
+[Configuration](nestbox/DOCS.md#configuration).
+
+| Option | What it does | Default |
+| --- | --- | --- |
+| `entry_folder` | Nestbox's own folder; used at the first setup only | empty: private, in the app's data |
+| `terminal_folder` | where Claude Code starts in the panel | `/share/nestbox/terminal` |
+| `extra_folders` | more folders Claude Code in the panel works in; listing a folder trusts it | `/config` |
+| `start_claude` | a new panel window starts Claude Code, or a shell when off | on |
+| `claude_updates` | `auto`: new Claude Code versions are checked and taken over; `off`: only when you ask | `auto` |
+| `claude_channel` | which Claude Code versions are offered, `stable` or `latest` | `stable` |
+| `supervisor_api` | sessions can use the `ha` command and the APIs of the Supervisor and Home Assistant | on |
+| `apk_packages` | Alpine packages installed at every start | none |
+| `init_commands` | shell commands run as root at every start | none |
+| `ha_entities` | the app writes Nestbox's entities itself while the integration does not have them | on |
+| `ha_runs` | automations can have Claude Code answer a prompt | on |
 
 ## Entities and events
 

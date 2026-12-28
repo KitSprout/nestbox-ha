@@ -126,11 +126,12 @@ for an app. GitHub Actions checks it with this command, which must print only th
 ## The demo
 
 `site/` is a page of its own, without anything from outside: it copies how the panel looks and what its buttons do, and
-none of the app's code runs in it. A change of the panel that can be seen there is made there too. `python3 site/build.py
---output <new folder>` builds it in both languages, and fails when a text has no Chinese; open the folder's `index.html`.
+none of the app's code runs in it. A change of the panel that can be seen there is made there too. The table
+of the options is made from `nestbox/config.yaml` and `nestbox/translations/`. `python3 site/build.py --output <new
+folder>` builds it in both languages, and fails when a text has no Chinese; open the folder's `index.html`.
 
 GitHub Actions clicks through it on each pull request, with `tools/test-site.py` in Chrome: it follows the marks through
-the tour, from the begin and from each step, and tries the menu, the keys, and the page at the width of a phone. The
+the tour, from the beginning and from each step, and tries the menu, the keys, and the page at the width of a phone. The
 pictures it takes are kept with the run for a week. By hand, on a pushed branch: `-f job=site`.
 
 The workflow Pages publishes the demo when it, or the app's version, changes on `main`, so that it shows the panel that

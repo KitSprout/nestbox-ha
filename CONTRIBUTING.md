@@ -53,12 +53,12 @@ Assistant with its Supervisor. A change of the app is also tried on a Home Assis
   Removed or Security, when the app changes.
 - **The integration's version** in `custom_components/nestbox/manifest.json` when the integration changes, and the oldest
   version of the other side when something new needs it (see [Versions](docs/development.md#versions)).
-- **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`nestbox/translations/en.yaml`**
-  when an option changes.
+- **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`nestbox/translations/`**,
+  both languages, when an option changes.
 - **`custom_components/nestbox/translations/`**, both languages, when a text of the integration changes.
 - **`blueprints/automation/nestbox/`** when an entity they use changes: a user's import is a copy, which goes on with
   the entity ids, attributes and event types of the day it was made.
-- **`README.md` and `README.zh-TW.md`** when the installation, an entity, event or action of the integration, a repair
+- **`README.md` and `README.zh-TW.md`** when the installation, an option, an entity, event or action of the integration, a repair
   or a limit changes; both together, at the same place, with the same steps, options and paths. If you cannot write
   Chinese, change the English and say so in the pull request.
 - **`site/`** when the panel changes what the demo shows, its text in both languages.
@@ -68,7 +68,8 @@ Assistant with its Supervisor. A change of the app is also tried on a Home Assis
 
 Everything in this repository is public, the commit messages included.
 
-- **English**, but for the Chinese README, the integration's `zh-Hant.json` and the demo's `site/zh-TW.json`. What the app prints is English.
+- **English**, but for the Chinese README, the integration's `zh-Hant.json`, the options'
+  `zh-Hant.yaml` and the demo's `site/zh-TW.json`. What the app prints is English.
 - **The current state only**, but for the changelog. No roadmap; the READMEs name no version but the oldest ones
   the integration needs.
 - **Names.** "Nestbox" is the product, `nestbox` the command; options, keys and paths stay in code format.

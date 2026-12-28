@@ -54,7 +54,8 @@
 
 1. 按 **Open link**，確認加入這個儲存庫，再按「安裝」與「啟動」。App 會在你的主機上建置，需要數分鐘。
 2. 在 app 的頁面按「開啟 Web UI」。用面板顯示的連結登入 Claude，並將代碼貼回面板。如果也要在側邊欄顯示面板，請在 app 的頁面開啟「於側邊欄顯示」。
-3. 在 Claude app 的「Code → Devices」選擇你的 Home Assistant 主機，再選擇 Nestbox 自己的資料夾 `nestbox-entry`，輸入第一則訊息。要在其他資料夾工作時，請它加入該資料夾並核准，例如 Home Assistant 的設定資料夾 `/config`。也可以在面板加入：點最上面那一行，再按 **+ Add a folder**。
+3. 加入第一個資料夾：點面板最上面那一行，再點 **+ Add a folder**，輸入路徑，例如 Home Assistant 的設定資料夾 `/config`。加入即表示信任該資料夾，因此 Nestbox 會先詢問。
+4. 在 Claude app 的「Code → Devices」選擇你的 Home Assistant 主機與該資料夾，輸入第一則訊息。Nestbox 自己的資料夾也在這裡，名稱是 `nestbox-entry`：可以從手機請它加入或變更資料夾。
 
 ### 整合：讓自動化更容易使用
 
@@ -82,9 +83,26 @@
   [![在你的 Home Assistant 加入這個整合。](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nestbox)
 
   安裝了多個 Nestbox app 時，每個 app 各新增一次整合。
-- **不透過 Claude app 加入資料夾**：點面板最上面那一行，再按 **+ Add a folder**，輸入路徑，例如 `/config`；也可以加入 `/share`、`/media` 與 `/addons` 裡的資料夾。
 
 </details>
+
+## App 的選項
+
+位於「設定 → 應用程式 → Nestbox → 設定」。開始使用時不必變更任何選項。變更後請重新啟動 app；部分選項會在下次開啟面板時套用。詳細說明見 [Configuration（英文）](nestbox/DOCS.md#configuration)。
+
+| 選項 | 作用 | 預設值 |
+| --- | --- | --- |
+| `entry_folder` | Nestbox 自己的資料夾；只在第一次設定時使用 | 留空：存放在 app 的私有資料中 |
+| `terminal_folder` | Claude Code 在面板中啟動時所在的資料夾 | `/share/nestbox/terminal` |
+| `extra_folders` | 面板中的 Claude Code 可以使用的其他資料夾；列入清單即表示信任該資料夾 | `/config` |
+| `start_claude` | 面板的新視窗啟動 Claude Code；關閉時開啟命令列 | 開啟 |
+| `claude_updates` | `auto`：檢查並切換到新版的 Claude Code；`off`：提出要求時才更新 | `auto` |
+| `claude_channel` | 提供哪些 Claude Code 版本：`stable` 或 `latest` | `stable` |
+| `supervisor_api` | session 可以使用 `ha` 指令，以及 Supervisor 與 Home Assistant 的 API | 開啟 |
+| `apk_packages` | 每次啟動時安裝的 Alpine 套件 | 無 |
+| `init_commands` | 每次啟動時以 root 身分執行的指令 | 無 |
+| `ha_entities` | 整合未提供 Nestbox 的實體時，由 app 自行寫入 | 開啟 |
+| `ha_runs` | 自動化可以讓 Claude Code 回答提示詞 | 開啟 |
 
 ## 實體與事件
 

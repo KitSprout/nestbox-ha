@@ -6,10 +6,12 @@
 writes index.html (English), zh-TW/index.html and assets/. The English is in index.html, as [[text]], and in
 assets/demo.js, as _("text"); zh-TW.json has the Chinese for each, by its English. The build fails when one is missing or
 is not used any more. {{name}} in index.html is a value of the page's language. The version shown is the app's, from
-nestbox/config.yaml. Only the Python standard library is used.
+nestbox/config.yaml, and the table of its options is made from there and from nestbox/translations/, the same texts as in
+Home Assistant. Only the Python standard library is used.
 """
 
 import argparse
+from html import escape
 import json
 from pathlib import Path
 import re
@@ -21,6 +23,7 @@ ROOT = SOURCE.parent
 PAGES = {
     "": {
         "lang": "en",
+        "options": "en.yaml",
         "root": "./",
         "home": "./",
         "readme": "README.md",
@@ -28,10 +31,11 @@ PAGES = {
         "nestbox": "",
         "other": "zh-TW/",
         "other_lang": "zh-Hant",
-        "other_name": "\u7e41\u9ad4\u4e2d\u6587",
+        "other_name": "\u4e2d\u6587",
     },
     "zh-TW": {
         "lang": "zh-Hant",
+        "options": "zh-Hant.yaml",
         "root": "../",
         "home": "./",
         "readme": "README.zh-TW.md",
@@ -44,6 +48,39 @@ PAGES = {
 }
 MARKED = re.compile(r"\[\[(.+?)\]\]")
 CALL = re.compile(r'\b_\("((?:[^"\\]|\\.)*)"')
+
+
+def defaults(config: str) -> dict[str, str]:
+    """Return the app's options with their defaults, as config.yaml gives them."""
+    block = config[config.index("\noptions:\n") : config.index("\nschema:\n")]
+    found = {}
+    for name, value in re.findall(
+        r"^  (\w+):((?: .*)?(?:\n    - .*)*)$", block, re.MULTILINE
+    ):
+        items = [item.strip().strip('"') for item in re.split(r"\n    - ", value)]
+        found[name] = ", ".join(item for item in items if item not in ("", "[]"))
+    return found
+
+
+def option_rows(config: str, texts: str) -> str:
+    """Return a row for each option, from the texts Home Assistant shows."""
+    described = {
+        name: (title, " ".join(text.split()))
+        for name, title, text in re.findall(
+            r"^  (\w+):\n    name: (.+)\n    description: >-\n((?:      .+\n)+)",
+            texts,
+            re.MULTILINE,
+        )
+    }
+    options = defaults(config)
+    if options.keys() != described.keys():
+        sys.exit(f"options and their texts differ: {options.keys() ^ described.keys()}")
+    return "\n".join(
+        f"<tr><td>{escape(described[name][0])}<br><code>{name}</code></td>"
+        f"<td>{escape(described[name][1])}</td>"
+        f"<td>{f'<code>{escape(value)}</code>' if value else '\u2013'}</td></tr>"
+        for name, value in options.items()
+    )
 
 
 def main() -> None:
@@ -83,7 +120,13 @@ def main() -> None:
             # "<" as an escape: no text can end the script.
             spoken = spoken.replace("<", "\\u003c")
             texts = f"<script>window.DEMO_TEXT = {spoken};</script>\n"
-        for name, value in (values | {"version": version[1], "texts": texts}).items():
+        described = ROOT / "nestbox" / "translations" / values["options"]
+        made = {
+            "version": version[1],
+            "texts": texts,
+            "options": option_rows(config, described.read_text("utf-8")),
+        }
+        for name, value in (values | made).items():
             page = page.replace("{{" + name + "}}", value)
         if left := re.findall(r"\{\{\w+\}\}|\[\[|\]\]", page):
             sys.exit(f"left in the page: {left}")

@@ -19,9 +19,10 @@ easier to use in automations: an action, events, blueprints, repairs and more se
 3. Select **Open Web UI** on the app's page. To have the panel in the sidebar too, turn on **Show in sidebar** there.
 4. The panel sets Nestbox up: it downloads and verifies Claude Code, then shows a sign-in link. Open it, sign in with
    a Claude account that can use Remote Control, and paste the code back into the panel.
-5. In the Claude app, under Code, Devices, your Home Assistant host, choose `nestbox-entry`, Nestbox's own folder, and
-   ask it to add folders, such as `/config`, and approve that. Or add one in the panel: click the line at the top, then
-   **+ Add a folder**.
+5. Add your first folder: click the line at the top of the panel, then **+ Add a folder**, and type a path such as
+   `/config`. Nestbox asks before it adds it, as this trusts the folder.
+6. In the Claude app, under Code, Devices, your Home Assistant host, choose the folder and write the first message.
+   Nestbox's own folder is there too, as `nestbox-entry`: ask there to add or change folders from your phone.
 
 ## The panel
 
@@ -81,6 +82,16 @@ is needed. You can try it in the [demo](https://kitsprout.github.io/nestbox-ha/)
   you in its last week, in `nestbox status` and in the entry. Claude can also refuse Remote Control to a sign-in that is
   valid, for example from a device your organization does not trust: the next window then says so and asks once whether
   to sign in again.
+
+### If something looks odd
+
+| You see | What helps |
+|---|---|
+| A small panel with blanks around it | It was used on a smaller screen last: click in it |
+| **≡** does nothing on a phone | The page is too low for the menu while the keyboard is open: close the keyboard |
+| You cannot select text | Hold `Shift` while you drag; a right click opens the menu with **Paste** |
+| Typing does nothing, and numbers stand at the top right | You are scrolled back: press `q` |
+| Nothing happens after `Ctrl+B` | Let go of both keys before the next one, and switch to an English keyboard |
 
 ## Configuration
 

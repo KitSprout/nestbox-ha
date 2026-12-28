@@ -30,6 +30,7 @@ before end and stay under the old one; read "Changed" first if you have sessions
   sign-in. A folder in it can be clicked, to manage it, and one
   can be added.
 - The panel brings the symbols of Claude Code that phones lack and showed as empty boxes.
+- The options have names and descriptions in Traditional Chinese.
 - The app and the integration `nestbox`, which is installed separately, each name the oldest version of the other they
   need. Home Assistant shows a repair when one is older.
 

@@ -3,7 +3,7 @@
 
     python3 tools/test-site.py <the built site> <folder for pictures>
 
-In both languages: the tour from its begin and from each of its steps, by clicking what is marked until every step is
+In both languages: the tour from its beginning and from each of its steps, by clicking what is marked until every step is
 done; that what is written on one side is on the other; the panel's menu, keys and folders; that nothing is wider than
 the page on a computer and on a phone; and that no script fails. Needs selenium, Chrome and its driver.
 """
@@ -16,6 +16,7 @@ from threading import Thread
 import time
 
 from selenium import webdriver
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
@@ -90,7 +91,10 @@ class Visitor:
         while len(self.all("#try .done")) < STEPS:
             self.until("something is marked", lambda: self.all(".hot"))
             assert len(self.all(".hot")) == 1, f"marked: {self.all('.hot')}"
-            self.click(".hot")
+            try:
+                self.click(".hot")
+            except StaleElementReferenceException:
+                continue  # Drawn anew just then, as Claude had answered.
             clicks += 1
             assert clicks < 40, "the tour has no end"
         return clicks
@@ -104,7 +108,10 @@ class Visitor:
 
     def check_width(self, what: str) -> None:
         """Check that nothing makes the page scroll sideways."""
-        script = "return document.documentElement.scrollWidth - innerWidth"
+        script = (
+            "return document.documentElement.scrollWidth"
+            " - document.documentElement.clientWidth"
+        )
         over = self.browser.execute_script(script)
         assert over <= 0, f"{what}: {over} pixels too wide"
 
@@ -134,6 +141,22 @@ def check(visitor: Visitor, page: str, name: str) -> None:
         visitor.follow()
         visitor.check_both_sides()
 
+    # Off the way: the tour can always be gone on with.
+    visitor.click('[data-a="go:1"]')
+    visitor.click('#app [data-a="home"]')
+    visitor.follow()
+    visitor.click('[data-a="go:4"]')
+    visitor.click('[data-a="plus"]')
+    visitor.follow()
+    visitor.click('[data-a="go:4"]')
+    visitor.click(".bar .x")
+    visitor.follow()
+    visitor.click('[data-a="go:1"]')
+    visitor.click('[data-a="top"]')
+    visitor.click('.ov [data-a="one:terminal"]')
+    visitor.click('[data-a="toggle:terminal"]')
+    visitor.follow()
+
     # The panel by itself: the overview, the menu and its keys, folders, the shell.
     visitor.click("#again")
     visitor.click('[data-a="top"]')
@@ -149,7 +172,7 @@ def check(visitor: Visitor, page: str, name: str) -> None:
     visitor.keys("z")
     assert len(visitor.all(".pane")) == 1
     visitor.keys("z")
-    visitor.keys("x")
+    visitor.keys("x", "y")
     assert len(visitor.all(".pane")) == 1
     visitor.click('[data-a="shell"]')
     assert "bash" in " ".join(visitor.all(".bar .on"))

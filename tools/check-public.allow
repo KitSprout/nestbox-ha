@@ -2,6 +2,7 @@
 README.zh-TW.md cjk the Chinese README
 README.md cjk the language switch names the Chinese README
 custom_components/nestbox/translations/zh-Hant.json cjk the integration's Chinese texts
+nestbox/translations/zh-Hant.yaml cjk the options' Chinese texts
 site/zh-TW.json cjk the demo's Chinese texts
 site/assets/demo.js code SVG path commands
 **/*.svg code SVG path commands

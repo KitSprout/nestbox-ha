@@ -25,7 +25,8 @@ var TALKS = {
   ],
   entry: [
     { q: "Add /config", ok: "Add the folder /config to Nestbox", add: "/config", a: "config is on the list and online. You find it under Devices." },
-    { q: "How are my folders?", a: "All folders are online, and the sign-in is valid." }
+    { q: "How are my folders?", a: "All folders are online, and the sign-in is valid." },
+    { q: "Back up Nestbox’s data", ok: "Start a backup", a: "The backup is done." }
   ],
   other: [
     { q: "What is in this folder?", a: "12 files: notes in Markdown, and a list of things to do with 5 open items." },
@@ -37,7 +38,7 @@ var STEPS = [
   ["ask", _("Ask from the phone"), _("Tap <b>terminal</b> under Devices, then the message at the bottom.")],
   ["yes", _("Answer Claude"), _("Send the second message. Claude asks first, and the panel’s top line says that a session waits.")],
   ["add", _("Add a folder"), _("Tap ‹ on the phone, to see its list. Then click the panel’s top line and <b>+ Add a folder</b>: it appears on the phone.")],
-  ["rc", _("Press RC in the panel"), _("Choose <b>config</b>. A new session appears on the phone.")],
+  ["rc", _("Press RC in the panel"), _("Choose the marked folder. A new session appears on the phone.")],
   ["sync", _("Write on either side"), _("Tap the new session on the phone. Send a message in the panel, then one on the phone: both show every message.")]
 ];
 
@@ -86,30 +87,37 @@ function endChat(c) {
 }
 function endPane(p) { var c = p.k === "claude" && chat(p.c); if (c) endChat(c); }
 function closeWin() {
-  var w = S.wins[S.cur];
+  var w = S.wins[S.cur], claude = w.panes.some(function (p) { return p.k === "claude"; });
   w.panes.forEach(endPane);
   S.wins.splice(S.cur, 1);
   if (!S.wins.length) { openClaude("claude", "terminal", false); say(_("That was the last window, so a new one begins.")); }
-  else { S.cur = Math.max(0, S.cur - 1); S.last = 0; say(_("The window is closed, and the Claude Code in it has ended. The folders on the phone are not affected.")); }
+  else { S.cur = Math.max(0, S.cur - 1); S.last = 0; say(claude ? _("The window is closed, and the Claude Code in it has ended. The folders on the phone are not affected.") : _("The window is closed.")); }
 }
 function addFolder(path) {
   var p = path.trim().replace(/\/+$/, "");
   if (p.charAt(0) !== "/" || p.length < 2) { say(_("A path begins with a slash, such as /share/recipes.")); return false; }
   var n = p.split("/").pop().toLowerCase();
-  if (folder(n)) { say(_("{name} is on the list already.", n)); return false; }
+  if (S.folders.some(function (f) { return f.p === p; })) { say(_("{name} is on the list already.", n)); return false; }
   if (S.folders.length > 7) { say(_("The demo stops at eight folders.")); return false; }
+  // As Nestbox does with a second folder of the same name.
+  for (var base = n, i = 2; folder(n); i++) n = base + "-" + i;
   S.folders.push({ n: n, p: p, on: true });
   S.fresh = n;
   say(S.phone.v === "home" ? _("{name} is on Nestbox’s list, and on the phone under Devices.", n) : _("{name} is on Nestbox’s list. On the phone, tap ‹ to see it under Devices.", n));
   return true;
 }
 function done(k) { S.done[k] = true; }
-function waiting() { return S.chats.filter(function (c) { return c.remote && c.st === "waiting"; }).length; }
+/* Nestbox lists the sessions of its folders and those opened with RC, and of the latter it knows no activity. */
+function listed(c) { return c.service || c.listed; }
+function activity(c) { return c.service ? c.st : "idle"; }
+function waiting() { return S.chats.filter(function (c) { return activity(c) === "waiting"; }).length; }
+/* Whether a session can go on: one that a folder serves needs that folder online. */
+function live(c) { return !c.service || Boolean(folder(c.f) && folder(c.f).on); }
 
 /* A turn: you write, Claude works, and answers or asks first. */
 function send(c, where) {
   var t = talk(c);
-  if (!t || c.st !== "idle") return;
+  if (!t || c.st !== "idle" || !live(c)) return;
   var run = S.run;
   c.log.push(["you", t.q, where]);
   if (c.title === "New session") c.title = t.q;
@@ -135,7 +143,7 @@ function send(c, where) {
         else say(S.sent.phone ? _("The answer is on both sides. Now send one in the panel.") : _("The answer is on both sides. Now send one on the phone."));
       }
     }
-    draw();
+    redraw();
   }, 1500);
 }
 function reply(c, text) {
@@ -154,8 +162,9 @@ function answer(c, yes) {
     if (t.add && !folder(t.add.split("/").pop())) addFolder(t.add);
     else say(c.remote && !c.service ? _("Done, in the window and on the phone.") : _("Done."));
     reply(c, t.a);
+    if (c.id === S.sync && !talk(c)) done("sync");
     if (away()) say(_("Done. Now tap ‹ on the phone, to see its list of folders."));
-    draw();
+    redraw();
   }, 1200);
 }
 
@@ -196,7 +205,7 @@ var ACT = {
     S.over = null;
     var c = openClaude(n, n, true);
     if (!c) return;
-    done("rc"); S.fresh = c.id; S.sync = c.id; S.sent = {};
+    c.listed = true; done("rc"); S.fresh = c.id; S.sync = c.id; S.sent = {};
     say(S.phone.v === "home" ? _("Claude Code runs in {name}, and the phone has a new session. Tap it there.", n) : _("Claude Code runs in {name}. On the phone, tap ‹ to see the new session.", n));
   },
   toRc: function () {
@@ -223,18 +232,17 @@ var ACT = {
     say(_("A shell beside Claude, in the same folder. Click a part to work in it."));
   },
   zoom: function () { S.over = null; var w = S.wins[S.cur]; w.zoom = !w.zoom; say(w.zoom ? _("This part fills the window. The other one is still there.") : _("Both parts are back.")); },
+  askPane: function () { S.over = { k: "pane" }; },
   closePane: function () { S.over = null; var w = S.wins[S.cur]; endPane(w.panes[w.at]); w.panes.splice(w.at, 1); w.at = 0; w.zoom = false; say(_("That part of the window is closed.")); },
   pane: function (i) { S.wins[S.cur].at = +i; S.over = null; },
   restart: function (n) { S.over = null; say(_("Nestbox restarts {name} once it is idle.", n)); },
   toggle: function (n) {
     var f = folder(n); f.on = !f.on; S.over = { k: "overview" };
-    if (!f.on) S.chats.filter(function (c) { return c.service && c.f === n; }).forEach(endChat);
-    say(f.on ? _("{name} is online again.", n) : _("{name} is disabled: it stays on the list and is no longer on the phone.", n));
+    say(f.on ? _("{name} is online again.", n) : _("{name} is disabled: it stays on the list and is no longer under Devices.", n));
   },
   remove: function (n) {
     S.folders = S.folders.filter(function (f) { return f.n !== n; });
-    S.chats.filter(function (c) { return c.service && c.f === n; }).forEach(endChat);
-    S.over = { k: "overview" }; say(_("{name} is off the list and off the phone. Its files stay.", n));
+    S.over = { k: "overview" }; say(_("{name} is off the list and no longer under Devices. Its files stay; its sessions stay in the Claude app until you archive them.", n));
   },
   send: function (id) { var c = chat(+id); if (c) send(c, "panel"); },
   yes: function (id) { var c = chat(+id); if (c) answer(c, true); },
@@ -259,7 +267,7 @@ var ACT = {
 };
 function act(what) {
   var i = what.indexOf(":"), name = i < 0 ? what : what.slice(0, i);
-  if (ACT[name]) { ACT[name](i < 0 ? "" : what.slice(i + 1)); draw(); }
+  if (ACT[name]) { ACT[name](i < 0 ? "" : what.slice(i + 1)); draw(); lead(); }
 }
 
 /* --- drawing */
@@ -267,7 +275,7 @@ function btn(a, html, cls, label) {
   return '<button type="button" data-a="' + esc(a) + '"' + (cls ? ' class="' + cls + '"' : "") + (label ? ' aria-label="' + esc(label) + '"' : "") + ">" + html + "</button>";
 }
 function icon(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + d + '"/></svg>'; }
-// The sidebar's icons, as Home Assistant has them: Material Design Icons, https://pictogrammers.com, Apache License 2.0.
+// The sidebar's icons, as Home Assistant has them: Material Design Icons (LICENSE-material-design-icons.txt).
 var ICONS = {
   Home: "M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M11,14H13V18H16V12H18L12,6L6,12H8V18H11V14Z",
   Energy: "M11 15H6L13 1V9H18L11 23V15Z",
@@ -281,8 +289,8 @@ var CLAUDE = '<svg viewBox="0 0 62 46" aria-hidden="true"><path fill-rule="eveno
 
 function topLine() {
   var on = S.folders.filter(function (f) { return f.on; }), n = waiting();
-  return btn("top", '<img src="' + MARK + '" alt=""><span><b>Nestbox</b> ' + VERSION + '</span><span><span class="g">\u25cf</span> ' + on.length + "/" + on.length + " folders online</span>" +
-    (n ? '<span class="y">\u23f8' + T + " " + n + " waiting</span>" : ""), "line" + (hint() === "add" && !away() && !S.over ? " hot" : ""), "Nestbox: open the overview");
+  return btn("top", '<img src="' + MARK + '" alt=""><span><b>Nestbox</b> ' + VERSION + '</span><span><span class="g">\u25cf</span> ' + on.length + "/" + on.length + '<i class="long"> folders online</i></span>' +
+    (n ? '<span class="y">\u23f8' + T + " " + n + '<i class="long"> waiting</i></span>' : ""), "line" + (hint() === "add" && !away() && !S.over ? " hot" : ""));
 }
 function claudePane(p) {
   var c = chat(p.c);
@@ -325,13 +333,13 @@ function overview() {
   };
   var wide = Math.min(24, Math.max.apply(null, S.folders.map(function (f) { return f.n.length; })));
   var h = row('<img src="' + MARK + '" alt=""> <b>Nestbox ' + VERSION + " on homeassistant</b>") + head("Folders") + S.folders.map(function (f) {
-    var n = S.chats.filter(function (c) { return c.f === f.n && c.remote; }).length;
+    var n = S.chats.filter(function (c) { return c.f === f.n && listed(c); }).length;
     return row("  " + (f.on ? '<span class="g">\u25cf</span>' : dim("\u25cb")) + " " + esc(f.n.slice(0, 24).padEnd(wide)) + "  " + (f.on ? "online" : "disabled") + (n ? ", " + n + (n > 1 ? " sessions" : " session") : "") + dim(" \u203a"), "one:" + f.n);
-  }).join("") + row(dim("  + Add a folder"), "adding", hint() === "add" ? "hot" : "");
+  }).join("") + row(dim("  + Add a folder"), "adding", hint() === "add" && !away() ? "hot" : "");
   var order = { waiting: 0, turn: 1, idle: 2 };
-  var c = S.chats.filter(function (x) { return x.remote; }).sort(function (a, b) { return order[a.st] - order[b.st]; });
+  var c = S.chats.filter(listed).sort(function (a, b) { return order[activity(a)] - order[activity(b)]; });
   if (c.length) h += head("Sessions") + c.slice(0, 8).map(function (x) {
-    var what = x.st === "waiting" ? '<span class="y">\u23f8' + T + " waits for you</span>" : x.st === "turn" ? '<span class="g">\u23f5' + T + "</span> working      " : dim("\u25cb idle         ");
+    var is = activity(x), what = is === "waiting" ? '<span class="y">\u23f8' + T + " waits for you</span>" : is === "turn" ? '<span class="g">\u23f5' + T + "</span> working      " : dim("\u25cb idle         ");
     return row("  " + what + "  " + esc(x.title)) + row(dim("    " + esc(x.f) + ", opus-5-5, context " + (4 + 3 * x.log.length) + " %"));
   }).join("");
   return '<div class="over"><div class="box ov">' + h + head("Usage", "  Claude Max") + bar("5 hours", 34, 3) + bar("week", 61, 97) + head("Sign-in") + row("  valid, until " + when(600, true)) + "</div></div>";
@@ -345,13 +353,13 @@ function overlay() {
       entry("manage", "Manage the folders...", "F") + entry("list", "Switch window...", "w") + entry("renaming", "Rename window...", ",") +
       entry("split:c", "Split left and right", "%") + entry("split:r", "Split top and bottom", "&quot;") +
       (w.panes.length > 1 ? entry("zoom", w.zoom ? "Show all panes" : "Zoom this pane", "z") : "") + "<hr>" +
-      (w.panes.length > 1 ? entry("closePane", "Close this pane...", "x") : "") + entry("closing", "Close window...", "&amp;");
+      (w.panes.length > 1 ? entry("askPane", "Close this pane...", "x") : "") + entry("closing", "Close window...", "&amp;");
   } else if (o.k === "overview") {
     return overview();
   } else if (o.k === "rc" || o.k === "manage") {
     cap = o.k === "rc" ? "nestbox claude in" : "Folders of Nestbox";
     h = S.folders.filter(function (f) { return o.k === "manage" || f.on; }).map(function (f, i) {
-      return keyed(btn((o.k === "rc" ? "open:" : "one:") + f.n, "<span>" + esc(f.n) + (f.on ? "" : " (disabled)") + '</span><span class="d">' + esc(f.p) + " &nbsp;" + (i + 1) + "</span>", o.k === "rc" && hint() === "rc" && f.n === (folder("config") ? "config" : "terminal") ? "hot" : ""), i + 1);
+      return keyed(btn((o.k === "rc" ? "open:" : "one:") + f.n, "<span>" + esc(f.n) + (f.on ? "" : " (disabled)") + '</span><span class="d">' + esc(f.p) + " &nbsp;" + (i + 1) + "</span>", o.k === "rc" && hint() === "rc" && !away() && f.n === (folder("config") && folder("config").on ? "config" : first()) ? "hot" : ""), i + 1);
     }).join("");
   } else if (o.k === "one") {
     var f = folder(o.n); cap = esc(o.n);
@@ -362,9 +370,10 @@ function overlay() {
     h = S.wins.map(function (x, i) { return entry("win:" + i, i + 1 + ": " + esc(x.n), i === S.cur ? "*" : ""); }).join("");
   } else if (o.k === "add" || o.k === "rename") {
     cap = o.k === "add" ? "Add a folder to Nestbox" : "Rename window";
-    h = '<label for="field" style="padding:4px 10px 0;display:block">' + (o.k === "add" ? "Folder:" : "New name:") + '</label><input id="field" autocomplete="off" spellcheck="false" value="' + esc(o.v) + '"><div class="row">' + btn(o.k, o.k === "add" ? "Add this folder" : "Rename", o.k === "add" && hint() === "add" ? "hot" : "") + btn("none", "Cancel") + "</div>";
-  } else if (o.k === "close") {
-    cap = "Close this window?"; h = '<div class="row">' + btn("x", "Yes, close it") + btn("none", "No") + "</div>";
+    h = '<label for="field" style="padding:4px 10px 0;display:block">' + (o.k === "add" ? "Folder:" : "New name:") + '</label><input id="field" autocomplete="off" spellcheck="false" value="' + esc(o.v) + '">' + (o.k === "add" ? "<p>This trusts the folder and everything under it.</p>" : "") + '<div class="row">' + btn(o.k, o.k === "add" ? "Add this folder" : "Rename", o.k === "add" && hint() === "add" && !away() ? "hot" : "") + btn("none", "Cancel") + "</div>";
+  } else if (o.k === "close" || o.k === "pane") {
+    cap = o.k === "close" ? "Close this window?" : "Close this pane?";
+    h = '<div class="row">' + keyed(btn(o.k === "close" ? "x" : "closePane", "Yes, close it"), "y") + keyed(btn("none", "No"), "n") + "</div>";
   }
   return '<div class="over"><div class="' + cls + '">' + (cap ? '<div class="cap">' + cap + "</div>" : "") + h + "</div></div>";
 }
@@ -374,9 +383,9 @@ function panel() {
     show.map(function (i) { var p = w.panes[i]; return '<div class="pane' + (i === w.at ? " on" : "") + '" data-p="' + i + '">' + (p.k === "claude" ? claudePane(p) : shellPane(p)) + "</div>"; }).join("") + "</div>";
   h += '<div class="bar"><div class="wins">' + S.wins.map(function (x, i) {
     var name = i + 1 + ":" + esc(x.n);
-    return i === S.cur ? '<span class="on">' + btn("win:" + i, name) + btn("x", "x", "x", "Close this window") + "</span>" : btn("win:" + i, name);
+    return i === S.cur ? '<span class="on">' + btn("win:" + i, name) + btn("x", "x", "x", "Close this window") + "</span>" : btn("win:" + i, name, elsewhere(x) ? "hot" : "");
   }).join("") + '</div><div class="btns">' + btn("plus", "+", "", "New window") + btn("rc", "RC", (hint() === "rc" || (hint() === "sync" && !S.sync)) && !away() && !S.over ? "hot" : "", "New window with nestbox claude") + btn("shell", "$", "k", "Shell, and back") + btn("menu", "\u2261", "k", "Menu") + "</div></div>";
-  return '<div class="term" id="term" tabindex="0" aria-label="The Nestbox panel">' + h + overlay() + "</div>";
+  return '<div class="term" id="term" tabindex="0" role="group" aria-label="The Nestbox panel">' + h + overlay() + "</div>";
 }
 function browser() {
   var side = function (n) { return '<div class="' + (n === "Nestbox" ? "on" : "") + '">' + icon(ICONS[n]) + n + "</div>"; };
@@ -390,14 +399,14 @@ function phone() {
   var f = p.v === "draft" && folder(p.f);
   if (f && f.on) {
     var q = (TALKS[f.n] || TALKS.other)[next(f.n, 0)].q;
-    return h + '<div class="bar2">' + btn("home", "‹", "back" + (away() ? " hot" : ""), "Back") + "<div><b>New session</b><small>homeassistant \u00b7 " + esc(f.n) + '</small></div></div><div class="scroll"></div><div class="write">' + btn("first:" + f.n, esc(q) + " \u2191", hint() === "ask" ? "hot" : "", "Send: " + q) + "</div>";
+    return h + '<div class="bar2">' + btn("home", "‹", "back" + (away() ? " hot" : ""), "Back") + "<div><b>New session</b><small>homeassistant \u00b7 " + esc(f.n) + '</small></div></div><div class="scroll"></div><div class="write">' + btn("first:" + f.n, esc(q) + " \u2191", hint() === "ask" || (hint() === "yes" && !away()) ? "hot" : "", "Send: " + q) + "</div>";
   }
   if (!c) {
     var mine = S.chats.filter(function (x) { return x.remote; });
     h += '<div class="bar2"><div style="padding-left:6px"><b>Code</b></div></div><div class="scroll">' + (mine.length ? '<h4>Sessions</h4><div class="list">' + mine.map(function (x) {
-      return btn("chat:" + x.id, '<i class="dot ' + (x.st === "waiting" ? "wait" : x.st === "turn" ? "" : "idle") + '"></i><span>' + esc(x.title) + "<small>" + esc(x.f) + " \u00b7 " + (x.st === "waiting" ? "waits for you" : x.st === "turn" ? "working" : "idle") + "</small></span>" + (x.id === S.fresh ? NEW : ""), hint() === "sync" && x.id === S.sync ? "hot" : "");
+      return btn("chat:" + x.id, '<i class="dot ' + (x.st === "waiting" ? "wait" : x.st === "turn" ? "" : "idle") + '"></i><span>' + esc(x.title) + "<small>" + esc(x.f) + " \u00b7 " + (x.st === "waiting" ? "waits for you" : x.st === "turn" ? "working" : "idle") + "</small></span>" + (x.id === S.fresh ? NEW : ""), (hint() === "sync" && x.id === S.sync) || (hint() === "yes" && x === S.chats.find(asks)) ? "hot" : "");
     }).join("") + "</div>" : "") + "<h4>Devices \u203a homeassistant</h4>" + '<div class="list">' + S.folders.filter(function (f) { return f.on; }).map(function (f) {
-      return btn("device:" + f.n, '<i class="dot"></i><span>' + (f.n === "entry" ? "nestbox-entry" : esc(f.n)) + "<small>" + (f.n === "entry" ? "Nestbox’s own folder" : esc(f.p)) + "</small></span>" + (f.n === S.fresh ? NEW : ""), hint() === "ask" && f.n === "terminal" ? "hot" : "");
+      return btn("device:" + f.n, '<i class="dot"></i><span>' + (f.n === "entry" ? "nestbox-entry" : esc(f.n)) + "<small>" + (f.n === "entry" ? "Nestbox’s own folder" : esc(f.p)) + "</small></span>" + (f.n === S.fresh ? NEW : ""), (hint() === "ask" || (hint() === "yes" && !S.chats.some(asks))) && f.n === first() ? "hot" : "");
     }).join("") + "</div></div>";
     return h;
   }
@@ -405,17 +414,26 @@ function phone() {
   h += '<div class="bar2">' + btn("home", "‹", "back" + (away() ? " hot" : ""), "Back") + "<div><b>" + esc(c.title.length > 34 ? c.title.slice(0, 33) + "\u2026" : c.title) + "</b><small>homeassistant \u00b7 " + esc(c.f) + '</small></div></div><div class="scroll" id="talk">' +
     c.log.map(function (m) { return '<p class="' + (m[0] === "you" ? "you" + arrived(c, m, "panel") : "cl") + '">' + esc(m[1]) + "</p>"; }).join("") +
     (c.st === "turn" ? '<p class="none">Working\u2026</p>' : "") +
-    (c.st === "waiting" ? '<div class="perm"><b>' + esc(c.ok) + "?</b><div>" + btn("yes:" + c.id, "Allow", hint() === "yes" ? "hot" : "") + btn("no:" + c.id, "Deny") + "</div></div>" : "") + '</div><div class="write">' +
-    (c.st === "idle" && t ? btn("psend:" + c.id, esc(t.q) + " \u2191", hint() === "ask" || hint() === "yes" || turnOf("phone", c) ? "hot" : "", "Send: " + t.q) : "<p>" + (c.st === "idle" ? "The demo has no more to ask here." : c.st === "waiting" ? "Claude waits for your answer." : "Claude is working.") + "</p>") + "</div>";
+    (c.st === "waiting" && live(c) ? '<div class="perm"><b>' + esc(c.ok) + "?</b><div>" + btn("yes:" + c.id, "Allow", hint() === "yes" || (hint() === "sync" && c.id === S.sync) ? "hot" : "") + btn("no:" + c.id, "Deny") + "</div></div>" : "") + '</div><div class="write">' +
+    (!live(c) ? "<p>This folder is not online.</p>" : c.st === "idle" && t ? btn("psend:" + c.id, esc(t.q) + " \u2191", hint() === "ask" || (hint() === "yes" && !away()) || turnOf("phone", c) ? "hot" : "", "Send: " + t.q) : "<p>" + (c.st === "idle" ? "The demo has no more to ask here." : c.st === "waiting" ? "Claude waits for your answer." : "Claude is working.") + "</p>") + "</div>";
   return h;
 }
 function hint() { var s = STEPS.find(function (x) { return !S.done[x[0]]; }); return s ? s[0] : ""; }
 /* The steps "add" and "rc" show something on the phone's list, so the phone goes back to it first. */
 function away() {
-  if (hint() === "sync") return S.phone.v !== "home" && S.phone.id !== S.sync;
-  return (hint() === "add" || hint() === "rc") && S.phone.v !== "home";
+  var p = S.phone;
+  if (p.v === "home") return false;
+  if (hint() === "sync") return p.id !== S.sync;
+  if (hint() === "yes") return !(p.v === "chat" ? chat(p.id) && asks(chat(p.id)) : asksIn(p.f, 0));
+  return hint() === "add" || hint() === "rc";
 }
+/* Whether Claude will ask for a yes in this session, or in a new one there. */
+function asksIn(name, i) { return (TALKS[name] || TALKS.other).slice(next(name, i)).some(function (t) { return t.ok; }); }
+function asks(c) { return c.service && live(c) && (c.st === "waiting" || asksIn(c.f, c.i)); }
+/* The folder to begin in: terminal, or another one that is online. */
+function first() { return ["terminal", "config", "website", "entry"].find(function (n) { return folder(n) && folder(n).on; }); }
 /* Whether the session c is to be written to from that side now. */
+function elsewhere(w) { return hint() === "sync" && S.phone.id === S.sync && !S.sent.panel && w.panes.some(function (p) { return p.c === S.sync; }); }
 function turnOf(side, c) { return hint() === "sync" && c.id === S.sync && S.phone.id === c.id && !S.sent[side] && (side === "panel" || S.sent.panel); }
 function say(text) { $("say").textContent = text; }
 function draw() {
@@ -436,6 +454,29 @@ function draw() {
   if (key) Array.prototype.forEach.call($(box).querySelectorAll("[data-a]"), function (e) { if (!next && e.getAttribute("data-a") === key) next = e; });
   if (next) next.focus({ preventScroll: true });
   else if (inTerm && $("term")) $("term").focus({ preventScroll: true });
+  else if (box === "app") $("app").focus({ preventScroll: true });
+}
+
+/* A redraw between the press and the release of a click would swallow the click, so it waits. */
+var held = false, late = false;
+function redraw() { if (held) late = true; else { draw(); lead(); } }
+document.addEventListener("pointerdown", function () { held = true; });
+["pointerup", "pointercancel"].forEach(function (name) {
+  document.addEventListener(name, function () {
+    held = false;
+    setTimeout(function () { if (late && !held) { late = false; redraw(); } }, 0);
+  });
+});
+/* Where the devices are one above the other, the page goes to what is new, then to what is to be clicked next. */
+var led = "";
+function lead() {
+  if (!matchMedia("(max-width:1040px)").matches) return;
+  var fresh = document.querySelector(".new"), hot = document.querySelector(".hot"), to = fresh && led !== "new" + S.fresh ? fresh : hot;
+  var key = to === fresh && fresh ? "new" + S.fresh : hot ? hot.getAttribute("data-a") : "";
+  if (!to || key === led) return;
+  led = key;
+  to.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  if (to === fresh) setTimeout(lead, 1800);
 }
 
 /* --- mouse and keys */
@@ -447,7 +488,7 @@ document.addEventListener("click", function (e) {
   if (p && S.wins[S.cur].at !== +p.getAttribute("data-p")) act("pane:" + p.getAttribute("data-p"));
 });
 document.addEventListener("input", function (e) { if (e.target.id === "field" && S.over) S.over.v = e.target.value; });
-var KEYS = { c: "plus", a: "rc", b: "shell", S: "top", F: "manage", w: "list", ",": "renaming", "%": "split:c", '"': "split:r", z: "zoom", x: "closePane", "&": "closing" };
+var KEYS = { c: "plus", a: "rc", b: "shell", S: "top", F: "manage", w: "list", ",": "renaming", "%": "split:c", '"': "split:r", z: "zoom", x: "askPane", "&": "closing" };
 document.addEventListener("keydown", function (e) {
   if (!e.target.closest("#browser")) return;
   if (e.target.id === "field") {
@@ -457,6 +498,7 @@ document.addEventListener("keydown", function (e) {
   }
   if (e.ctrlKey && (e.key === "b" || e.key === "B")) { e.preventDefault(); prefix = true; say(_("Ctrl+B: now the key.")); return; }
   if (e.key === "Shift" || e.key === "Control") return;
+  if (e.key === "Escape") prefix = false;
   if (S.over && (e.key === "Escape" || e.key === "q")) { act("none"); return; }
   if (S.over && !prefix) {
     var hit = Array.prototype.find.call(document.querySelectorAll(".box [data-k]"), function (b) { return b.getAttribute("data-k") === e.key; });
@@ -466,7 +508,7 @@ document.addEventListener("keydown", function (e) {
   if (prefix) {
     prefix = false;
     var a = KEYS[e.key], two = S.wins[S.cur].panes.length > 1;
-    if (a && (two || (a !== "zoom" && a !== "closePane"))) { e.preventDefault(); act(a); }
+    if (a && (two || (a !== "zoom" && a !== "askPane"))) { e.preventDefault(); act(a); }
   }
 });
 start();

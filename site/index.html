@@ -13,8 +13,8 @@
 </head>
 <body>
 <header class="head"><div class="w">
-<a href="{{home}}"><picture><source media="(prefers-color-scheme: dark)" srcset="{{root}}assets/nestbox-logo-dark.svg"><img src="{{root}}assets/nestbox-logo-light.svg" alt="Nestbox"></picture></a>
-<nav><a href="https://github.com/KitSprout/nestbox-ha/blob/main/{{readme}}#{{install}}">[[Install]]</a><a href="https://github.com/KitSprout/nestbox-ha/blob/main/nestbox/DOCS.md">[[Documentation]]</a><a href="https://kitsprout.github.io/nestbox/{{nestbox}}">[[About Nestbox]]</a><a href="https://github.com/KitSprout/nestbox-ha">GitHub</a><a href="{{other}}" hreflang="{{other_lang}}" lang="{{other_lang}}">{{other_name}}</a></nav>
+<div class="brand"><a href="{{home}}"><picture><source media="(prefers-color-scheme: dark)" srcset="{{root}}assets/nestbox-logo-dark.svg"><img src="{{root}}assets/nestbox-logo-light.svg" alt="Nestbox"></picture></a><span>[[on Home Assistant]]</span></div>
+<nav><a href="#install">[[Install]]</a><a href="https://github.com/KitSprout/nestbox-ha/blob/main/nestbox/DOCS.md">[[Documentation]]</a><a href="https://kitsprout.github.io/nestbox/{{nestbox}}">[[About Nestbox]]</a><a href="https://github.com/KitSprout/nestbox-ha">GitHub</a><a href="{{other}}" hreflang="{{other_lang}}" lang="{{other_lang}}">{{other_name}}</a></nav>
 </div></header>
 <main>
 <section class="top"><div class="w">
@@ -23,20 +23,29 @@
 <noscript><p>[[The demo needs JavaScript.]]</p></noscript>
 <div class="tour"><div class="now"><div id="now"></div><p class="say" id="say" role="status"></p></div><ol class="try" id="try"></ol></div>
 <div class="stage">
-<div class="browser" id="browser"></div>
-<div class="phone"><div class="app" id="app"></div></div>
+<div class="browser" id="browser" lang="en"></div>
+<div class="phone"><div class="app" id="app" lang="en" tabindex="-1"></div></div>
 </div>
 <div class="under"><span>[[A demo with made-up folders and answers. The phone is a sketch of the Claude app, not a picture of it.]]</span><button type="button" id="again">[[Start the demo again]]</button></div>
 </div></section>
 
-<section class="sec"><div class="w">
+<section class="sec inst" id="install"><div class="w">
+<div><h2>[[Install it]]</h2><p>[[You need Home Assistant OS on amd64 or aarch64, and a Claude account that can use Remote Control. After step 3 everything on this page works.]]</p></div>
+<div class="steps">
+<div class="step"><h3><i>1</i>[[Install the app]]</h3><a class="go" href="https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&amp;repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha">[[Open the app in Home Assistant]]</a><p>[[Select <b>Open link</b>, confirm adding the repository, then select <b>Install</b> and <b>Start</b>. The app is built on your host, which takes several minutes.]]</p></div>
+<div class="step"><h3><i>2</i>[[Sign in to Claude]]</h3><p>[[Select <b>Open Web UI</b> on the app’s page. Open the link the panel shows, sign in, and paste the code back into the panel.]]</p></div>
+<div class="step"><h3><i>3</i>[[Add your first folder]]</h3><p>[[Click the panel’s top line, then <b>+ Add a folder</b>, and type a path such as <code>/config</code>. The folder is then in the Claude app, under Code → Devices.]]</p></div>
+<div class="step"><h3><i>4</i>[[Add the integration, for automations]]<small>[[optional]]</small></h3><a class="go" href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&amp;repository=nestbox-ha&amp;category=integration">[[Open the integration in Home Assistant]]</a><p>[[It gives automations an action with the answer in a variable, events, ready-made notifications, and repairs that say what is wrong. The app has to be installed first.]] <a href="https://github.com/KitSprout/nestbox-ha/blob/main/{{readme}}#{{install}}">[[All steps, and what to do when a button does not work]]</a></p></div>
+</div></div></section>
+
+<section class="sec band"><div class="w">
 <h2>[[What you can click in the panel]]</h2>
 <div class="scrollx"><table>
 <thead><tr><th>[[Where]]</th><th>[[What it does]]</th><th>[[Key]]</th></tr></thead>
 <tbody>
 <tr><td>[[The line at the top]]</td><td>[[Shows how many folders are online and, when there is something to say, how many sessions wait for you, a high usage or a sign-in that ends. A click opens the overview.]]</td><td><kbd>Ctrl+B</kbd> <kbd>Shift+S</kbd></td></tr>
 <tr><td>[[A folder in the overview]]</td><td>[[Opens Claude Code there, or restarts, disables, enables or removes the folder. Removing takes it off the list; its files stay.]]</td><td></td></tr>
-<tr><td>+ Add a folder</td><td>[[Asks for the path. The folder is then in the Claude app too.]]</td><td></td></tr>
+<tr><td>+ Add a folder</td><td>[[Asks for the path, then whether to go on, as Nestbox trusts the folder. The folder is then in the Claude app too.]]</td><td></td></tr>
 <tr><td>[[A window’s name]]</td><td>[[Switches to that window. The <code>x</code> beside the one in front closes it at once, without a question.]]</td><td><kbd>Ctrl+B</kbd> <kbd>W</kbd></td></tr>
 <tr><td>+</td><td>[[Opens a window with Claude Code, in the panel only. Type <code>/rc</code> in it to have it on the phone as well.]]</td><td><kbd>Ctrl+B</kbd> <kbd>C</kbd></td></tr>
 <tr><td>RC</td><td>[[Opens a window with Claude Code in a folder you choose, on the phone from the start.]]</td><td><kbd>Ctrl+B</kbd> <kbd>A</kbd></td></tr>
@@ -46,7 +55,7 @@
 <p>[[<kbd>Ctrl+B</kbd> <kbd>C</kbd> means: press <kbd>Ctrl+B</kbd>, let go, then press <kbd>C</kbd>. You never need the keys. In the panel above they work after a click into it.]]</p>
 </div></section>
 
-<section class="sec band"><div class="w">
+<section class="sec"><div class="w">
 <h2>[[What goes on when you close something]]</h2>
 <div class="scrollx"><table>
 <thead><tr><th>[[You]]</th><th>[[What happens to Claude]]</th></tr></thead>
@@ -56,6 +65,17 @@
 <tr><td>[[Press <kbd>Ctrl+C</kbd> twice in Claude]]</td><td>[[It ends, and the window becomes a shell. <code>claude -c</code> goes on with the conversation.]]</td></tr>
 <tr><td>[[Restart Home Assistant’s host]]</td><td>[[The folders on Nestbox’s list come back by themselves. The panel’s windows do not.]]</td></tr>
 </tbody></table></div>
+</div></section>
+
+<section class="sec band" id="options"><div class="w">
+<h2>[[The app’s options]]</h2>
+<p>[[They are under <b>Settings → Apps → Nestbox → Configuration</b>. None has to be changed to begin. After a change, restart the app; some options are then applied when you next open the panel.]]</p>
+<div class="scrollx"><table>
+<thead><tr><th>[[Option]]</th><th>[[What it does]]</th><th>[[Default]]</th></tr></thead>
+<tbody>
+{{options}}
+</tbody></table></div>
+<p><a href="https://github.com/KitSprout/nestbox-ha/blob/main/nestbox/DOCS.md#configuration">[[Every option in detail]]</a></p>
 </div></section>
 
 <section class="sec"><div class="w">
@@ -69,7 +89,6 @@
 <tr><td>[[Typing does nothing, and numbers stand at the top right]]</td><td>[[You are scrolled back. Press <kbd>Q</kbd>.]]</td></tr>
 <tr><td>[[Nothing happens after <kbd>Ctrl+B</kbd>]]</td><td>[[Let go of both keys before the next one, and switch to an English keyboard.]]</td></tr>
 </tbody></table></div>
-<p>[[Everything about the app is in its <a href="https://github.com/KitSprout/nestbox-ha/blob/main/nestbox/DOCS.md">documentation</a>. To install it, start at <a href="https://github.com/KitSprout/nestbox-ha/blob/main/{{readme}}#{{install}}">KitSprout/nestbox-ha</a>.]]</p>
 </div></section>
 </main>
 <footer class="foot"><div class="w">[[Nestbox is an independent tool, not made by Anthropic or the Home Assistant project.]]</div></footer>
