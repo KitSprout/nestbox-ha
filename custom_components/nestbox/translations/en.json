@@ -374,7 +374,7 @@
     },
     "protocol_integration": {
       "title": "The Nestbox integration is too old for {app}",
-      "description": "The app {app} sends its data in a newer form than the integration Nestbox reads. Update the integration, then restart Home Assistant."
+      "description": "The app {app} sends its data in a newer form than the integration Nestbox reads. Update the integration, then restart Home Assistant. If the app installed it, it is updated already, and the restart is enough."
     },
     "app_stopped": {
       "title": "{app} ended with an error",
@@ -451,6 +451,10 @@
     "integration_too_old": {
       "title": "The integration Nestbox needs an update",
       "description": "The integration Nestbox has version {version}; the app {app} needs {needed} or later. Update the integration in the Marketplace, then restart Home Assistant."
+    },
+    "restart_needed": {
+      "title": "Restart Home Assistant for the new Nestbox integration",
+      "description": "The app {app} has updated the integration Nestbox from version {version} to {placed}. Home Assistant goes on with the earlier one until it restarts: go to **Settings > System**, select the power button at the top right, then **Restart Home Assistant**."
     }
   },
   "services": {

@@ -25,8 +25,10 @@ ha_announce() {
     [ -z "$announced" ] || return 0
     # An integration whose files came after Home Assistant's start is unknown to it: the message would only be an error
     # in its log.
-    ha_api GET /config/config_entries/flow_handlers 2>/dev/null | jq -e 'index("nestbox") != null' >/dev/null 2>&1 \
-      || return 0
+    known=$(ha_api GET /config/config_entries/flow_handlers 2>/dev/null | jq 'index("nestbox") != null' 2>/dev/null)
+    [ "$known" != false ] || touch "$HA_NOT_LOADED"
+    [ "$known" = true ] || return 0
+    rm -f "$HA_NOT_LOADED"
     c=$(jq -c '{service: "nestbox", config: {slug}}' "$NB_SELF" \
       | curl -sS --max-time 5 --unix-socket "$HA_SOCK" -X POST -H 'Content-Type: application/json' --data-binary @- \
           -o "$HA_DIR/offer.body" -w '%{http_code}' http://supervisor/discovery 2>/dev/null) || return 0
@@ -41,6 +43,7 @@ ha_announce() {
     esac
   elif [ "$1" = 200 ] || [ ! -e "$HA_MANIFEST" ]; then
     announced=
+    [ -e "$HA_MANIFEST" ] || rm -f "$HA_NOT_LOADED"
     [ -s "$HA_OFFER" ] || return 0
     c=$(curl -sS --max-time 5 --unix-socket "$HA_SOCK" -X DELETE -o /dev/null -w '%{http_code}' \
       "http://supervisor/discovery/$(cat "$HA_OFFER")" 2>/dev/null) || return 0

@@ -88,6 +88,7 @@
       ]),
       'installed': True,
       'min_integration': '0.4.1',
+      'placed_integration': None,
       'runs': dict({
         'enabled': True,
         'queued': 2,

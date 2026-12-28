@@ -1,6 +1,7 @@
 {
   "protocol": 1,
   "min_integration": "0.4.1",
+  "placed_integration": null,
   "app": {
     "slug": "44225ccf_nestbox",
     "version": "0.4.1"

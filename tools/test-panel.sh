@@ -270,7 +270,7 @@ Nestbox does not answer"
 # overview STATUS USAGE WIDTH: the page without colours, at the same time.
 overview() {
   out=$(TZ=UTC jq -rn --argjson st "$1" --argjson us "$2" --argjson now 1797759000 --argjson width "$3" \
-    --argjson se "${se:-null}" --argjson ch "${ch:-null}" \
+    --argjson se "${se:-null}" --argjson ch "${ch:-null}" --arg ha "${ha:-there}" \
     -f "$src/panel-overview.jq" | sed 's/\x1b\[[0-9;]*m//g')
   clicks=$(echo "$out" | sed -n 's/.*\x1f//p' | tr '\n' ',') out=$(echo "$out" | sed 's/\x1f.*//')
 }
@@ -278,6 +278,13 @@ headings() { [ "$(echo "$out" | tail -n +2 | grep '^[A-Z]' | tr '\n' ',')" = "$1
 overview "$well" "$us" 76
 check "an overview, what can be clicked" [ "$clicks" = "$(echo "$well" | jq -r '[.folders[].short | "folder \(@base64)"] + ["add", ""] | join(",")')" ]
 check "an overview, all is well" headings "Folders,Usage  max,Sign-in,"
+ha=none; overview "$well" "$us" 76
+check "without the integration" headings "Folders,Usage  max,Sign-in,Home Assistant,"
+check "without the integration" says "  + Install the integration"
+check "without the integration" [ "${clicks%,integration,}" != "$clicks" ]
+ha=restart; overview "$well" "$us" 39
+check "Home Assistant has not loaded the integration" says "⚠ restart it to load the integration"
+ha=
 se=$(cat "$answers/sessions.json") ch='{"changes":[{"state":"pending"},{"state":"applied"}]}'
 overview "$st" "$us" 76
 check "an overview, much to say" headings "Folders,Sessions,Open,Usage  max,Sign-in,"

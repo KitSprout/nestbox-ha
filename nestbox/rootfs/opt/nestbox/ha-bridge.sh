@@ -20,6 +20,7 @@ if [ -z "$HA_SOCK" ]; then
   echo "[nestbox] ha-bridge: the Supervisor gave no socket: no Home Assistant entities or runs"
   forever
 fi
+/opt/nestbox/ha-integration.sh renew
 # Who writes the entities (ha_mode), for the service's finish: not known yet.
 mode=hold
 echo "$mode" > "$HA_DIR/mode"
@@ -164,9 +165,11 @@ hand_over() {
     echo "$mode" > "$HA_DIR/mode"
     return
   fi
+  # The version of the integration's files when they came from the app: the integration that runs is older until a restart.
+  placed=null; [ ! -e "$HA_MARK" ] || placed=$(jq -c '.version? // null' "$HA_MANIFEST" 2>/dev/null | grep . || echo null)
   ctx=$(jq -n -c --slurpfile self "$NB_SELF" --argjson v "$interval" --argjson i "$installed" --arg r "$runs" \
     --argjson n "$running" --argjson q "$queued" --argjson ac "$(ha_actions "$a/settings.json")" \
-    '$self[0] + {interval: $v, installed: $i, stopping: false,
+    --argjson placed "$placed" '$self[0] + {placed: $placed, interval: $v, installed: $i, stopping: false,
       runs: {enabled: ($r == "true"), running: $n, queued: $q}, actions: $ac}')
   jq -n -c --slurpfile st "$a/status.json" --slurpfile se "$a/sessions.json" \
     --slurpfile ba "$a/backup.json" --slurpfile us "$a/usage.json" --slurpfile want "$HA_DIR/entities.json" \
@@ -179,7 +182,7 @@ hand_over() {
   echo "$mode" > "$HA_DIR/mode"
   # The integration is there: the states are its own from here on, and the service's finish must leave them alone. After
   # another error the list stays, so that finish still marks what the app wrote.
-  case $code in 200|409|426|503) rm -f "$HA_DIR/posted" "$HA_DIR/state"/*.json ;; esac
+  case $code in 200|409|426|503) rm -f "$HA_NOT_LOADED" "$HA_DIR/posted" "$HA_DIR/state"/*.json ;; esac
   case $code in
     200) if jq -e '.too_old == true' "$HA_DIR/push.body" >/dev/null 2>&1; then
            say "an integration in Home Assistant has the entities, but is older than this app needs: update it"

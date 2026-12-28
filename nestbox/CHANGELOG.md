@@ -31,7 +31,10 @@ before end and stay under the old one; read "Changed" first if you have sessions
   can be added.
 - The panel brings the symbols of Claude Code that phones lack and showed as empty boxes.
 - The options have names and descriptions in Traditional Chinese.
-- The app and the integration `nestbox`, which is installed separately, each name the oldest version of the other they
+- The panel installs the integration `nestbox` for Home Assistant, on a click in the overview: **+ Install the integration**.
+  It asks first, and leaves the restart of Home Assistant to you. A copy installed so is updated with the app; one from the
+  Marketplace is not touched.
+- The app and the integration `nestbox` each name the oldest version of the other they
   need. Home Assistant shows a repair when one is older.
 
 ### Changed

@@ -29,6 +29,7 @@ def test_full_payload() -> None:
     assert payload.runs == Runs(enabled=True, running=1, queued=2)
     assert payload.actions == {"restart_folder"}
     assert payload.min_integration == "0.4.1"
+    assert payload.placed_integration is None
     assert payload.backup == Backup(datetime(2026, 12, 24, 3, 30, tzinfo=UTC), "ok")
 
     status = payload.status

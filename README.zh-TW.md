@@ -19,10 +19,10 @@
 
 **在你的 Home Assistant 主機上，讓每個資料夾的 Claude Code Remote Control 持續運作。**
 
-[Nestbox](https://github.com/KitSprout/nestbox/blob/main/README.zh-TW.md) 為你列出的每個資料夾執行一個 Claude Code Remote Control 服務，每個資料夾都會出現在手機 Claude app 的「Code → Devices」中，列在你的 Home Assistant 主機底下，用的是你自己的 Claude 帳號；當掉、斷網或重新啟動後都會自動恢復。這個儲存庫包含 Home Assistant 使用的兩個部分：
+[Nestbox](https://github.com/KitSprout/nestbox/blob/main/README.zh-TW.md) 為你列出的每個資料夾執行一個 Claude Code Remote Control 服務，每個資料夾都會出現在手機 Claude app 的「Code → Devices」中，列在你的 Home Assistant 主機底下，用的是你自己的 Claude 帳號；當掉、斷網或重新啟動後都會自動恢復。電腦上的 Claude app 與 [claude.ai/code](https://claude.ai/code) 也能開啟相同的 session。這個儲存庫包含 Home Assistant 使用的兩個部分：
 
 - **App** 在你的 Home Assistant 主機上執行 Nestbox，並提供用來設定、登入和使用 Claude Code 的面板。只安裝 app 就能使用 Nestbox。
-- **整合**讓自動化更容易使用 Nestbox：提供操作、事件、現成的通知與修復提示。安裝 app 後，隨時都能加入。
+- **整合**讓自動化更容易使用 Nestbox：提供操作、事件、現成的通知與修復提示。安裝 app 後，隨時都能從 app 的面板加入。
 
 <p align="center">
   ▶️ <a href="https://kitsprout.github.io/nestbox-ha/zh-TW/">操作示範</a> ·
@@ -38,7 +38,8 @@
 
 ## 用途
 
-- **從手機在你的資料夾中工作**：使用 Claude app；列入清單的話，也包括 Home Assistant 的設定資料夾。
+- **從手機或電腦在你的資料夾中工作**：使用 Claude app；列入清單的話，也包括 Home Assistant 的設定資料夾。在一台裝置輸入的內容，其他裝置也會顯示。
+- **將檔案與螢幕截圖交給 Claude**：在 Claude app 或 claude.ai/code 附加。面板只能輸入文字。
 - **在瀏覽器使用 Claude Code**：關閉網頁後，面板的每個視窗仍繼續執行。用滑鼠或手指就能開啟、切換與分割視窗、加入資料夾及查看 Nestbox 的狀態，不需要會用 tmux。
 - **需要你處理時收到通知**：session 等你回覆、登入已失效、資料夾未運作。整合提供現成的藍圖。
 - **讓自動化詢問 Claude Code**：在你的某個資料夾執行提示詞，答案存入變數。有整合時是一個操作；沒有整合時，需先加入一段腳本。
@@ -66,7 +67,15 @@
 - 說明問題與處理方式的修復提示；
 - 更多感測器，並集中在一個裝置，可以重新命名實體與指定區域。
 
-需要 Home Assistant 2026.12.0 以上，以及 app 0.4.1 以上。兩者分開更新，所以版本號可以不同；其中一個對另一個來說太舊時，會有修復提示。
+需要 Home Assistant 2026.12.0 以上，以及 app 0.4.1 以上。
+
+**從面板安裝**（app 內含這個整合）：
+
+1. 點面板最上面那一行，再點 **+ Install the integration**，並確認安裝。
+2. 在方便的時候重新啟動 Home Assistant：「設定 → 系統」，按右上角的電源按鈕，再選「重新啟動 Home Assistant」。
+3. 約一分鐘後，在「設定 → 裝置與服務」的 Nestbox 卡片按「增加」。App 原有的實體會保留 entity ID 與歷史紀錄。
+
+**或從 Marketplace 安裝**，適合想將整合與 app 分開更新的情況。此時兩者的版本號可以不同；其中一個對另一個來說太舊時，會有修復提示。App 不會變更不是由它安裝的整合。
 
 [![在你的 Home Assistant 的 Marketplace 開啟這個儲存庫。](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&repository=nestbox-ha&category=integration)
 
@@ -77,7 +86,8 @@
 <summary>按鈕無法使用，或設定視窗沒有開啟</summary>
 
 - **App**：進入「設定 → 應用程式 → 安裝應用程式 → ⋮ → 管理存放庫」，加入 `https://github.com/KitSprout/nestbox-ha`，再到商店開啟 **Nestbox**。
-- **整合**：進入「設定 → Marketplace → 從連結新增」，輸入 `https://github.com/KitSprout/nestbox-ha`。不使用 Marketplace 時，將這個儲存庫的 `custom_components/nestbox` 資料夾複製到 Home Assistant 設定資料夾的 `custom_components` 中，再重新啟動 Home Assistant。
+- **從面板安裝整合**：尚未安裝整合時，總覽才會有 **+ Install the integration** 這一行。安裝後如果還沒有重新啟動 Home Assistant，總覽會提示。
+- **從 Marketplace 安裝整合**：進入「設定 → Marketplace → 從連結新增」，輸入 `https://github.com/KitSprout/nestbox-ha`。不使用 Marketplace 時，將這個儲存庫的 `custom_components/nestbox` 資料夾複製到 Home Assistant 設定資料夾的 `custom_components` 中，再重新啟動 Home Assistant。
 - **設定**：進入「設定 → 裝置與服務」，在 Nestbox 卡片按「增加」（app 執行時才會出現），或在同一頁選擇「增加整合 → Nestbox」，或按：
 
   [![在你的 Home Assistant 加入這個整合。](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nestbox)
@@ -196,6 +206,7 @@ App 每 30 秒查詢一次 Nestbox，並在主機內將結果送給整合；整�
 | Nestbox 因錯誤而結束 | 從修復提示啟動 app；此狀態持續 10 分鐘後才會出現。由你自己停止的 app 不會有提示 |
 | Nestbox 沒有送來資料 | app 的日誌可能會說明原因；有可用的更新時請更新 app |
 | Nestbox 或整合需要更新，或對另一方來說太舊 | 更新提示指出的那一個 |
+| 重新啟動 Home Assistant 以使用新版的 Nestbox 整合 | 在方便的時候重新啟動；在那之前會繼續使用先前的版本 |
 | Nestbox 已不在這個系統上 | 依修復提示列出的步驟重新安裝 app，或移除整合設定 |
 | 另一個 Nestbox app 正在執行，但尚未設定整合 | 從修復提示設定，或忽略 |
 
@@ -205,14 +216,14 @@ App 每 30 秒查詢一次 Nestbox，並在主機內將結果送給整合；整�
 
 ## 更新
 
-兩個部分都會出現在「設定 → 系統 → 更新」，各自更新：
+App 與從 Marketplace 安裝的整合，都會出現在「設定 → 系統 → 更新」：
 
 - **App** 更新時會重新啟動，所有 session 也會跟著重新啟動。新的 Nestbox 隨 app 更新提供；Nestbox 在這裡不會自行更新。
-- **整合**由 Marketplace 更新，更新後需要重新啟動 Home Assistant。自行複製的整合需要自行替換。
+- **整合**更新後需要重新啟動 Home Assistant。從面板安裝的整合會隨 app 更新，並由修復提示請你重新啟動；其他情況由 Marketplace 更新，自行複製的整合則需要自行替換。
 
 ## 移除
 
-1. **整合**：在「設定 → 裝置與服務 → Nestbox」選擇「⋮ → 刪除」，會移除裝置與它的實體。接著在 Marketplace 移除整合，或刪除 `custom_components/nestbox` 資料夾，再重新啟動 Home Assistant。如果 app 仍然安裝著，它會繼續執行，並重新寫入自己的實體（選項 `ha_entities`）；你改過的 entity ID 會變回原本的。只有整合提供的內容會消失，例如 `sensor.nestbox_login_expires` 與事件。
+1. **整合**：在「設定 → 裝置與服務 → Nestbox」選擇「⋮ → 刪除」，會移除裝置與它的實體。接著，從 Marketplace 安裝的整合在 Marketplace 移除；其他情況請刪除 Home Assistant 設定資料夾中的 `custom_components/nestbox`，例如在面板的命令列執行 `rm -r /config/custom_components/nestbox`。最後重新啟動 Home Assistant。如果 app 仍然安裝著，它會繼續執行，並重新寫入自己的實體（選項 `ha_entities`）；你改過的 entity ID 會變回原本的。只有整合提供的內容會消失，例如 `sensor.nestbox_login_expires` 與事件。
 2. **App**：見 [Removing the app（英文）](nestbox/DOCS.md#removing-the-app)，其中也說明會留下什麼。
 3. **自動化**：以藍圖建立的自動化與匯入的藍圖會保留，直到你刪除它們。
 

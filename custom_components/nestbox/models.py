@@ -169,6 +169,8 @@ class Payload:
     app: AppInfo
     # The oldest integration the app works with in full.
     min_integration: str | None
+    # The version of the integration's files, when the app has put them here.
+    placed_integration: str | None
     installed: bool
     stopping: bool
     status: Status | None
@@ -224,6 +226,7 @@ def parse_payload(raw: dict[str, Any]) -> Payload:
     return Payload(
         app=AppInfo(slug, _string(app.get("version")) or ""),
         min_integration=_string(raw.get("min_integration")),
+        placed_integration=_string(raw.get("placed_integration")),
         installed=installed,
         stopping=_boolean(raw.get("stopping")) or False,
         status=_status(raw.get("status")),

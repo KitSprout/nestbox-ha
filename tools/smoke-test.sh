@@ -77,6 +77,11 @@ docker exec "$name" sh -c 'nginx -t -c /etc/nginx/nestbox.conf 2>&1 | grep -q su
 docker exec "$name" bash -lc 'command -v claude' | grep -qx /opt/nestbox/bin/claude \
   || fail "the panel's login shell does not find claude"
 
+# The image brings the integration, which goes into Home Assistant's configuration; here that is only a folder in the container.
+docker exec "$name" sh -c 'mkdir -p /config && /opt/nestbox/ha-integration.sh install \
+  && [ -s /config/custom_components/nestbox/manifest.json ] && [ "$(/opt/nestbox/ha-integration.sh state)" = restart ]' \
+  || fail "the app does not install the integration"
+
 # Without the Supervisor the link to Home Assistant says so once and waits, without restarting.
 docker exec "$name" websocat --version >/dev/null || fail "websocat is missing"
 docker logs "$name" 2>&1 | grep -q 'ha-bridge: the Supervisor gave no socket' \

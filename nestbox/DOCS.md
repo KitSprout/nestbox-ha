@@ -2,10 +2,11 @@
 
 Nestbox keeps one Claude Code Remote Control service running for each folder you list. Each folder is in the Claude
 app on your phone, under **Code → Devices** and your Home Assistant host, in your own Claude account, and comes back
-by itself after a crash, a lost network or a restart. This app runs Nestbox on your Home Assistant host and adds a
+by itself after a crash, a lost network or a restart. The same sessions are in the Claude app on your computer and at
+[claude.ai/code](https://claude.ai/code). This app runs Nestbox on your Home Assistant host and adds a
 panel for its setup, its sign-in and Claude Code in the browser. The app works on its own. The integration `nestbox`,
-which is [installed separately](https://github.com/KitSprout/nestbox-ha#the-integration-for-automations), makes Nestbox
-easier to use in automations: an action, events, blueprints, repairs and more sensors. Nestbox itself is described at
+which you can [install from the panel](#the-integration), makes Nestbox easier to use in automations: an action, events,
+blueprints, repairs and more sensors. Nestbox itself is described at
 [KitSprout/nestbox](https://github.com/KitSprout/nestbox).
 
 ## Installation
@@ -52,6 +53,12 @@ is needed. You can try it in the [demo](https://kitsprout.github.io/nestbox-ha/)
 - **Folders.** Click one in the overview to open `nestbox claude` in it, or to restart, disable, enable or remove it;
   removing takes it off the list and leaves its files. **+ Add a folder** asks for the path, which Tab completes, makes the
   folder if it is not there, and runs `nestbox add`, which asks before it does anything.
+- **Files and screenshots.** The panel takes text only. To give Claude Code a file or a picture, have the conversation in the
+  Claude app: open it with **RC**, or type `/rc` in Claude Code. Then go on with it in the Claude app on your phone or your
+  computer, or at [claude.ai/code](https://claude.ai/code), and attach the file there. What is written on one side is on
+  the others. More is in Claude Code's [documentation](https://code.claude.com/docs/en/remote-control).
+- **Integration.** While Home Assistant does not have the integration `nestbox`, the overview ends with **+ Install the
+  integration**: see [The integration](#the-integration).
 - **Menu.** Beside each entry stands its key: press `Ctrl+B`, let go, then the key, and it works without the menu. `c`
   opens a window, as **+** does. Where the page is too low for the menu, as it can be on a phone with its keyboard open, it does not
   open: close the keyboard, or use the key.
@@ -90,6 +97,7 @@ is needed. You can try it in the [demo](https://kitsprout.github.io/nestbox-ha/)
 | A small panel with blanks around it | It was used on a smaller screen last: click in it |
 | **≡** does nothing on a phone | The page is too low for the menu while the keyboard is open: close the keyboard |
 | You cannot select text | Hold `Shift` while you drag; a right click opens the menu with **Paste** |
+| You cannot paste a screenshot | The panel takes text only: attach it in the Claude app, as "Files and screenshots" above says |
 | Typing does nothing, and numbers stand at the top right | You are scrolled back: press `q` |
 | Nothing happens after `Ctrl+B` | Let go of both keys before the next one, and switch to an English keyboard |
 
@@ -223,6 +231,22 @@ Where the integration `nestbox` is set up, these entities are the integration's,
 `ha_entities` off, and there are [more of them](https://github.com/KitSprout/nestbox-ha#entities-and-events). Where it
 is installed but not set up, the app has Home Assistant offer its setup under **Settings → Devices & services**. Nothing
 is set up until you confirm it there.
+
+### The integration
+
+The app brings the integration and installs it when you ask for it:
+
+1. Click the line at the top of the panel, then **+ Install the integration**, and confirm. The app copies it to
+   `/config/custom_components/nestbox`. It needs Home Assistant 2026.12.0 or later.
+2. Restart Home Assistant when it suits you: **Settings → System**, the power button at the top right, **Restart Home
+   Assistant**. The app never restarts it by itself.
+3. About a minute later select **Add** on the Nestbox card under **Settings → Devices & services**.
+
+An update of the app that brings a newer integration updates this copy too, and a repair then asks for a restart of Home
+Assistant; until then the earlier one goes on. A copy from the
+[Marketplace](https://github.com/KitSprout/nestbox-ha#the-integration-for-automations) or made by hand, or one whose files
+you have changed, is left alone.
+
 
 | Entity | State | Attributes |
 | --- | --- | --- |
@@ -412,7 +436,7 @@ These stay until you remove them yourself:
 - your folders with their files, `/share/nestbox/terminal` included;
 - the script `nestbox_run`, and automations that use it;
 - the repository in the app store, under **⋮ → Repositories**;
-- the integration, if you use it: see [Remove](https://github.com/KitSprout/nestbox-ha#remove).
+- the integration, if you use it, also when the app has installed it: see [Remove](https://github.com/KitSprout/nestbox-ha#remove).
 
 Entities the app wrote itself are `unavailable` until the next restart of Home Assistant, and then gone.
 

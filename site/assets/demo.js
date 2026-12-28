@@ -48,6 +48,7 @@ function start() {
     run: ++ids, over: null, last: 0, cur: 0, done: {}, folders: [
       { n: "entry", p: ENTRY_PATH, on: true }, { n: "terminal", p: "/share/nestbox/terminal", on: true }],
     chats: [], wins: [], phone: { v: "home" }, push: null, fresh: null,
+    ha: "none", // Home Assistant's integration: none, or restart once it is installed
     sync: null, sent: {} // the session of the step "sync", and the sides it was written to from
   };
   openClaude("claude", "terminal", false);
@@ -196,6 +197,8 @@ var ACT = {
   one: function (n) { S.over = { k: "one", n: n }; },
   adding: function () { S.over = { k: "add", v: !folder("config") ? "/config" : !folder("website") ? "/share/website" : "/share/recipes" }; say(_("The path is filled in. Press Add this folder, or Enter.")); },
   add: function () { if (addFolder(S.over.v)) { done("add"); S.over = null; } },
+  asking: function () { S.over = { k: "integration" }; },
+  install: function () { S.ha = "restart"; S.over = null; say(_("The integration is in Home Assistant now. Restart it when it suits you; then a card there offers the setup.")); },
   renaming: function () { S.over = { k: "rename", v: S.wins[S.cur].n }; },
   rename: function () { S.wins[S.cur].n = S.over.v.trim().slice(0, 16) || S.wins[S.cur].n; S.over = null; say(_("The window has its new name.")); },
   closing: function () { S.over = { k: "close" }; },
@@ -342,7 +345,8 @@ function overview() {
     var is = activity(x), what = is === "waiting" ? '<span class="y">\u23f8' + T + " waits for you</span>" : is === "turn" ? '<span class="g">\u23f5' + T + "</span> working      " : dim("\u25cb idle         ");
     return row("  " + what + "  " + esc(x.title)) + row(dim("    " + esc(x.f) + ", opus-5-5, context " + (4 + 3 * x.log.length) + " %"));
   }).join("");
-  return '<div class="over"><div class="box ov">' + h + head("Usage", "  Claude Max") + bar("5 hours", 34, 3) + bar("week", 61, 97) + head("Sign-in") + row("  valid, until " + when(600, true)) + "</div></div>";
+  return '<div class="over"><div class="box ov">' + h + head("Usage", "  Claude Max") + bar("5 hours", 34, 3) + bar("week", 61, 97) + head("Sign-in") + row("  valid, until " + when(600, true)) + head("Home Assistant") +
+    (S.ha === "none" ? row(dim("  + Install the integration"), "asking") : row('  <span class="y">\u26a0' + T + "</span> restart it to load the integration")) + "</div></div>";
 }
 function overlay() {
   var o = S.over, w = S.wins[S.cur], h = "", cap = "", cls = "box";
@@ -371,6 +375,9 @@ function overlay() {
   } else if (o.k === "add" || o.k === "rename") {
     cap = o.k === "add" ? "Add a folder to Nestbox" : "Rename window";
     h = '<label for="field" style="padding:4px 10px 0;display:block">' + (o.k === "add" ? "Folder:" : "New name:") + '</label><input id="field" autocomplete="off" spellcheck="false" value="' + esc(o.v) + '">' + (o.k === "add" ? "<p>This trusts the folder and everything under it.</p>" : "") + '<div class="row">' + btn(o.k, o.k === "add" ? "Add this folder" : "Rename", o.k === "add" && hint() === "add" && !away() ? "hot" : "") + btn("none", "Cancel") + "</div>";
+  } else if (o.k === "integration") {
+    cap = "Install the integration for Home Assistant";
+    h = '<p>It makes Nestbox easier to use in automations. Home Assistant loads it at its next restart, which is left to you.</p><div class="row">' + keyed(btn("install", "Yes, install it"), "y") + keyed(btn("none", "No"), "n") + "</div>";
   } else if (o.k === "close" || o.k === "pane") {
     cap = o.k === "close" ? "Close this window?" : "Close this pane?";
     h = '<div class="row">' + keyed(btn(o.k === "close" ? "x" : "closePane", "Yes, close it"), "y") + keyed(btn("none", "No"), "n") + "</div>";

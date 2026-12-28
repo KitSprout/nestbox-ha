@@ -11,7 +11,7 @@ Nestbox release. For using them, see the [README](../README.md) and the app's [D
 | `nestbox/config.yaml` | The app: version, panel, options, mapped folders |
 | `nestbox/Dockerfile` | Fetches the Nestbox release binary, checks its signature and SHA-256, fetches the pinned Home Assistant CLI (`ha`) and checks its SHA-256, adds the panel's programs |
 | `nestbox/rootfs/etc/s6-overlay/s6-rc.d/` | The services: `init-nestbox` (first-setup seed), `init-startup` (the options `apk_packages` and `init_commands`), `nestbox` (the keeper, Nestbox's s6 service), `nestbox-update` (moves an install to the image's Nestbox), `terminal` (ttyd and tmux), `ingress` (nginx, accepting only the Supervisor), `ha-bridge` (Nestbox in Home Assistant: entities and runs; its `finish` marks the entities unavailable, or tells the integration that has them that the app stops) |
-| `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `panel-summary.sh` and `panel-summary.jq` (the line at the top of the panel), `panel-show.bash` and `panel-overview.jq` (the overview, a menu of tmux, or on a page too low for it a window of tmux that looks the same), `panel-folders.bash` (the menus of Nestbox's folders), `panel-do.bash` (a window that adds, restarts, disables, enables or removes one), `panel-shell.sh` (the button `$`), `web/` (the page's script `panel.js` and font), `seed.sh` (before the first setup), `startup.sh` (packages and commands at each start), `update.sh` (runs the new Nestbox's install after an app update; one that fails leaves a mark, and the next panel window or start finishes it), `env.sh` (shared environment, and `nb_ask`, by which the panel and `ha-bridge.sh` ask Nestbox), `ha-bridge.sh` (the data for an integration, the entities while none has them, and the WebSocket that receives requests), `ha-run.sh` (one run: queue, `nestbox claude -p`, answer), `ha-action.sh` (one request to restart a folder, update or back up, which Nestbox has to allow), `ha-lib.sh` (shared by them), `ha-link.sh` (gives an integration the data, decides from its answer who writes the entities, offers its setup, and reads from Nestbox's settings which actions it allows), `ha-entities.jq` (Nestbox's answers to entity states), `ha-payload.jq` (the same answers to the data for an integration in Home Assistant) |
+| `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `panel-summary.sh` and `panel-summary.jq` (the line at the top of the panel), `panel-show.bash` and `panel-overview.jq` (the overview, a menu of tmux, or on a page too low for it a window of tmux that looks the same), `panel-folders.bash` (the menus of Nestbox's folders), `panel-do.bash` (a window that adds, restarts, disables, enables or removes one, or installs the integration), `panel-shell.sh` (the button `$`), `web/` (the page's script `panel.js` and font), `seed.sh` (before the first setup), `startup.sh` (packages and commands at each start), `update.sh` (runs the new Nestbox's install after an app update; one that fails leaves a mark, and the next panel window or start finishes it), `env.sh` (shared environment, and `nb_ask`, by which the panel and `ha-bridge.sh` ask Nestbox), `ha-bridge.sh` (the data for an integration, the entities while none has them, and the WebSocket that receives requests), `ha-run.sh` (one run: queue, `nestbox claude -p`, answer), `ha-action.sh` (one request to restart a folder, update or back up, which Nestbox has to allow), `ha-lib.sh` (shared by them), `ha-link.sh` (gives an integration the data, decides from its answer who writes the entities, offers its setup, and reads from Nestbox's settings which actions it allows), `ha-integration.sh` (puts the integration that the image brings into Home Assistant's configuration when the user asks in the panel, and renews that copy at the app's start), `integration/` (that integration: a copy, made by `tools/copy-integration.sh`), `ha-entities.jq` (Nestbox's answers to entity states), `ha-payload.jq` (the same answers to the data for an integration in Home Assistant) |
 | `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux: its keys, buttons and menu), `profile.d/nestbox.sh` (the app's folders on `PATH` in the panel's login shell), `nginx/nestbox.conf` (the ingress front, which puts the panel's font and script into ttyd's page), `claude-code/managed-settings.json` (what Claude Code may not read) |
 | `nestbox/DOCS.md`, `nestbox/README.md`, `nestbox/CHANGELOG.md`, `nestbox/translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
 | `custom_components/nestbox/` | The Home Assistant integration: `config_flow.py` (its setup, which takes an installed app, asks before it starts one, and without one shows how to install it, and its option), `app.py` (the Nestbox app as the Supervisor knows it, and the work of starting it, which goes on when the setup's page is closed; the only module that uses the Supervisor's integration), `http.py` (receives the app's data and answers what the app is to do), `models.py` (reads the data), `hub.py` (one app, its data and its entities), `differ.py` (what happened between two of its data), `takeover.py` (gives the entities the ids the app wrote them under, and clears states the app left), `entity.py`, `sensor.py`, `event.py` and `button.py` (the entities; the buttons only while the app says that Nestbox allows what they do), `services.py` and `services.yaml` (the actions `nestbox.run`, `nestbox.get_sessions` and `nestbox.get_events`, and the menu of folders in them), `runs.py` (one run by `nestbox.run`: what keeps the app from it, the request and its answer), `issues.py` (when a repair opens and closes: by the app's data, and by what the Supervisor says of an app that sends none), `repairs.py` (the fixes of those that have one), `diagnostics.py` (what a user can add to a report, without titles, addresses and names), `icons.json`, `translations/` (every text a user reads), `quality_scale.yaml` (Home Assistant's rules for an integration, and which are met), `brand/` (its icon, from Nestbox's `brand/svg/nestbox-mark.svg`) |
@@ -24,6 +24,8 @@ Nestbox release. For using them, see the [README](../README.md) and the app's [D
 | `tools/test-ha-entities.sh`, `tools/ha-entities/` | Checks `ha-entities.jq` against fixed answers (see [Checks](#checks)) |
 | `tools/test-ha-payload.sh`, `tools/ha-payload/` | Checks `ha-payload.jq` against fixed answers (see [Checks](#checks)) |
 | `tools/test-ha-link.sh` | Checks who writes the entities, by Home Assistant's answer, and which actions Nestbox allows (see [Checks](#checks)) |
+| `tools/copy-integration.sh` | Makes the app's copy of the integration, or checks that it is the same (see [Versions](#versions)) |
+| `tools/test-ha-integration.sh` | Checks how the app installs and renews that copy (see [Checks](#checks)) |
 | `tools/test-panel.sh` | Checks the panel's sign-in and the end of an update (see [Checks](#checks)) |
 | `tools/test-ha-bridge.sh`, `tools/fake-ha.py` | Runs the app's link to Home Assistant against a stand-in for Home Assistant (see [Checks](#checks)) |
 | `tools/smoke-test.sh` | Builds and runs the app's image for one architecture (see [Checks](#checks)) |
@@ -52,7 +54,8 @@ Remote Control; those are the same on both architectures and are tried on a Home
 
 `tools/test-ha-supervisor.sh` starts the published Supervisor and Home Assistant on a GitHub Actions runner and lets the
 Supervisor build and start the app on `main`, then update it to this checkout's. It checks that the update changes none
-of the app's entities; that requests from automations are answered, without a sign-in by a refusal; that the app offers
+of the app's entities; that requests from automations are answered, without a sign-in by a refusal; that the app installs
+the integration it brings, and asks for the restart until Home Assistant has it; that the app offers
 the integration's setup while the integration is installed without an entry, and that no entry is made before that is
 confirmed, nor again after it was removed; that the integration takes the entities over, has them again after a restart
 of Home Assistant and of the app, and marks them when the app stops; that the app writes them itself once the
@@ -80,6 +83,10 @@ fixed answers in `tools/ha-entities/`; after a deliberate change, `--write` rewr
 `tools/test-ha-payload.sh` checks in the same way, with `tools/ha-payload/`, the data the app gives an integration in
 Home Assistant, and `tools/test-ha-link.sh` who writes the entities after each of Home Assistant's answers, and which
 actions Nestbox allows. The integration's tests compare what it shows for these data with what the app writes.
+
+`tools/test-ha-integration.sh` runs a copy of `ha-integration.sh` in a temporary folder: what is installed, that only a
+newer version takes the place of a copy from the app, and that one from elsewhere, a changed one, or one that the user has
+removed stays as it is, as does the copy in a Home Assistant that is too old for the new version.
 
 `tools/test-panel.sh` runs copies of `update.sh` and `window.sh` in a temporary folder with a stand-in for `nestbox`:
 that the install waits for folders that are starting, but not for good, what the log says of an install that fails,
@@ -149,8 +156,16 @@ release.
 
 **The integration.** Its version is `version` in `custom_components/nestbox/manifest.json`. It is released only when it
 changes, since each update of it needs a restart of Home Assistant, and then takes the version of the app it goes with; so
-it can stand behind the app's: integration 0.4.1 with app 0.4.2. A change of one of the two alone, between two versions of
-Nestbox, takes the next fourth number that neither has had. The Marketplace offers each GitHub release of this repository as a version of the integration, so releases and tags belong
+it can stand behind the app's: integration 0.4.1 with app 0.4.2. A change between two versions of
+Nestbox takes the next fourth number that neither has had.
+
+The app brings the integration, for who installs it from the panel, so a change of the integration is always a change of the
+app too, and both get the same new number. The Supervisor builds the image from `nestbox/` alone: after each change of
+`custom_components/` or `hacs.json` run `tools/copy-integration.sh`, which makes the copy in
+`nestbox/rootfs/opt/nestbox/integration/`. The app replaces a copy it has installed only by one with a higher version, so a
+change without a new number never reaches it.
+
+The Marketplace offers each GitHub release of this repository as a version of the integration, so releases and tags belong
 to the integration only:
 
 1. Raise the version in `manifest.json`, and merge it into `main`.
@@ -165,7 +180,11 @@ There is no newest version: which later ones do is not known at a release, and t
 
 **What goes where.** The app runs Nestbox, gives an integration its data, and writes the entities listed in
 `ha-entities.jq` itself while no integration takes them. A new entity, event, action or repair goes into the integration
-only, so that nothing is made twice. The integration installs no app: that is the user's decision, in the app store.
+only, so that nothing is made twice. The integration installs no app: that is the user's decision, in the app store. The
+app installs the integration only when the user asks for it in the panel, and restarts Home Assistant never. It marks its
+copy with a list of the files and their sums (`.from-the-app`), and renews only a copy that fits its list. The data name the
+version of that copy (`placed_integration`); while it is newer than the integration that runs, a repair asks for the
+restart. Nothing of the app runs when it is uninstalled, so the integration stays until the user removes it.
 
 The two sides agree on the form of the data by the number `PROTOCOL` in `const.py` and `protocol` in `ha-payload.jq`.
 Fields are only added, and never change their meaning; any other change raises both numbers, and a repair in

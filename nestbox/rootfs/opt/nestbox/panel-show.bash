@@ -43,6 +43,7 @@ fi
 command_for() {
   case $1 in
     add) command="new-window -n add '/opt/nestbox/panel-do.bash add'" ;;
+    integration) command="new-window -n integration '/opt/nestbox/panel-do.bash integration'" ;;
     'folder '*) command="run-shell -b '/opt/nestbox/panel-folders.bash one $client ${1#folder }'" ;;
   esac
 }
@@ -60,6 +61,7 @@ if nb_installed; then
   rm -r "$answers"
   text=$(jq -rn --argjson st "${status:-null}" --argjson se "${sessions:-null}" \
     --argjson ch "${changes:-null}" --argjson us "${usage:-null}" --argjson now "$(date +%s)" --argjson width "$width" \
+    --arg ha "$(/opt/nestbox/ha-integration.sh state)" \
     -f /opt/nestbox/panel-overview.jq 2>/dev/null)
 else
   text='Nestbox is not set up yet: open a new window.'

@@ -374,7 +374,7 @@
     },
     "protocol_integration": {
       "title": "Nestbox 整合的版本對 {app} 來說太舊",
-      "description": "{app} app 送來的資料格式比 Nestbox 整合能讀取的新。請更新整合，再重新啟動 Home Assistant。"
+      "description": "{app} app 送來的資料格式比 Nestbox 整合能讀取的新。請更新整合，再重新啟動 Home Assistant。如果整合是由 app 安裝的，檔案已經更新，只需要重新啟動。"
     },
     "app_stopped": {
       "title": "{app} 因錯誤而結束",
@@ -451,6 +451,10 @@
     "integration_too_old": {
       "title": "Nestbox 整合需要更新",
       "description": "Nestbox 整合的版本是 {version}，{app} app 需要 {needed} 以上。請到 Marketplace 更新整合，再重新啟動 Home Assistant。"
+    },
+    "restart_needed": {
+      "title": "重新啟動 Home Assistant 以使用新版的 Nestbox 整合",
+      "description": "{app} app 已將 Nestbox 整合從 {version} 更新為 {placed}。Home Assistant 在重新啟動前會繼續使用先前的版本：請到「設定 > 系統」，按右上角的電源按鈕，再選擇**重新啟動 Home Assistant**。"
     }
   },
   "services": {

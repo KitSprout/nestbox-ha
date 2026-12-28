@@ -21,13 +21,13 @@
 
 [Nestbox](https://github.com/KitSprout/nestbox) keeps one Claude Code Remote Control service running for each folder you
 list. Each folder is in the Claude app on your phone, under **Code → Devices** and your Home Assistant host, in your own
-Claude account, and comes back by itself after a crash, a lost network or a restart. This repository holds two parts for
-Home Assistant:
+Claude account, and comes back by itself after a crash, a lost network or a restart. The same sessions are in the Claude
+app on your computer and at [claude.ai/code](https://claude.ai/code). This repository holds two parts for Home Assistant:
 
 - **The app** runs Nestbox on your Home Assistant host, with a panel for setup, sign-in and Claude Code. It is what you
   install, and works on its own.
 - **The integration** makes Nestbox easier to use in automations: an action, events, ready-made notifications and
-  repairs. You can add it to the app at any time.
+  repairs. You can add it at any time, from the app's panel.
 
 <p align="center">
   ▶️ <a href="https://kitsprout.github.io/nestbox-ha/">Try the demo</a> ·
@@ -43,7 +43,9 @@ Home Assistant:
 
 ## What you can do with it
 
-- **Work in your folders from your phone**, in the Claude app, Home Assistant's configuration included if you list it.
+- **Work in your folders from your phone or your computer**, in the Claude app, Home Assistant's configuration included if
+  you list it. What you write on one device is on the others.
+- **Give Claude files and screenshots**: attach them in the Claude app or at claude.ai/code. The panel takes text only.
 - **Use Claude Code in the browser**: each window of the panel keeps running when the page is closed. Open, switch and
   split windows, add folders and see how Nestbox is with the mouse or a finger; there is nothing to know of tmux.
 - **Be told when you are needed**: a session waits for you, the sign-in has ended, a folder is down. The integration
@@ -81,8 +83,18 @@ With the integration you also get:
 - repairs that say what is wrong and what to do;
 - more sensors, and one device whose entities you can rename and give an area.
 
-It needs Home Assistant 2026.12.0 or later and the app 0.4.1 or later. The two are updated apart, so their versions can
-differ; a repair says when one is too old for the other.
+It needs Home Assistant 2026.12.0 or later and the app 0.4.1 or later.
+
+**From the panel**, which brings it:
+
+1. Click the line at the top of the panel, then **+ Install the integration**, and confirm.
+2. Restart Home Assistant when it suits you: **Settings → System**, the power button at the top right, **Restart Home
+   Assistant**.
+3. About a minute later select **Add** on the Nestbox card under **Settings → Devices & services**. The app's entities keep
+   their entity ids and their history.
+
+**Or from the Marketplace**, if you want to update it apart from the app. The two versions can then differ; a repair says
+when one is too old for the other. The app does not change a copy that it has not installed.
 
 [![Open this repository in the Marketplace of your Home Assistant instance.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&repository=nestbox-ha&category=integration)
 
@@ -97,7 +109,9 @@ differ; a repair says when one is too old for the other.
 
 - **The app:** go to **Settings → Apps → Install app → ⋮ → Repositories**, add
   `https://github.com/KitSprout/nestbox-ha`, and open **Nestbox** in the store.
-- **The integration:** go to **Settings → Marketplace → Add from link** and enter
+- **The integration from the panel:** the line **+ Install the integration** is there only while the integration is not
+  installed. After the installation the overview says so while Home Assistant still has to be restarted.
+- **The integration from the Marketplace:** go to **Settings → Marketplace → Add from link** and enter
   `https://github.com/KitSprout/nestbox-ha`. Without the Marketplace, copy the folder `custom_components/nestbox` of this
   repository into `custom_components` in Home Assistant's configuration folder, and restart Home Assistant.
 - **The setup:** select **Add** on the Nestbox card under **Settings → Devices & services**, which is there while the app
@@ -233,6 +247,7 @@ Problems you can solve are in **Settings → System → Repairs**, and close by 
 | Nestbox ended with an error | start the app from the repair, which appears once this state has lasted 10 minutes; an app you stopped yourself gives no repair |
 | Nestbox sends no data | its log can say why; update the app if there is an update |
 | Nestbox, or the integration, needs an update or is too old for the other | update the one it names |
+| Restart Home Assistant for the new Nestbox integration | restart it when it suits you; until then the earlier one goes on |
 | Nestbox is not installed any more | install the app again with the steps the repair shows, or remove the entry |
 | Another Nestbox app runs without an entry | set it up from the repair, or ignore it |
 
@@ -245,18 +260,19 @@ Problems you can solve are in **Settings → System → Repairs**, and close by 
 
 ## Updates
 
-Both parts appear under **Settings → System → Updates** and are updated apart:
+The app, and an integration from the Marketplace, appear under **Settings → System → Updates**:
 
 - **The app** restarts with an update, and every session with it. A new Nestbox comes with it; Nestbox never updates
   itself here.
-- **The integration** is updated by the Marketplace, and needs a restart of Home Assistant after it. A copy made by hand
-  is replaced by hand.
+- **The integration** needs a restart of Home Assistant after an update. Installed from the panel, it is updated with the
+  app, and a repair asks for the restart. Otherwise the Marketplace updates it, or you replace the copy you have made.
 
 ## Remove
 
 1. **The integration:** in **Settings → Devices & services → Nestbox**, select **⋮ → Delete**, which removes the device
-   and its entities. Then uninstall the integration in the Marketplace, or delete the folder
-   `custom_components/nestbox`, and restart Home Assistant. An app that is still installed goes on running and writes
+   and its entities. Then uninstall the integration in the Marketplace if it came from there; else delete the folder
+   `custom_components/nestbox` in Home Assistant's configuration folder, for example in the panel's shell with
+   `rm -r /config/custom_components/nestbox`. Restart Home Assistant. An app that is still installed goes on running and writes
    its own entities again (option `ha_entities`), with their original entity ids where you had changed one. What only the
    integration has, such as `sensor.nestbox_login_expires` and the events, is gone.
 2. **The app:** see [Removing the app](nestbox/DOCS.md#removing-the-app), which also says what stays.

@@ -79,7 +79,12 @@ cp /test/app/nestbox /data/nestbox/bin/nestbox
 chmod 755 /data/nestbox/bin/nestbox
 touch /data/nestbox/state/s6-keeper.env
 printf '%s\n' "$OPTIONS" > /data/options.json
-if [ -n "$MANIFEST" ]; then
+if [ "$MANIFEST" = app ]; then
+  # The app has put the integration there, and has a newer one now.
+  /opt/nestbox/ha-integration.sh install
+  ( cd /config/custom_components/nestbox && sed -i 's/"version": .*/"version": "0.0.1"/' manifest.json \
+    && find . -type f ! -name .from-the-app -exec sha256sum {} + > .from-the-app )
+elif [ -n "$MANIFEST" ]; then
   mkdir -p /config/custom_components/nestbox
   echo '{}' > /config/custom_components/nestbox/manifest.json
 fi
@@ -235,7 +240,7 @@ within 10 "the data" pushed 3
 now "the data are not whole" last_push '.protocol == 1 and .app.slug == "44225ccf_nestbox" and .interval == 1
   and .installed and (.stopping | not) and .status.host.name == "example-host" and .sessions.total == 2
   and .status.host.logins[0].expires.earlier == "2027-01-10T00:00:00Z" and .min_integration and .backup.keep_count == 7 and .usage.records[0].id == 40
-  and .runs == {enabled: true, running: 0, queued: 0} and .actions == []'
+  and .runs == {enabled: true, running: 0, queued: 0} and .actions == [] and .placed_integration == null'
 now "the entities are not the app's" last_push "([.entities[].entity_id] | sort) == $ids"
 put nestbox-down 1
 within 10 "the data without an answer of nestbox" \
@@ -507,14 +512,24 @@ within 10 "the offer is taken back without the integration" withdrawn 2
 n=$(pushes); within 20 "three more rounds" pushed $((n + 3))
 now "the setup was offered without the integration" announced 2
 
+integration_is() { [ "$(docker exec "$box" /opt/nestbox/ha-integration.sh state)" = "$1" ]; }
+scenario "the app renews the integration it has put there"
+put code 200
+app -e MANIFEST=app
+within 10 "the version of the files" last_push ".placed_integration == $(jq .version "$root/custom_components/nestbox/manifest.json")"
+now "the log does not tell of it" grep -q 'the integration is updated from 0.0.1 to' <(docker logs "$box" 2>&1)
+now "it counts as not loaded" integration_is there
+
 scenario "installed, but Home Assistant has not restarted"
 put handlers other
 app -e MANIFEST=1
 within 15 "all states" all_states
 n=$(pushes); within 20 "three more rounds" pushed $((n + 3))
 now "the setup was offered" announced 0
+now "the panel would not ask for the restart" integration_is restart
 put handlers nestbox
 within 10 "the offer" announced 1
+now "the panel would still ask for the restart" integration_is there
 
 scenario "the offer outlasts the app's container"
 app -e MANIFEST=1

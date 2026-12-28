@@ -37,6 +37,7 @@ APP_OUTDATED = "app_outdated"
 OTHER_APP = "other_app"
 APP_TOO_OLD = "app_too_old"
 INTEGRATION_TOO_OLD = "integration_too_old"
+RESTART_NEEDED = "restart_needed"
 
 # What the app's data tell, and what the Supervisor tells while there are none.
 BY_DATA = (
@@ -46,6 +47,7 @@ BY_DATA = (
     LOGIN_REFUSED,
     PROTOCOL_DIFFERS,
     INTEGRATION_TOO_OLD,
+    RESTART_NEEDED,
 )
 BY_SUPERVISOR = (APP_STOPPED, APP_MISSING, APP_OUTDATED)
 
@@ -123,9 +125,17 @@ class NestboxIssues:
         """Judge whether each side is new enough for the other; both go on working."""
         self._async_set_app_age(payload.app.version)
         version = async_get_loaded_integration(self.hass, DOMAIN).version
+        # The app has updated the files; what runs here is what they were at the start.
+        updated = is_older(version, payload.placed_integration)
+        self._async_set(
+            RESTART_NEEDED,
+            updated,
+            version=str(version),
+            placed=payload.placed_integration or "",
+        )
         self._async_set(
             INTEGRATION_TOO_OLD,
-            is_older(version, payload.min_integration),
+            is_older(version, payload.min_integration) and not updated,
             version=str(version),
             needed=payload.min_integration or "",
         )

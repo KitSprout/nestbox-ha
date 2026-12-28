@@ -1,0 +1,91 @@
+# Home Assistant's rules for an integration (https://contributors.home-assistant.io/core/quality-scale/):
+# done, or exempt with the reason. The documents its docs rules ask for are README.md and, for how a run ends,
+# nestbox/DOCS.md.
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling:
+    status: exempt
+    comment: The app sends its data. Only while it sends none is the Supervisor asked for its state, once a minute.
+  brands: done
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency:
+    status: exempt
+    comment: The integration needs no library.
+  docs-actions: done
+  docs-conditions:
+    status: exempt
+    comment: The integration has no conditions of its own.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: The integration has no triggers of its own.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup:
+    status: exempt
+    comment: The app connects to the integration, which has nothing to reach at its start.
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow:
+    status: exempt
+    comment: The integration has no credentials; Claude's sign-in is made in the app's panel.
+  test-coverage: done
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery: done
+  discovery-update-info:
+    status: exempt
+    comment: An entry holds the app's slug only, which does not change.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices:
+    status: exempt
+    comment: The integration works with the Nestbox app, not with devices.
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: Each entry is one app and one device.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow:
+    status: exempt
+    comment: An entry holds the app's slug only; another app is another entry.
+  repair-issues: done
+  stale-devices:
+    status: exempt
+    comment: Each entry is one app and one device, which goes with the entry.
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: The integration needs no library.
+  inject-websession:
+    status: exempt
+    comment: The integration's only requests go to the Supervisor, through Home Assistant's own client.
+  strict-typing: done

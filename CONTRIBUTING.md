@@ -19,7 +19,7 @@ change to Nestbox itself belongs in [KitSprout/nestbox](https://github.com/KitSp
 
     tools/check-public.sh                              # the public-text rules, on every file to be committed
     tools/check-public.sh --commits origin/main..HEAD  # the same on your commit messages
-    for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish tools/smoke-test.sh tools/test-ha-entities.sh tools/test-ha-payload.sh tools/test-ha-link.sh tools/test-panel.sh; do sh -n "$f"; done
+    for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish tools/smoke-test.sh tools/copy-integration.sh tools/test-ha-integration.sh tools/test-ha-entities.sh tools/test-ha-payload.sh tools/test-ha-link.sh tools/test-panel.sh; do sh -n "$f"; done
     for f in nestbox/rootfs/opt/nestbox/*.bash; do bash -n "$f"; done
     node --check nestbox/rootfs/opt/nestbox/web/panel.js
     node --check site/assets/demo.js
@@ -30,6 +30,8 @@ change to Nestbox itself belongs in [KitSprout/nestbox](https://github.com/KitSp
     tools/test-ha-entities.sh                          # the mapping to Home Assistant entities (needs jq)
     tools/test-ha-payload.sh                           # the data for an integration in Home Assistant (needs jq)
     tools/test-ha-link.sh                              # who writes the entities, by Home Assistant's answer, and which actions Nestbox allows
+    tools/copy-integration.sh --check                  # the app's copy of the integration is the same; without --check: makes it anew
+    tools/test-ha-integration.sh                       # how the app installs and renews that copy (needs jq)
     tools/test-panel.sh                                # the panel's sign-in, and the end of an update (needs jq)
 
 and for the Home Assistant integration, after `python -m pip install -r requirements_test.txt` (Python 3.14.2 or later):
@@ -52,7 +54,8 @@ Assistant with its Supervisor. A change of the app is also tried on a Home Assis
 - **The app's version** in `nestbox/config.yaml`, and its entry in `nestbox/CHANGELOG.md` under Added, Changed, Fixed,
   Removed or Security, when the app changes.
 - **The integration's version** in `custom_components/nestbox/manifest.json` when the integration changes, and the oldest
-  version of the other side when something new needs it (see [Versions](docs/development.md#versions)).
+  version of the other side when something new needs it (see [Versions](docs/development.md#versions)); then
+  `tools/copy-integration.sh`, as the app brings a copy of it, and the app's version too.
 - **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`nestbox/translations/`**,
   both languages, when an option changes.
 - **`custom_components/nestbox/translations/`**, both languages, when a text of the integration changes.

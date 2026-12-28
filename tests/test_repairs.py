@@ -307,6 +307,29 @@ async def test_versions_in_the_data(
     assert repairs(hass) == {}
 
 
+async def test_files_updated_by_the_app(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+) -> None:
+    """A restart is asked for while newer files wait for it, and no update."""
+    client = await start(hass, hass_client, config_entry)
+    for placed in ("0.4.1", "0.4.0", None):
+        assert await post(client, of(SLUG, placed_integration=placed)) == 200
+        assert repairs(hass) == {}
+    newer = {"placed_integration": "0.4.1.1", "min_integration": "0.4.1.1"}
+    assert await post(client, of(SLUG, **newer)) == 200
+    assert repairs(hass) == {"restart_needed": "restart_needed"}
+    names = ir.async_get(hass).async_get_issue(DOMAIN, issue_id(hass))
+    assert names
+    assert names.translation_placeholders
+    assert names.translation_placeholders["version"] == "0.4.1"
+    assert names.translation_placeholders["placed"] == "0.4.1.1"
+    # The files are gone: the one that runs is too old again.
+    assert await post(client, of(SLUG, min_integration="0.4.1.1")) == 200
+    assert set(repairs(hass)) == {"integration_too_old"}
+
+
 async def test_app_is_not_installed(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
@@ -722,6 +745,7 @@ async def test_texts(
         {"protocol": 2, "app": {"slug": SLUG}},
         {"protocol": 0, "app": {"slug": SLUG}},
         of(SLUG, min_integration="99.0.0"),
+        of(SLUG, placed_integration="99.0.0"),
         {**load_payload(), "app": {"slug": SLUG, "version": "0.4.0"}},
         of(DEV),
     ):

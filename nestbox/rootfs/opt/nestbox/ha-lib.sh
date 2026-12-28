@@ -4,6 +4,8 @@
 HA_DIR=/run/nestbox/ha         # posted states, prompts and outputs of runs, the runs' lock
 HA_RUNS=/data/ha-runs          # the journal: one file per accepted run, removed once it is answered or given up
 HA_MANIFEST=/config/custom_components/nestbox/manifest.json   # there while the integration is installed
+HA_MARK=/config/custom_components/nestbox/.from-the-app       # in a copy of it that the app has put there (ha-integration.sh)
+HA_NOT_LOADED=$HA_DIR/not-loaded   # there while Home Assistant does not know the installed integration, before a restart
 HA_OFFER=/data/ha-discovery    # the uuid of the message that offers the integration's setup (ha_announce)
 HA_SOCK=$(cat /run/nestbox/ha-socket 2>/dev/null || true)
 mkdir -p "$HA_DIR/state" "$HA_RUNS"

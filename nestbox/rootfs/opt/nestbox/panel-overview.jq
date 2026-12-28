@@ -1,7 +1,8 @@
 # Nestbox's state on one page, for the window over the panel (panel-show.bash): a line each, with a terminal's colours.
 # Inputs (jq --argjson), each an answer of nestbox or null: $st `status --json`, $se `sessions --json`, $ch `changes --json`,
-# $us `usage history --json --limit 1`; $now in seconds, $width the columns a line may take. A line that can be
-# clicked has, after a unit separator, what for: add, or folder and the name as base64.
+# $us `usage history --json --limit 1`; $now in seconds, $width the columns a line may take, $ha the state of
+# Home Assistant's integration (ha-integration.sh). A line that can be clicked has, after a unit separator, what for: add,
+# integration, or folder and the name as base64.
 
 def paint($code): "\u001b[\($code)m\(.)\u001b[0m";
 def bold: paint("1");
@@ -74,5 +75,12 @@ else
   ($host.logins[0]? // {} | .state as $state | (.expires?.earlier? // "" | time) as $ends
    | section("Sign-in"),
      (if $state == "invalid" then "  " + ("ended: open a new window to sign in again" | cut($width - 2) | red)
-      else "  \($state // "unknown" | plain)" + (if $ends then ", until \($ends | strflocaltime("%d %b %Y"))" else "" end) end))
+      else "  \($state // "unknown" | plain)" + (if $ends then ", until \($ends | strflocaltime("%d %b %Y"))" else "" end) end)),
+
+  # Only while something is left to do.
+  if $ha == "none" then
+    section("Home Assistant"), ("  + Install the integration" | dim) + "\u001fintegration"
+  elif $ha == "restart" then
+    section("Home Assistant"), "  \("⚠" | yellow) " + ("restart it to load the integration" | cut($width - 4))
+  else empty end
 end

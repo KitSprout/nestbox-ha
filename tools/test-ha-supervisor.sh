@@ -10,6 +10,7 @@
 # - without the integration the app writes its entities, and an update from the app on main changes none of them;
 # - requests from automations are answered, those that name another app are not; without a sign-in no run and no action
 #   is possible, and the answer says so;
+# - the app installs the integration, and nothing is offered before Home Assistant has restarted;
 # - where the integration is installed without an entry the app has Home Assistant offer its setup, which waits for the
 #   user's confirmation, and takes the offer back once there is an entry; after the entry is removed there is an offer
 #   again and no entry;
@@ -274,8 +275,15 @@ jq -e --arg slug "$slug" 'map({id, app, action, status})
   || fail "the action was not answered like this"
 
 step "the integration takes them over"
-sudo mkdir -p "$share/homeassistant/custom_components"
-sudo cp -r "$root/custom_components/nestbox" "$share/homeassistant/custom_components/"
+# As the panel does it on a click.
+integration_is() { [ "$(docker exec "$app" /opt/nestbox/ha-integration.sh state)" = "$1" ]; }
+integration_is none || fail "the app takes the integration for installed"
+docker exec "$app" /opt/nestbox/ha-integration.sh install || fail "the app did not install the integration"
+integration_is restart || fail "the app does not ask for the restart"
+sudo diff -r -x .from-the-app "$root/custom_components/nestbox" "$share/homeassistant/custom_components/nestbox" \
+  || fail "it is not this checkout's integration"
+sleep 45
+not_offered >/dev/null || fail "the setup is offered before the restart: $(offers)"
 times=$share/homeassistant/custom_components/nestbox/const.py
 sudo sed -i 's/^LOOK_EVERY = 60$/LOOK_EVERY = 10/; s/^APP_LIMIT = 600$/APP_LIMIT = 40/' "$times"
 [ "$(grep -cE '^(LOOK_EVERY = 10|APP_LIMIT = 40)$' "$times")" = 2 ] || fail "the times of the copy were not changed"
@@ -283,6 +291,7 @@ ha_ok core restart
 wait_for "$soon" "installed without an entry, the app's entities" the_app_has_them
 wait_for "$soon" "the offer of the integration's setup" offered
 wait_for "$soon" "the offered setup in Home Assistant" offer_shown
+integration_is there || fail "the app still asks for the restart"
 # The app looks again every 30 s; none of its rounds may make an entry.
 sleep 45
 [ "$(entries)" = '[]' ] || fail "an entry was made without the user's confirmation: $(entries)"
