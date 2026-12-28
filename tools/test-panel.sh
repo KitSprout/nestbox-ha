@@ -110,12 +110,11 @@ refused() {
 # window [ANSWER]: opens a window of the panel, of the kind in kind, whose user types this and then Enter. Sets out.
 kind=
 window() { : > "$t/calls"; out=$(printf '%s\n' "${1:-}" "" "" | sh "$app/window.sh" $kind 2>&1) || true; }
-# update: starts the app after an update, and waits for the end of the install. Sets out.
+# update: starts the app after an update, and waits for the end of all it does. Sets out.
 update() {
-  : > "$t/calls"; sh "$app/update.sh" > "$t/log" 2>&1; i=0
-  while [ -e "$t/run/nestbox/updating" ] || { [ -s "$t/log" ] && ! grep -qE 'now on|did not finish' "$t/log"; }; do
-    i=$((i + 1)); [ $i -le 100 ] || break; sleep 0.1
-  done
+  : > "$t/calls"
+  # The pipe ends when the part in the background has ended too, so nothing of it reaches into the next check.
+  sh "$app/update.sh" 2>&1 | cat > "$t/log"
   out=$(cat "$t/log")
 }
 check() { what=$1; shift; "$@" || { echo "test-panel: $what: not so: $*"; echo "$out" | sed 's/^/    /'; bad=1; }; }
@@ -164,14 +163,10 @@ check "the next start finishes it" finished
 
 # left_behind NAME: the folder has settings that wait for its restart.
 left_behind() { mkdir -p "$t/data/nestbox/run/nests/$1"; echo '{}' > "$t/data/nestbox/run/nests/$1/settings.next.json"; }
-begin 1.0.0; left_behind entry; left_behind "a b"; update; sleep 1
-i=0; while [ "$(grep -c "new version's settings" "$t/log")" != 2 ] && [ $i -lt 50 ]; do i=$((i + 1)); sleep 0.1; done
-out=$(cat "$t/log")
+begin 1.0.0; left_behind entry; left_behind "a b"; update
 check "folders left on the old settings" called "install nestbox restart a b --now nestbox restart entry --now"
 check "folders left on the old settings" says "entry restarted with the new version's settings"
 begin 1.0.0; left_behind entry; touch "$t/say/stuck"; update
-i=0; while ! grep -q "still has the settings" "$t/log" && [ $i -lt 50 ]; do i=$((i + 1)); sleep 0.1; done
-out=$(cat "$t/log")
 check "a folder that is not restarted" says "run 'nestbox restart entry' in the panel"
 
 begin 1.0.0; left_behind entry; echo 1 > "$t/say/install"; update; echo 0 > "$t/say/install"; window
