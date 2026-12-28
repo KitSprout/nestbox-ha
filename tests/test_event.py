@@ -26,7 +26,7 @@ from custom_components.nestbox.differ import (
 )
 from custom_components.nestbox.models import parse_payload
 
-from .common import SLUG, load_payload, make_entry, pass_time, post, start
+from .common import SLUG, app_of, load_payload, make_entry, pass_time, post, start
 
 ATTENTION = "event.nestbox_attention"
 SESSION = "event.nestbox_session"
@@ -515,7 +515,7 @@ async def test_two_apps(
     """Each app has events of its own, named after its device."""
     dev = make_entry("local_nestbox", "Nestbox (dev)")
     client = await start(hass, hass_client, config_entry, dev)
-    second = {"app": {"slug": "local_nestbox", "version": "0.4.1"}}
+    second = {"app": app_of("local_nestbox")}
     for payload in (load_payload(), changed(new_event("evt-10"))):
         assert await post(client, load_payload()) == 200
         assert await post(client, payload | second) == 200

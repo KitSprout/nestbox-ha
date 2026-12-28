@@ -64,6 +64,8 @@ class NestboxStateView(HomeAssistantView):
                 "version": str(version),
                 "protocol": PROTOCOL,
                 "too_old": is_older(version, payload.min_integration),
+                # What the app is asked: only here, as nobody but this answers its data.
+                "requests": entry.runtime_data.asked,
             }
         )
 

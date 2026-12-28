@@ -10,6 +10,7 @@ config, the integrations it can set up, and nestbox/state as an integration woul
     code         the answer to POST nestbox/state (default 404)
     delay        seconds before that answer
     too_old      with any text, that answer says that the integration is too old for the app
+    asked        a JSON list of requests that answer holds (default none)
     core         Home Assistant's state in its config (default RUNNING)
     self         the JSON of /addons/self/info; without it the answer is 403
     handlers     the integrations Home Assistant can set up, one per line (default nestbox)
@@ -124,7 +125,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/core/api/nestbox/state":
             code = int(setting("code", "404"))
             time.sleep(float(setting("delay", "0")))
-            self.answer(code, {"version": "0.4.1", "protocol": 1, "too_old": bool(setting("too_old", ""))} if code == 200 else {"message": "stand-in"}, body)
+            ok = {"version": "0.4.1", "protocol": 1, "too_old": bool(setting("too_old", ""))}
+            asked = setting("asked", "")
+            if asked:
+                ok["requests"] = json.loads(asked)
+            self.answer(code, ok if code == 200 else {"message": "stand-in"}, body)
         elif self.path.startswith("/core/api/states/"):
             entity = self.path.rsplit("/", 1)[1]
             with LOCK:

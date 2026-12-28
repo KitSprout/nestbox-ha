@@ -11,6 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 import probatio
 
+from .accounts import ACCOUNTS_LEFT, AccountError, async_remove_left, names_of
 from .app import (
     STORE_SLUG,
     STORE_URL,
@@ -37,6 +38,8 @@ async def async_create_fix_flow(
         return AppStoppedFlow(names)
     if data["repair"] == APP_MISSING:
         return AppMissingFlow(names)
+    if data["repair"] == ACCOUNTS_LEFT:
+        return AccountsLeftFlow(names)
     return OtherAppFlow(names)
 
 
@@ -194,3 +197,41 @@ class OtherAppFlow(NestboxRepairFlow):
         ):
             return self._end_fixed("set_up")
         return self._end("not_set_up")
+
+
+class AccountsLeftFlow(NestboxRepairFlow):
+    """Removes the accounts' apps that the first app left, or keeps them."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Ask once for all of them."""
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["remove", "keep"],
+            description_placeholders=self._names,
+        )
+
+    async def async_step_keep(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Ask no more until the first app is back and gone again."""
+        ir.async_ignore_issue(self.hass, DOMAIN, self.issue_id, True)
+        return self._end("kept")
+
+    async def async_step_remove(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Remove them, each after checking that the first app is still gone."""
+        try:
+            removed = await async_remove_left(self.hass)
+        except AccountError as err:
+            return self._end("remove_failed", str(err))
+        except HomeAssistantError:
+            return self._end("remove_failed", "The Supervisor did not answer.")
+        if not removed:
+            ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
+            return self._end("nestbox_back")
+        ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
+        self._names = self._names | {"removed": names_of(removed)}
+        return self._end_fixed("removed")

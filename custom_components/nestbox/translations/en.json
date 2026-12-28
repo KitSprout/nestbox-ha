@@ -30,13 +30,43 @@
       "confirm_discovery": {
         "title": "Set up Nestbox",
         "description": "The app {app} runs on this Home Assistant. Set up the integration for it? The entities the app writes now keep their ids and their history."
+      },
+      "user": {
+        "title": "Nestbox",
+        "description": "Set up an installed Nestbox app, or add an app for another Claude account.",
+        "menu_options": {
+          "set_up": "Set up an installed app",
+          "add_account": "Add an account"
+        }
+      },
+      "add_account": {
+        "title": "Add an account",
+        "description": "Each Claude account runs in a Nestbox app of its own. Give the new account a name: lowercase letters and digits, at most 16. It names the app, its folder and its entities.",
+        "data": {
+          "account": "Name"
+        },
+        "data_description": {
+          "account": "For example `user`: the app becomes \"Nestbox (user)\"."
+        }
+      },
+      "account_notes": {
+        "title": "Add the account \"{name}\"",
+        "description": "This installs a second Nestbox app, \"{app}\", with its own container, sign-in and folders. It is built on this host, which takes a few minutes.\n\n**Updates.** It follows {first}: when {first} is updated, \"{app}\" is updated to the same version by itself. This needs the Nestbox integration to be set up and loaded; without it, the account keeps running on its version. Files under {folder} that were changed by hand stop its updates.\n\n**Removal.** Remove it under Settings > Apps: its sign-in, sessions and data go with it, and a backup does not keep the sign-in. If {first} is removed, Settings > System > Repairs asks once whether to remove the other accounts too; until you answer, they keep running without updates. If you are only reinstalling {first}, choose Keep.\n\n**Separation.** Each account has its own container, sign-in and data, but they are not protected from each other: every account can change /config and the other apps, so a session of one account, {first} above all, can reach the sign-in of another on purpose. Add only accounts of people who trust each other.\n\n**Not Home Assistant's own way.** Home Assistant has no way to run one app several times; this uses the local apps folder. If that stops working, an account has to sign in again in a new app; files in shared folders stay.\n\nNames it creates: app \"{app}\" ({slug}), {folder}, {share}, entities `*.{ids}*`, device and entry \"{app}\".",
+        "data": {
+          "understood": "I understand"
+        }
+      },
+      "adding": {
+        "title": "Add the account"
       }
     },
     "progress": {
-      "start": "The Nestbox app is being started."
+      "start": "The Nestbox app is being started.",
+      "add_account": "The files of {app} are placed and the app is built. This takes a few minutes; you may close this page, and the app is installed all the same."
     },
     "create_entry": {
-      "default": "Next: open the [Nestbox panel]({panel}). If Nestbox is new on this system, sign in to Claude there. Then choose `nestbox-entry` in the Claude app, under Code > Devices and your Home Assistant host, and ask it to add your first folder, such as `/config`.\n\nIf no Nestbox sensors appear within a few minutes, update the Nestbox app."
+      "default": "Next: open the [Nestbox panel]({panel}). If Nestbox is new on this system, sign in to Claude there. Then choose `nestbox-entry` in the Claude app, under Code > Devices and your Home Assistant host, and ask it to add your first folder, such as `/config`.\n\nIf no Nestbox sensors appear within a few minutes, update the Nestbox app.",
+      "account": "Next: open [the panel of {app}]({panel}) and sign in with the Claude account it is for. Then choose `nestbox-entry` in that account's Claude app, under Code > Devices, and ask it to add a folder, such as `/config`."
     },
     "abort": {
       "already_configured": "This Nestbox app is already set up.",
@@ -45,7 +75,16 @@
       "invalid_discovery": "This offer does not come from an installed Nestbox app.",
       "not_supported": "This integration needs Home Assistant OS, which can run apps. Nestbox also runs on Linux and macOS: {url}",
       "start_failed": "The Nestbox app is installed but does not run. The reason:\n\n{reason}\n\nThe app's log is on [its page]({url}). Add this integration again to start the app once more.",
-      "supervisor_silent": "The Supervisor did not answer. Try again in a moment."
+      "supervisor_silent": "The Supervisor did not answer. Try again in a moment.",
+      "add_failed": "{app} was not added. The reason:\n\n{reason}\n\nNothing is lost: add the account again once the reason is gone."
+    },
+    "error": {
+      "name_form": "A name has 1 to 16 lowercase letters and digits.",
+      "name_reserved": "Nestbox uses this name itself; choose another one.",
+      "name_taken": "An account of this name is there already, or the files in its folder in /addons were changed by hand.",
+      "entry_left": "The app of this name was removed, but its entry is still here. Delete the entry first, under Settings > Devices & services > Nestbox.",
+      "folder_there": "The folder {folder} is there already. Choose another name, or move that folder away first.",
+      "not_understood": "Tick **I understand** to go on."
     }
   },
   "options": {
@@ -53,10 +92,12 @@
       "init": {
         "title": "Nestbox options",
         "data": {
-          "session_titles": "Show the titles of sessions"
+          "session_titles": "Show the titles of sessions",
+          "sidebar_account": "Show the account in the sidebar"
         },
         "data_description": {
-          "session_titles": "The sessions sensor, the session event and the action Get sessions name each session by its title. Every user of this Home Assistant can read the states of entities and call this action, so these titles too. Turned off, titles already in Home Assistant's history stay there until it deletes them."
+          "session_titles": "The sessions sensor, the session event and the action Get sessions name each session by its title. Every user of this Home Assistant can read the states of entities and call this action, so these titles too. Turned off, titles already in Home Assistant's history stay there until it deletes them.",
+          "sidebar_account": "The sidebar shows this app as \"{app}\" instead of \"{first}\". Only for an app that is shown there."
         }
       }
     }
@@ -455,6 +496,33 @@
     "restart_needed": {
       "title": "Restart Home Assistant for the new Nestbox integration",
       "description": "The app {app} has updated the integration Nestbox from version {version} to {placed}. Home Assistant goes on with the earlier one until it restarts: go to **Settings > System**, select the power button at the top right, then **Restart Home Assistant**."
+    },
+    "account_not_updated": {
+      "title": "{app} was not updated",
+      "description": "{app} stays at {version} and was not updated to {new}:\n\n{reason}\n\nThe app's page: [{app}]({page})."
+    },
+    "accounts_left": {
+      "title": "Nestbox was removed; other accounts remain",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Nestbox was removed; other accounts remain",
+            "description": "The Nestbox app was removed, so {apps} are no longer updated. Remove them too? Each one's sign-in, sessions and data go with it. If you are reinstalling Nestbox, choose Keep: they follow it again once it is back.",
+            "menu_options": {
+              "remove": "Remove all",
+              "keep": "Keep"
+            }
+          }
+        },
+        "create_entry": {
+          "removed": "Removed: {removed}. Their entries show a repair each, to remove them too."
+        },
+        "abort": {
+          "kept": "They are kept. This repair comes back only when Nestbox is removed again.",
+          "nestbox_back": "Nestbox is back or being installed: nothing was removed.",
+          "remove_failed": "Not everything was removed:\n\n{reason}\n\nRemove the rest under Settings > Apps."
+        }
+      }
     }
   },
   "services": {

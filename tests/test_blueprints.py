@@ -19,9 +19,11 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_mock_service
 from pytest_homeassistant.typing import ClientSessionGenerator
 
+from custom_components.nestbox.app import account_title
+from custom_components.nestbox.const import ID_PREFIX
 from custom_components.nestbox.models import parse_payload
 
-from .common import load_payload, pass_time, post, start
+from .common import account_entry, load_payload, of_account, pass_time, post, start
 
 ROOT = Path(__file__).parents[1]
 FOLDER = ROOT / "blueprints" / "automation" / "nestbox"
@@ -133,6 +135,25 @@ async def test_attention_by_default(
     assert await post(client, payload) == 200
     await hass.async_block_till_done()
     assert [title for title, _ in sent(calls)] == ["Nestbox: needs you"]
+
+
+async def test_attention_of_an_account(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+) -> None:
+    """A further account's notification names its app, as its device is named."""
+    client = await start(hass, hass_client, account_entry("user"))
+    calls = await automate(
+        hass, "attention", event_entity=f"event.{ID_PREFIX}user_attention"
+    )
+    payload = of_account(load_payload(), "user")
+    assert await post(client, payload) == 200
+    payload["status"]["events"][0]["id"] = "a"
+    assert await post(client, payload) == 200
+    await hass.async_block_till_done()
+    assert [title for title, _ in sent(calls)] == [
+        f"{account_title('user')}: needs you"
+    ]
 
 
 async def test_session(

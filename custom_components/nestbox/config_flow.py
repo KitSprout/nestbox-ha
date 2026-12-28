@@ -1,6 +1,7 @@
 """The setup of the Nestbox integration."""
 
 import asyncio
+from pathlib import Path
 from typing import Any, override
 
 from homeassistant.config_entries import (
@@ -12,9 +13,11 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 import probatio
 
+from .accounts import async_add, name_error
 from .app import (
     STATE_STARTED,
     STORE_URL,
@@ -22,12 +25,25 @@ from .app import (
     NoSupervisorError,
     StartFailedError,
     SupervisorSilentError,
+    account_of,
+    account_title,
     async_get_work,
     async_start,
     async_wait_for,
     find_apps,
 )
-from .const import CONF_SESSION_TITLES, CONF_SLUG, DOMAIN, MIN_APP
+from .const import (
+    CONF_ACCOUNT,
+    CONF_SESSION_TITLES,
+    CONF_SIDEBAR_ACCOUNT,
+    CONF_SLUG,
+    CONF_UNDERSTOOD,
+    COPY_START,
+    DOMAIN,
+    MIN_APP,
+    SHARE_FOLDER,
+)
+from .hub import NestboxHub
 from .models import is_older
 
 NESTBOX_URL = "https://github.com/KitSprout/nestbox"
@@ -40,6 +56,12 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
 
     # The stopped app the user is asked about.
     _app: FoundApp
+    # A new account: the first app's hub, the account's name, and the placing of its
+    # files and install of its app, which ends with the slug.
+    _hub: NestboxHub
+    _account: str
+    _adding: asyncio.Task[str]
+    _adding_wait: asyncio.Task[None]
     # The start of the app, and this flow's own wait for it, which ends with the page.
     _work: asyncio.Task[FoundApp]
     _wait: asyncio.Task[None]
@@ -53,6 +75,20 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @override
     async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Offer a new account where a first app runs; else set up an installed app."""
+        if (hub := self._first_hub()) is None:
+            return await self.async_step_set_up()
+        self._hub = hub
+        taken = self._async_current_ids(include_ignore=False)
+        if all(app.slug in taken for app in await self._async_find_apps()):
+            return await self.async_step_add_account()
+        return self.async_show_menu(
+            step_id="user", menu_options=["set_up", "add_account"]
+        )
+
+    async def async_step_set_up(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Take the one app, let the user choose from several, or say how to get one."""
@@ -76,7 +112,7 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Look again, as often as the user asks."""
         if user_input is not None and await self._async_find_apps():
-            return await self.async_step_user()
+            return await self.async_step_set_up()
         return self._show_how_to_install("not_installed")
 
     @callback
@@ -166,6 +202,125 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
         return self._create_entry(app)
 
+    @callback
+    def _first_hub(self) -> NestboxHub | None:
+        """Return the hub of a first app that runs and can add accounts."""
+        for entry in self.hass.config_entries.async_loaded_entries(DOMAIN):
+            hub: NestboxHub = entry.runtime_data
+            if (
+                hub.account == ""
+                and hub.available
+                and hub.data is not None
+                and hub.data.accounts.can_add
+            ):
+                return hub
+        return None
+
+    async def async_step_add_account(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the new account's name, and check it at once."""
+        errors: dict[str, str] = {}
+        folder = ""
+        if user_input is not None:
+            name = str(user_input[CONF_ACCOUNT]).strip()
+            apps = await self._async_find_apps()
+            assert self._hub.data is not None
+            folder = f"{SHARE_FOLDER}-{name}"
+            if error := name_error(name, apps, self._hub.data):
+                errors[CONF_ACCOUNT] = error
+            elif f"{COPY_START}{name}" in self._async_current_ids(include_ignore=False):
+                errors[CONF_ACCOUNT] = "entry_left"
+            elif await self.hass.async_add_executor_job(Path(folder).exists):
+                errors[CONF_ACCOUNT] = "folder_there"
+            else:
+                self._account = name
+                return await self.async_step_account_notes()
+        return self.async_show_form(
+            step_id="add_account",
+            data_schema=self.add_suggested_values_to_schema(
+                probatio.Schema({probatio.Required(CONF_ACCOUNT): str}), user_input
+            ),
+            errors=errors,
+            description_placeholders={"folder": folder},
+        )
+
+    async def async_step_account_notes(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show what the account's app is and what it means; go on once understood."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input.get(CONF_UNDERSTOOD):
+                return await self.async_step_adding()
+            errors["base"] = "not_understood"
+        name = self._account
+        return self.async_show_form(
+            step_id="account_notes",
+            data_schema=probatio.Schema(
+                {probatio.Required(CONF_UNDERSTOOD, default=False): bool}
+            ),
+            errors=errors,
+            description_placeholders={
+                "name": name,
+                "app": account_title(name),
+                "first": self._hub.entry.title,
+                "slug": f"{COPY_START}{name}",
+                "folder": f"/addons/{COPY_START.removeprefix('local_')}{name}",
+                "share": f"{SHARE_FOLDER}-{name}",
+                "ids": f"{self._hub.id_start}{name}_",
+            },
+        )
+
+    async def async_step_adding(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Place the files and install the app; this takes minutes."""
+        if not hasattr(self, "_adding"):
+            await self.async_set_unique_id(
+                f"{COPY_START}{self._account}", raise_on_progress=False
+            )
+            self._abort_if_unique_id_configured()
+            self._adding = async_add(self.hass, self._hub, self._account)
+            self._adding_wait = self.hass.async_create_background_task(
+                async_wait_for(self._adding), f"{DOMAIN}: setup of {self._account}"
+            )
+        if self._adding_wait.done():
+            return self.async_show_progress_done(next_step_id="added")
+        return self.async_show_progress(
+            step_id="adding",
+            progress_action="add_account",
+            progress_task=self._adding_wait,
+            description_placeholders={"app": account_title(self._account)},
+        )
+
+    async def async_step_added(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Start the new app, or say why it is not there."""
+        try:
+            slug = self._adding.result()
+        except HomeAssistantError as err:
+            return self.async_abort(
+                reason="add_failed",
+                description_placeholders={
+                    "app": account_title(self._account),
+                    "reason": str(err),
+                },
+            )
+        app = next(
+            (app for app in await self._async_find_apps() if app.slug == slug), None
+        )
+        if app is None:
+            return self.async_abort(
+                reason="add_failed",
+                description_placeholders={
+                    "app": account_title(self._account),
+                    "reason": "The Supervisor does not list the app.",
+                },
+            )
+        return await self._async_set_up(app, may_start=True)
+
     @override
     async def async_step_hassio(
         self, discovery_info: HassioServiceInfo
@@ -246,7 +401,8 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title=app.name,
             data={CONF_SLUG: app.slug},
-            description_placeholders={"panel": f"/app/{app.slug}"},
+            description="account" if account_of(app.slug) else None,
+            description_placeholders={"app": app.name, "panel": f"/app/{app.slug}"},
         )
 
 
@@ -259,10 +415,20 @@ class NestboxOptionsFlow(OptionsFlowWithReload):
         """Show the options, and keep them."""
         if user_input is not None:
             return self.async_create_entry(data=user_input)
-        titles = self.config_entry.options.get(CONF_SESSION_TITLES, True)
+        options = self.config_entry.options
+        titles = options.get(CONF_SESSION_TITLES, True)
+        fields: dict[Any, Any] = {
+            probatio.Required(CONF_SESSION_TITLES, default=titles): bool
+        }
+        account = account_of(self.config_entry.data[CONF_SLUG])
+        if account:
+            shown = options.get(CONF_SIDEBAR_ACCOUNT, False)
+            fields[probatio.Required(CONF_SIDEBAR_ACCOUNT, default=shown)] = bool
         return self.async_show_form(
             step_id="init",
-            data_schema=probatio.Schema(
-                {probatio.Required(CONF_SESSION_TITLES, default=titles): bool}
-            ),
+            data_schema=probatio.Schema(fields),
+            description_placeholders={
+                "first": account_title(""),
+                "app": account_title(account),
+            },
         )

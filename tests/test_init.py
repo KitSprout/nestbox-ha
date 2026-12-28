@@ -1,20 +1,24 @@
 """Tests of loading, unloading and the files that describe the integration."""
 
-import json
 from pathlib import Path
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 import yaml
+
+from custom_components.nestbox.const import EVENT_POKE
+
+from .common import SLUG
 
 FOLDER = Path(__file__).parent.parent / "custom_components" / "nestbox"
 
 
 async def test_load_unload(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
-    """An entry loads, unloads and loads again."""
+    """An entry loads, unloads and loads again, and asks its app for data each time."""
+    asked = async_capture_events(hass, EVENT_POKE)
     config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
@@ -26,6 +30,7 @@ async def test_load_unload(hass: HomeAssistant, config_entry: MockConfigEntry) -
 
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     assert config_entry.state is ConfigEntryState.LOADED
+    assert [event.data for event in asked] == [{"app": SLUG}] * 2
 
 
 def _shape(texts: Any) -> Any:
@@ -35,13 +40,9 @@ def _shape(texts: Any) -> Any:
     return sorted(part.partition("}")[0] for part in texts.split("{")[1:])
 
 
-def test_translations_have_the_same_texts() -> None:
-    """Both languages have every text, with the same placeholders."""
-    english, chinese = (
-        json.loads((FOLDER / "translations" / f"{name}.json").read_text("utf-8"))
-        for name in ("en", "zh-Hant")
-    )
-    assert _shape(english) == _shape(chinese)
+def test_texts_are_english_only() -> None:
+    """Home Assistant shows the integration in English only."""
+    assert [path.name for path in (FOLDER / "translations").iterdir()] == ["en.json"]
 
 
 @pytest.mark.parametrize("name", ["config.yaml", "config.yml", "config.json"])

@@ -8,7 +8,11 @@
 # - an integration that is installed but not set up: Home Assistant is asked to offer its setup (ha_announce).
 # - requests: one WebSocket (websocat) subscribes to the events nestbox_run and nestbox_action; each request for this app
 #   goes to ha-run.sh or ha-action.sh, which answers with the event nestbox_run_done or nestbox_action_done. The
-#   WebSocket also tells when Home Assistant restarted (it closes).
+#   WebSocket also tells when Home Assistant restarted (it closes). The event nestbox_poke has the data given at once.
+# - further accounts (only the first app; copies.sh): the integration's answer to the data may hold requests
+#   (add_account), done here and told in the next data; every hour, and at the start, the files of the accounts' apps are
+#   renewed, and the data list them. Requests come only in that answer, which only the integration gives: an event
+#   cannot make an account.
 . /opt/nestbox/ha-lib.sh
 . /opt/nestbox/ha-link.sh
 interval=${HA_INTERVAL:-30}      # seconds from one round to the next; only tools/test-ha-bridge.sh sets another
@@ -35,10 +39,14 @@ for f in "$HA_RUNS"/*.json; do
   rm -f "$f"
 done
 
-# want.json: the states the app should have written now. sweep: delete sensor.nestbox_* states not in it.
+# want.json: the states the app should have written now. sweep: delete this app's sensor.nestbox_* states not in it.
+# Only ids of this app's forms (ha-entities.jq): those of the apps of other accounts, sensor.nestbox_<account>_*, are
+# theirs; no account may have a name that starts one of these forms (copies.sh).
+id_start=sensor.nestbox_${NB_ACCOUNT:+${NB_ACCOUNT}_}
+own_ids="^$(printf '%s' "$id_start" | sed 's/[.]/\\./g')(status|login|events_open|sessions_waiting|run|folder_[a-z0-9_]+|usage_[a-z0-9_]+)\$"
 sweep() {
-  ha_api GET /states 2>/dev/null | jq -r --slurpfile w "$HA_DIR/want.json" \
-    '($w[0] | map(.entity_id)) as $keep | .[].entity_id | select(startswith("sensor.nestbox_")) | select(IN($keep[]) | not)' \
+  ha_api GET /states 2>/dev/null | jq -r --slurpfile w "$HA_DIR/want.json" --arg own "$own_ids" \
+    '($w[0] | map(.entity_id)) as $keep | .[].entity_id | select(test($own)) | select(IN($keep[]) | not)' \
   | while read -r e; do
       ha_api DELETE "/states/$e" >/dev/null 2>&1 && rm -f "$HA_DIR/state/$e.json"
     done
@@ -60,7 +68,8 @@ listen() {
     {
       printf '%s\n' '{"type":"auth","access_token":"none"}' \
         '{"id":1,"type":"subscribe_events","event_type":"nestbox_run"}' \
-        '{"id":2,"type":"subscribe_events","event_type":"nestbox_action"}'
+        '{"id":2,"type":"subscribe_events","event_type":"nestbox_action"}' \
+        '{"id":3,"type":"subscribe_events","event_type":"nestbox_poke"}'
       sh -c 'echo $$ > /run/nestbox/ha/ws-hold.pid; exec sleep 2147483647'
     } 2>/dev/null | websocat -t -E -B 1048576 --ping-interval 30 --ping-timeout 90 --ws-c-uri=ws://supervisor/core/websocket - \
           "ws-c:unix:$HA_SOCK" 2>/dev/null \
@@ -71,7 +80,11 @@ listen() {
               *'"type":"event"'*)
                 # What another app is asked is left to it: no answer and no log line from here.
                 printf '%s' "$line" | ha_ours || continue
-                what=run; [ "$(part .event.event_type)" = nestbox_action ] && what=action
+                what=run
+                case $(part .event.event_type) in
+                  nestbox_action) what=action ;;
+                  nestbox_poke) touch "$HA_DIR/poke"; continue ;;
+                esac
                 # A burst of requests: at most 8 handled at once; the others are answered here that it is too much.
                 if [ "$(jobs -rp | wc -l)" -lt 8 ]; then
                   printf '%s\n' "$line" | "/opt/nestbox/ha-$what.sh" &
@@ -143,7 +156,7 @@ collect() {
     schema_logged=1
   fi
   ctx=$(jq -n -c --argjson i "$installed" --arg r "$runs" --argjson n "$running" --argjson q "$queued" \
-    '{installed: $i, runs: ($r == "true"), running: $n, queued: $q}')
+    --arg acc "$NB_ACCOUNT" '{installed: $i, runs: ($r == "true"), running: $n, queued: $q, account: $acc}')
   # From files: an argument ends at 128 KB.
   if jq -n -c --slurpfile a "$HA_DIR/answer/status.json" --slurpfile b "$HA_DIR/answer/usage.json" \
       --argjson ctx "$ctx" "\$a[0] as \$st | \$b[0] as \$us | $mapping" > "$HA_DIR/entities.new" 2>/dev/null; then
@@ -151,6 +164,53 @@ collect() {
     if [ "$ents" = true ]; then cp "$HA_DIR/entities.json" "$HA_DIR/want.new"; else echo '[]' > "$HA_DIR/want.new"; fi
     mv "$HA_DIR/want.new" "$HA_DIR/want.json"
   fi
+}
+
+# accounts: the accounts' apps (copies.sh), renewed at the start and every hour, kept in copies.json for the data; and
+# the integration's requests in the answer to the data, each done once, its result in done.json until it is no longer
+# asked for. Only the first app has accounts; in another, copies.sh says so.
+last_renew=0
+first_app() { if [ -z "$NB_ACCOUNT" ] && [ -w /addons ] && [ -d /opt/nestbox/app-source ]; then echo true; else echo false; fi; }
+[ -s "$HA_DIR/copies.json" ] || echo '[]' > "$HA_DIR/copies.json"
+[ -s "$HA_DIR/done.json" ] || echo '{}' > "$HA_DIR/done.json"
+accounts() {
+  now=$(date +%s)
+  if [ $((now - last_renew)) -ge 3600 ]; then
+    last_renew=$now
+    /opt/nestbox/copies.sh renew 2>&1 | while read -r l; do
+      case $l in "[nestbox]"*) echo "$l" ;; *) echo "[nestbox] ha-bridge: new files for the account's app ${l% *}, $(printf '%s' "$l" | cut -d' ' -f2)" ;; esac
+    done
+    /opt/nestbox/copies.sh list > "$HA_DIR/copies.new" 2>/dev/null && mv "$HA_DIR/copies.new" "$HA_DIR/copies.json"
+  fi
+}
+requests() {
+  asked=$(jq -c '[.requests[]? | select((.id | type) == "string" and (.op | type) == "string")]' "$HA_DIR/push.body" 2>/dev/null)
+  [ -n "$asked" ] || asked='[]'
+  # Results of requests no longer asked for go.
+  jq --argjson a "$asked" 'with_entries(select(.key | IN($a[].id)))' "$HA_DIR/done.json" > "$HA_DIR/done.new" \
+    && mv "$HA_DIR/done.new" "$HA_DIR/done.json"
+  printf '%s' "$asked" | jq -c '.[]' | while IFS= read -r r; do
+    id=$(printf '%s' "$r" | jq -r '.id[0:64]')
+    jq -e --arg i "$id" 'has($i)' "$HA_DIR/done.json" >/dev/null && continue
+    op=$(printf '%s' "$r" | jq -r '.op')
+    case $op in
+      add_account)
+        name=$(printf '%s' "$r" | jq -r '.account // "" | tostring | .[0:64]')
+        if out=$(/opt/nestbox/copies.sh place "$name" 2>&1); then
+          status=ok slug=$out msg="The files of account $name are in place."
+          /opt/nestbox/copies.sh list > "$HA_DIR/copies.new" 2>/dev/null && mv "$HA_DIR/copies.new" "$HA_DIR/copies.json"
+        else
+          status=error slug= msg=$out
+        fi ;;
+      *) status=error slug= msg="There is no request \"$op\"." ;;
+    esac
+    echo "[nestbox] ha-bridge: request $op $id: $status: $(printf '%s' "$msg" | head -c 300 | tr '\n' ' ')"
+    jq --arg i "$id" --arg s "$status" --arg m "$msg" --arg slug "$slug" \
+      '.[$i] = {id: $i, status: $s, message: $m[0:1000], slug: (if $slug == "" then null else $slug end)}' \
+      "$HA_DIR/done.json" > "$HA_DIR/done.new" && mv "$HA_DIR/done.new" "$HA_DIR/done.json"
+    # The result goes with the next data at once.
+    touch "$HA_DIR/poke"
+  done
 }
 
 # hand_over: gives the data to an integration and sets mode from the answer (ha_mode). code is the answer's, or what
@@ -169,7 +229,10 @@ hand_over() {
   placed=null; [ ! -e "$HA_MARK" ] || placed=$(jq -c '.version? // null' "$HA_MANIFEST" 2>/dev/null | grep . || echo null)
   ctx=$(jq -n -c --slurpfile self "$NB_SELF" --argjson v "$interval" --argjson i "$installed" --arg r "$runs" \
     --argjson n "$running" --argjson q "$queued" --argjson ac "$(ha_actions "$a/settings.json")" \
-    --argjson placed "$placed" '$self[0] + {placed: $placed, interval: $v, installed: $i, stopping: false,
+    --argjson placed "$placed" --arg acc "$NB_ACCOUNT" --slurpfile copies "$HA_DIR/copies.json" \
+    --slurpfile done "$HA_DIR/done.json" --argjson first "$(first_app)" \
+    '$self[0] + {account: $acc, placed: $placed, interval: $v,
+      accounts: {can_add: $first, copies: $copies[0]}, requests_done: ($done[0] | [.[]]), installed: $i, stopping: false,
       runs: {enabled: ($r == "true"), running: $n, queued: $q}, actions: $ac}')
   jq -n -c --slurpfile st "$a/status.json" --slurpfile se "$a/sessions.json" \
     --slurpfile ba "$a/backup.json" --slurpfile us "$a/usage.json" --slurpfile want "$HA_DIR/entities.json" \
@@ -240,6 +303,7 @@ pause() {
     step=$((left < 5 ? left : 5)); left=$((left - step))
     sleep "$step" & wait $!
     [ -e "$HA_DIR/resync" ] && break
+    [ -e "$HA_DIR/poke" ] && { rm -f "$HA_DIR/poke"; break; }
   done
 }
 
@@ -248,7 +312,9 @@ while :; do
   # The mark goes in every mode, or each pause would be cut short.
   if [ -e "$HA_DIR/resync" ]; then rm -f "$HA_DIR/resync"; renew; fi
   before=$mode
+  accounts
   hand_over
+  [ "$code" = 200 ] && requests
   if [ "$mode" = own ]; then
     [ "$before" = own ] || renew
     write_states

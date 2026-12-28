@@ -57,11 +57,14 @@ conditions:
 
 actions:
   - variables:
+      # The app's device: "Nestbox", or "Nestbox (user)" for a further account.
+      app: >-
+        {{ device_attr(trigger.entity_id, 'name_by_user') or device_attr(trigger.entity_id, 'name') or 'Nestbox' }}
       resets_at: "{{ trigger.to_state.attributes.resets_at or '' }}"
   - action: !input notify_action
     data:
       # The number first: a phone cuts a long title.
-      title: "Nestbox: {{ trigger.to_state.state }} % used"
+      title: "{{ app }}: {{ trigger.to_state.state }} % used"
       message: >-
         {{ trigger.to_state.name }}: more than {{ '%g' | format(trigger.above) }} % is used.
         {% if resets_at %}It resets on {{ as_timestamp(resets_at) | timestamp_custom('%Y-%m-%d %H:%M') }}.{% endif %}

@@ -61,7 +61,7 @@ if nb_installed; then
   rm -r "$answers"
   text=$(jq -rn --argjson st "${status:-null}" --argjson se "${sessions:-null}" \
     --argjson ch "${changes:-null}" --argjson us "${usage:-null}" --argjson now "$(date +%s)" --argjson width "$width" \
-    --arg ha "$(/opt/nestbox/ha-integration.sh state)" \
+    --arg ha "$(/opt/nestbox/ha-integration.sh state)" --argjson acc "$(/opt/nestbox/copies.sh overview 2>/dev/null || echo '[]')" \
     -f /opt/nestbox/panel-overview.jq 2>/dev/null)
 else
   text='Nestbox is not set up yet: open a new window.'

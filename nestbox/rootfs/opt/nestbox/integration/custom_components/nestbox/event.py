@@ -59,7 +59,7 @@ class NestboxEvent(NestboxEntity, EventEntity):
     def __init__(self, hub: NestboxHub, description: EventEntityDescription) -> None:
         """Make the entity of the description."""
         key = description.key
-        super().__init__(hub, key, asked_id=f"event.nestbox_{key}")
+        super().__init__(hub, key, asked_id=f"event.{hub.id_start}{key}")
         self.entity_description = description
         self._attr_translation_key = key
 

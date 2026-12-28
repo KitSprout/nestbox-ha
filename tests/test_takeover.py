@@ -16,17 +16,20 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import ClientSessionGenerator
 
-from custom_components.nestbox.const import DOMAIN
+from custom_components.nestbox.const import DOMAIN, ID_PREFIX
 from custom_components.nestbox.entity import NestboxEntity
 from custom_components.nestbox.sensor import NestboxHostSensor
 from custom_components.nestbox.takeover import async_prepare
 
 from .common import (
     SLUG,
+    account_entry,
+    app_of,
     app_writes,
     folders,
     load_payload,
     make_entry,
+    of_account,
     post,
     shown,
     start,
@@ -394,7 +397,7 @@ async def test_second_app_gets_ids_of_its_own(
         make_entry("local_nestbox", "Nestbox (dev)"),
     )
     payload = load_payload("payload_no_status")
-    second = payload | {"app": {"slug": "local_nestbox", "version": "0.4.1"}}
+    second = payload | {"app": app_of("local_nestbox")}
     for _ in range(2):
         assert await post(client, payload) == 200
         assert await post(client, second) == 200
@@ -426,3 +429,32 @@ async def test_removing_the_entry_clears_its_states(
     assert await hass.config_entries.async_setup(again.entry_id)
     assert await post(client, payload) == 200
     check_taken_over(hass, payload)
+
+
+async def test_app_of_an_account_has_ids_of_its_account(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Beside the first app, an account's app takes over its own ids, with its name."""
+    user = account_entry("user")
+    client = await start(hass, hass_client, config_entry, user)
+    first = load_payload()
+    second = of_account(load_payload(), "user")
+    await app_writes(client, first)
+    await app_writes(client, second)
+    assert await post(client, first) == 200
+    assert await post(client, second) == 200
+    check_taken_over(hass, first)
+    check_taken_over(hass, second)
+    registry = er.async_get(hass)
+    start_of_user = f"{ID_PREFIX}user_"
+    for entity in er.async_entries_for_config_entry(registry, user.entry_id):
+        assert entity.entity_id.split(".", 1)[1].startswith(start_of_user), (
+            entity.entity_id
+        )
+    for entity in er.async_entries_for_config_entry(registry, config_entry.entry_id):
+        assert not entity.entity_id.split(".", 1)[1].startswith(start_of_user), (
+            entity.entity_id
+        )
+    assert f"event.{start_of_user}attention" in hass.states.async_entity_ids("event")

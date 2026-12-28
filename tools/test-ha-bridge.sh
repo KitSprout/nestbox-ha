@@ -176,9 +176,11 @@ state_posted() { [ "$(posts)" -gt 0 ]; }
 # now_states FILTER: jq on the states Home Assistant has now, by entity id.
 now_states() { jq -e "$1" "$dir/states.json" >/dev/null 2>&1; }
 ids=$(jq -c '[.[].entity_id] | sort' "$root/tools/ha-payload/want.json")
-all_states() { now_states "[keys[] | select(startswith(\"sensor.nestbox_\"))] == $ids"; }
+# This app's states: those of another account's app (sensor.nestbox_user_*) are not its own.
+mine='startswith("sensor.nestbox_") and (startswith("sensor.nestbox_user_") | not)'
+all_states() { now_states "[keys[] | select($mine)] == $ids"; }
 all_unavailable() {
-  all_states && now_states '[.[] | select(.entity_id | startswith("sensor.nestbox_")) | .state] | unique == ["unavailable"]'
+  all_states && now_states "[.[] | select(.entity_id | $mine) | .state] | unique == [\"unavailable\"]"
 }
 nothing_of_the_apps() {
   docker exec "$box" sh -c '[ ! -s /run/nestbox/ha/posted ] && ! ls /run/nestbox/ha/state/*.json 2>/dev/null'
@@ -215,13 +217,15 @@ connected() { [ "$(grep -c '^GET /core/websocket' "$dir/log")" -ge "$1" ]; }
 # --- the scenarios
 
 scenario "no integration"
-put states 'sensor.nestbox_old
+put states 'sensor.nestbox_folder_old
+sensor.nestbox_user_status
 sensor.other'
 app
 within 10 "the first state" state_posted
 within 5 "all states" all_states
 now "the old states were not looked for" grep -q '^GET /core/api/states$' "$dir/log"
 now "another state was touched" now_states 'has("sensor.other")'
+now "the state of another account's app was touched" now_states 'has("sensor.nestbox_user_status")'
 now "a state came before the second 404" holds '(map(state) | index(true)) as $i | [.[:$i][] | select(push)] | length >= 2'
 now "a state has more than a state and attributes" \
   holds 'all(.[] | select(state and .method == "POST"); .body | keys == ["attributes", "state"])'
@@ -234,7 +238,7 @@ now "states that did not change were posted again" test "$(posts)" -eq "$n"
 
 scenario "handed from the start"
 put code 200
-put states sensor.nestbox_old
+put states sensor.nestbox_folder_old
 app
 within 10 "the data" pushed 3
 now "the data are not whole" last_push '.protocol == 1 and .app.slug == "44225ccf_nestbox" and .interval == 1
@@ -288,11 +292,25 @@ now "states were written" nothing_written
 put delay 0
 within 40 "all states once answers come" all_states
 
+scenario "a request in the integration's answer"
+# This app is not the first one here (no local apps folder): the request is answered with an error, once, and its result
+# goes with the data until the integration no longer asks.
+put code 200
+put asked '[{"id":"r1","op":"add_account","account":"user"}]'
+app
+within 15 "the request's result" last_push '.requests_done | any(.id == "r1" and .status == "error")'
+now "the data say that this app adds no accounts" last_push '.accounts.can_add == false'
+put asked '[]'
+within 15 "the result goes once it is not asked for" last_push '.requests_done == []'
+now "the request was done more than once" test "$(docker logs "$box" 2>&1 | grep -c 'request add_account r1')" -eq 1
+stop
+
 scenario "ha_entities off, no integration"
-put states 'sensor.nestbox_old
+put states 'sensor.nestbox_folder_old
+sensor.nestbox_user_status
 sensor.other'
 app -e OPTIONS='{"ha_entities":false}'
-within 10 "the old state goes" now_states 'keys == ["sensor.other"]'
+within 10 "the old state goes" now_states 'keys == ["sensor.nestbox_user_status", "sensor.other"]'
 within 10 "the data" pushed 4
 now "the entities are not in the data" last_push "([.entities[].entity_id] | sort) == $ids"
 stop

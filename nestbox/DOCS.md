@@ -248,6 +248,8 @@ is set up until you confirm it there.
   Entities of a removed folder are removed.
 - While the app writes them, they go through Home Assistant's state API, so they have no device and cannot be renamed
   or given an area in the UI; use their entity ids.
+- The app of a further account (see [Several accounts](#several-accounts)) writes the same entities with its name after
+  `nestbox_`, such as `sensor.nestbox_user_status`, named "Nestbox (user) status".
 
 This automation notifies you when something in Nestbox needs you or a session waits for you. The end of the sign-in is
 among it, from seven days before. With the integration you can use its
@@ -291,6 +293,25 @@ An update of the app that brings a newer integration updates this copy too, and 
 Assistant; until then the earlier one goes on. A copy from the
 [Marketplace](https://github.com/KitSprout/nestbox-ha#the-integration-for-automations) or made by hand, or one whose files
 you have changed or added to, is left alone.
+
+### Several accounts
+
+Each further Claude account runs in an app of its own, which this app makes from its own files: add one in Home
+Assistant under **Settings → Devices & services → Nestbox → Add service → Add an account**, with a name such as `user`. This
+app places the files in the local apps folder (`/addons/nestbox-user`), and the integration installs, starts and later
+updates the app `local_nestbox-user`, "Nestbox (user)". Its panel's terminal folder is `/share/nestbox-user/terminal`.
+The panel's overview lists every account under **Accounts**. In the sidebar it is called "Nestbox" too; the integration's
+option **Show the account in the sidebar**, with **Configure** of its entry, makes it "Nestbox (user)".
+
+- After this app is updated, it renews the files of each account's app that is older and whose files are as it placed
+  them; the integration then updates that app, at once or within the hour. Without a loaded integration they stay on
+  their version.
+- An account's app is removed under **Settings → Apps**, with its sign-in, sessions and data. Two folders
+  stay: `/addons/nestbox-user`, which you delete in this app's panel with `rm -r /addons/nestbox-user`, and
+  `/share/nestbox-user` with your files, which keeps the name taken until you move it.
+- When this app is removed, **Settings → System → Repairs** asks once whether to remove the accounts' apps too.
+- The accounts are not kept apart from each other: see [Security](#security). Home Assistant cannot run one app several
+  times, so this uses the local apps folder; it is not Home Assistant's own way.
 
 ## Runs from automations
 
@@ -408,6 +429,7 @@ with a default, such as `r.result | default('')`. `status` is one of:
   needs a sign-in too (see [Folders and backups](#folders-and-backups)).
 - Each update restarts the app, so every folder is offline together, as a rule for about a minute. A folder that is left on
   the settings of the version before is then restarted once more, by itself: `nestbox restart --all` is not needed.
+- The apps of further accounts follow this one (see [Several accounts](#several-accounts)).
 
 ## The host's name
 
@@ -436,7 +458,9 @@ These stay until you remove them yourself:
 - your folders with their files, `/share/nestbox/terminal` included;
 - the script `nestbox_run`, and automations that use it;
 - the repository in the app store, under **⋮ → Repositories**;
-- the integration, if you use it, also when the app has installed it: see [Remove](https://github.com/KitSprout/nestbox-ha#remove).
+- the integration, if you use it, also when the app has installed it: see [Remove](https://github.com/KitSprout/nestbox-ha#remove);
+- the apps of further accounts, which keep running without updates: **Settings → System → Repairs** asks whether to remove them
+  (choose **Keep** when you only reinstall this app), and their folders in `/addons`.
 
 Entities the app wrote itself are `unavailable` until the next restart of Home Assistant, and then gone.
 
@@ -462,6 +486,10 @@ Entities the app wrote itself are `unavailable` until the next restart of Home A
   sessions neither the socket's path nor the token, but the Supervisor's socket stays in the container and needs no
   token: a command that looks for it still reaches both APIs. The option decides what sessions are handed; it is not
   a barrier.
+- Further accounts are kept apart by their containers, sign-ins and data, not protected from each other: every account
+  can change `/config` and the other apps (their options, such as `init_commands`, and their files in `/addons`), so a
+  session of one, this first app's above all, can reach another's sign-in on purpose. Add only accounts of people who
+  trust each other.
 
 ## Known issues and limitations
 

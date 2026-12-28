@@ -171,7 +171,9 @@ setup() {
       if run_install; then
         if run_installed; then
           rm -f "$NB_UNFINISHED"
-          restart_left_behind >/dev/null 2>&1 &
+          # It takes up to some minutes and must outlive this window, which the user may close at once: closing it
+          # hangs up on what runs in it, and an ignored hang-up stays ignored in the commands it starts.
+          ( trap '' HUP; restart_left_behind ) </dev/null >/dev/null 2>&1 &
         fi
         renew_if_needed || rc=1
         [ "$rc" != 0 ] || ask_about_refusal

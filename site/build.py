@@ -6,8 +6,9 @@
 writes index.html (English), zh-TW/index.html and assets/. The English is in index.html, as [[text]], and in
 assets/demo.js, as _("text"); zh-TW.json has the Chinese for each, by its English. The build fails when one is missing or
 is not used any more. {{name}} in index.html is a value of the page's language. The version shown is the app's, from
-nestbox/config.yaml, and the table of its options is made from there and from nestbox/translations/, the same texts as in
-Home Assistant. Only the Python standard library is used.
+nestbox/config.yaml, and the table of its options is made from there and from the options' texts: in English
+nestbox/translations/en.yaml, as in Home Assistant, in Chinese site/options.zh-TW.yaml (Home Assistant shows the app in
+English only). Only the Python standard library is used.
 """
 
 import argparse
@@ -23,7 +24,7 @@ ROOT = SOURCE.parent
 PAGES = {
     "": {
         "lang": "en",
-        "options": "en.yaml",
+        "options": "nestbox/translations/en.yaml",
         "root": "./",
         "home": "./",
         "readme": "README.md",
@@ -35,7 +36,7 @@ PAGES = {
     },
     "zh-TW": {
         "lang": "zh-Hant",
-        "options": "zh-Hant.yaml",
+        "options": "site/options.zh-TW.yaml",
         "root": "../",
         "home": "./",
         "readme": "README.zh-TW.md",
@@ -131,7 +132,7 @@ def main() -> None:
             # "<" as an escape: no text can end the script.
             spoken = spoken.replace("<", "\\u003c")
             texts = f"<script>window.DEMO_TEXT = {spoken};</script>\n"
-        described = ROOT / "nestbox" / "translations" / values["options"]
+        described = ROOT / values["options"]
         made = {
             "version": version[1],
             "texts": texts,

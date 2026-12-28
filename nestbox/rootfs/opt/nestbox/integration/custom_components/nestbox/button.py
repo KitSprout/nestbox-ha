@@ -69,7 +69,7 @@ def _wanted(
                         hub,
                         RESTART_FOLDER,
                         RESTART,
-                        f"{RESTART.key}_{folder_end(ref)}",
+                        f"{RESTART.key}_{folder_end(ref, hub.id_start)}",
                         ref.folder,
                     ),
                 )
@@ -94,7 +94,7 @@ class NestboxButton(NestboxEntity, ButtonEntity):
     ) -> None:
         """Make the button of the action, for a folder if one is named."""
         super().__init__(
-            hub, description.key, folder, asked_id=f"button.nestbox_{object_id}"
+            hub, description.key, folder, asked_id=f"button.{hub.id_start}{object_id}"
         )
         self.entity_description = description
         self._action = action

@@ -18,6 +18,7 @@ from custom_components.nestbox.const import EVENT_ACTION, EVENT_ACTION_DONE
 from .common import (
     SLUG,
     ListeningApp,
+    app_of,
     folders,
     load_payload,
     make_entry,
@@ -262,7 +263,7 @@ async def test_two_apps(
     """Each app has buttons of its own, and is asked by its own."""
     dev = make_entry("local_nestbox", "Nestbox (dev)")
     client = await start(hass, hass_client, config_entry, dev)
-    second = {"app": {"slug": "local_nestbox", "version": "0.4.1"}}
+    second = {"app": app_of("local_nestbox")}
     assert await post(client, offering("backup_now")) == 200
     assert await post(client, offering("backup_now", "restart_folder") | second) == 200
     other = "button.nestbox_dev_back_up_now"

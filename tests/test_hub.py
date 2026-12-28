@@ -16,6 +16,7 @@ from custom_components.nestbox.const import DOMAIN
 
 from .common import (
     SLUG,
+    app_of,
     app_writes,
     folders,
     load_payload,
@@ -267,7 +268,7 @@ async def test_other_folder_and_app_stay(
     dev = make_entry("local_nestbox", "Nestbox (dev)")
     client = await start(hass, hass_client, config_entry, dev)
     both = folders(("foo", "foo"), ("Foo", "foo_2"))
-    second = both | {"app": {"slug": "local_nestbox", "version": "0.4.1"}}
+    second = both | {"app": app_of("local_nestbox")}
     assert await post(client, both) == 200
     assert await post(client, second) == 200
     others = registered(hass, dev)

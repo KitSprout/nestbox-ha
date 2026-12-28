@@ -28,9 +28,9 @@ def unique_id(slug: str, key: str, folder: str | None = None) -> str:
     return f"{slug}_{key}" if folder is None else f"{slug}_{key}_{folder}"
 
 
-def folder_end(ref: EntityRef) -> str:
+def folder_end(ref: EntityRef, id_start: str) -> str:
     """Return the folder's part of the id the app uses for its sensor."""
-    return ref.entity_id.removeprefix("sensor.nestbox_").removeprefix("folder_")
+    return ref.entity_id.removeprefix(f"sensor.{id_start}").removeprefix("folder_")
 
 
 class NestboxEntity(Entity):
@@ -57,6 +57,8 @@ class NestboxEntity(Entity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, hub.slug)},
             name=hub.entry.title,
+            # Without a model, Home Assistant shows the manufacturer in its place.
+            model="Nestbox",
             manufacturer="KitSprout",
             entry_type=DeviceEntryType.SERVICE,
             configuration_url=f"homeassistant://app/{hub.slug}",

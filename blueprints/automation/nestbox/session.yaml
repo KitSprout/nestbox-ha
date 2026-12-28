@@ -53,10 +53,14 @@ triggers:
       event_type: !input event_types
 
 actions:
+  - variables:
+      # The app's device: "Nestbox", or "Nestbox (user)" for a further account.
+      app: >-
+        {{ device_attr(trigger.entity_id, 'name_by_user') or device_attr(trigger.entity_id, 'name') or 'Nestbox' }}
   - action: !input notify_action
     data:
       title: >-
-        Nestbox: {{ 'waits for you' if trigger.to_state.attributes.event_type == 'waiting' else 'finished' }}
+        {{ app }}: {{ 'waits for you' if trigger.to_state.attributes.event_type == 'waiting' else 'finished' }}
         ({{ trigger.to_state.attributes.folder }})
       # A session may have no title, and the integration's option can hide it.
       message: "{{ trigger.to_state.attributes.title or trigger.to_state.attributes.address or 'A session' }}"
