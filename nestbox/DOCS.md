@@ -44,7 +44,8 @@ is needed.
   and a sign-in that has ended or ends within a week.
 - **Overview.** The folders, the open sessions with their model and context, changes that wait for your answer and
   messages left unread, the plan with its usage, of five hours too where the plan has that limit, and the sign-in.
-  A click anywhere but on a folder, or `q`, closes it; on a page too low for all of it, a click in it shows the rest. `nestbox events` in a shell says what else needs you.
+  A click anywhere but on a folder, or `q`, closes it. On a page too low for all of it, any other key or a click in it
+  shows the next part, and closes it after the last; a click beside it does nothing. `nestbox events` in a shell says what else needs you.
   - A folder is `●` online, `◌` starting, `○` disabled, `⚠` waiting for something only you can do, or `✖` down or missing.
     A session is `⏵` working, `⏸` waiting for you, or `○` idle.
 - **Folders.** Click one in the overview to open `nestbox claude` in it, or to restart, disable, enable or remove it;

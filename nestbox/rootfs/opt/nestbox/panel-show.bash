@@ -1,7 +1,7 @@
 #!/bin/bash
 # Nestbox's state in a box over the panel (panel-overview.jq; tmux.conf). It is a menu of tmux, each line an entry that does
 # nothing but for the folders, as a click anywhere closes a menu. A menu cannot be higher than the page: on a low one it
-# is a window of tmux that looks the same, and closes at any key or a click in it.
+# is a window of tmux that looks the same, and closes at q, and after its last page at any key or a click in it.
 #   panel-show.bash <client> <its width> <its height>
 #   panel-show.bash --view <file>      in that window; what was clicked goes into <file>
 . /opt/nestbox/env.sh
@@ -21,6 +21,7 @@ if [ "$1" = --view ]; then
     shown=$((shown + room))
     [ "$room" = "$rows" ] || printf '\033[%d;1H\033[2m Any key or a click: more\033[0m' "$rows"
     while IFS= read -rsn1 key; do
+      [ "$key" != q ] || exit 0
       [ "$key" = $'\033' ] || break
       seq=
       while IFS= read -rsn1 -t 0.05 c; do seq+=$c; case $seq in '['*[A-Za-z~]) break ;; esac; done
