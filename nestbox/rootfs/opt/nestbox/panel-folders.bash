@@ -11,7 +11,7 @@ plain() { printf '%s' "${1//'#'/'##'}"; }
 
 if [ "$what" = one ]; then
   name=$(printf '%s' "$3" | base64 -d)
-  IFS=$'\t' read -r state path64 < <(timeout 10 nestbox folders --json 2>/dev/null \
+  IFS=$'\t' read -r state path64 < <(nb_ask 10 folders \
     | jq -r --arg name "$name" '.folders[]? | select(.short == $name) | [.state, (.path | @base64)] | @tsv' 2>/dev/null)
   action() { entries+=("$1" "$2" "new-window -n folder '/opt/nestbox/panel-do.bash $3 $name64'"); }
   name64=$3
@@ -29,15 +29,14 @@ if [ "$what" = one ]; then
   exit 0
 fi
 
-width=$3 room=$(($4 - 5)) n=0
+client_width=$3 height=$4 n=0
 while IFS=$'\t' read -r path64 name64 state name path; do
   [ "$what" = manage ] || [ "$state" = enabled ] || continue
   n=$((n + 1))
-  [ "$n" -le "$room" ] || break
   label=$name
   [ "$state" = enabled ] || label="$name (disabled)"
   # The path only where there is room: tmux marks an entry as cut by its bytes.
-  if [ "$width" -ge 100 ] && [ "$(printf '%s' "$label$path" | wc -c)" -le $((width - 40)) ]; then
+  if [ "$client_width" -ge 100 ] && [ "$(printf '%s' "$label$path" | wc -c)" -le $((client_width - 40)) ]; then
     label="$(printf '%-24s' "$label") $path"
   fi
   key=; [ "$n" -gt 9 ] || key=$n
@@ -48,7 +47,14 @@ while IFS=$'\t' read -r path64 name64 state name path; do
     command="run-shell -b '/opt/nestbox/panel-folders.bash one $client $name64'"
   fi
   entries+=(" $(plain "$label")" "$key" "$command")
-done < <(timeout 10 nestbox folders --json 2>/dev/null \
+done < <(nb_ask 10 folders \
   | jq -r '.folders[]? | [(.path | @base64), (.short | @base64), .state, .short, .path] | @tsv' 2>/dev/null)
 [ "$n" -gt 0 ] || entries=(' Nestbox does not answer, or is not set up yet' '' '')
+# tmux opens no menu that is higher than the page, its border of two lines included. What has no room is in the overview,
+# which goes over several pages.
+room=$((height - 2))
+if [ "$n" -gt "$room" ]; then
+  [ "$room" -gt 0 ] || room=1
+  entries=("${entries[@]:0:(room - 1) * 3}" ' More: the overview' '' "run-shell -b '/opt/nestbox/panel-show.bash $client $client_width $height'")
+fi
 if [ "$what" = open ]; then show ' nestbox claude in '; else show ' Folders of Nestbox '; fi

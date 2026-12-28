@@ -58,12 +58,20 @@ docker exec "$name" sh -c '. /opt/nestbox/env.sh; tmux -f /etc/nestbox/tmux.conf
   || fail "tmux does not start with the panel's configuration"
 # tmux starts all the same when a line of its configuration is wrong.
 docker exec "$name" sh -c '. /opt/nestbox/env.sh; tmux -f /etc/nestbox/tmux.conf -L menu new-session -d "sleep 5" \; list-keys -T root' \
-  | grep MouseDown1Status | grep -q display-menu \
+  | grep MouseDown1Control4 | grep -q display-menu \
   || fail "the panel's menu is not in tmux's configuration"
 
-# The page brings the font with its symbols. nginx answers only the Supervisor, so the two are looked at apart.
-docker exec "$name" sh -c 'nginx -t -c /etc/nginx/nestbox.conf 2>&1 | grep -q successful && [ -s /opt/nestbox/web/nestbox-symbols.woff2 ]' \
-  || fail "the panel's symbols font is missing"
+# The button $ goes to one shell and back, also beside two other windows that tmux calls bash.
+docker exec "$name" sh -c '. /opt/nestbox/env.sh
+  t() { tmux -f /etc/nestbox/tmux.conf -L shell "$@"; }
+  t new-session -d -n work "sleep 60"; t new-window -d -n bash "sleep 60"; t new-window -d -n bash "sleep 60"
+  for i in 1 2 3; do t run-shell "/opt/nestbox/panel-shell.sh #{?@nb_shell,1,0} /"; done
+  [ "$(t list-windows | wc -l)" -eq 4 ] && [ "$(t display-message -p "#{@nb_shell}")" = 1 ]; r=$?; t kill-server; exit $r' \
+  || fail "the button for a shell does not go to one shell"
+
+# The page brings its script and the font with its symbols. nginx answers only the Supervisor, so the two are looked at apart.
+docker exec "$name" sh -c 'nginx -t -c /etc/nginx/nestbox.conf 2>&1 | grep -q successful && [ -s /opt/nestbox/web/nestbox-symbols.woff2 ] && [ -s /opt/nestbox/web/panel.js ]' \
+  || fail "the panel's font or script is missing"
 
 # The panel's shell after Claude exits is a login shell (window.sh); it must still find the launchers.
 docker exec "$name" bash -lc 'command -v claude' | grep -qx /opt/nestbox/bin/claude \

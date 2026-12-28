@@ -1,8 +1,15 @@
 #!/bin/sh
 # The button $ (tmux.conf): goes to the window with a shell, or opens one; from there it goes back to the window before.
-#   panel-shell.sh <name of the window in front> <its folder>
-if [ "$1" = bash ]; then
+# That window has a mark of its own, @nb_shell: tmux gives the name bash to others too, such as one where Claude has ended
+# or that has a shell beside it.
+#   panel-shell.sh <1 in the window with the mark, else 0> <the folder of the window in front>
+if [ "$1" = 1 ]; then
   tmux last-window 2>/dev/null
   exit 0
 fi
-tmux select-window -t '=bash' 2>/dev/null || tmux new-window -n bash -c "$2" 'exec bash -l'
+window=$(tmux list-windows -f '#{@nb_shell}' -F '#{window_id}' | head -n 1)
+if [ -n "$window" ]; then
+  tmux select-window -t "$window"
+else
+  tmux new-window -n bash -c "$2" 'exec bash -l' \; set -w @nb_shell 1
+fi

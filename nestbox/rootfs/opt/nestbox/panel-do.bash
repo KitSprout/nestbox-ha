@@ -14,9 +14,9 @@ printf '\033[1m%s\033[0m\n\n%s\n%s\n\n' "Add a folder to Nestbox" \
 nb_installed || { echo "Nestbox is not set up yet: open a new window first."; finish; }
 IFS= read -re -i / -p "Folder: " path || exit
 # As completed by Tab: without the last slash.
-[ "$path" = / ] || path=${path%/}
+path=${path%/}
 case $path in
-  ''|/) exit ;;
+  '') exit ;;
   /*) ;;
   *) echo; echo "The path has to begin with a slash."; finish ;;
 esac

@@ -38,21 +38,20 @@ easier to use in automations: an action, events, blueprints, repairs and more se
     A session is `⏵` working `⏸` waiting for you, or `○` idle.
 - **Menu.** Click **≡** at the right end of the status line for everything else a window can do. No knowledge of tmux,
   the program that keeps the windows, is needed. Beside each entry stands its key: press `Ctrl+B`, let go, then the key,
-  and it works without the menu.
+  and it works without the menu. `c` opens a window, as **+** does.
 
   | Entry | Key | What it does |
   |---|---|---|
-  | **New window** | `c` | opens a window, as **+** does |
-  | **New nestbox claude window** | `a` | lists the folders of Nestbox and opens a window with `nestbox claude` in the one you choose, as **RC** (Remote Control) in the status line does: that Claude Code is in the Claude app too, and `nestbox sessions` lists it |
+  | **New nestbox claude window** | `a` | lists the folders of Nestbox and opens a window with `nestbox claude` in the one you choose, as **RC** (Remote Control) in the status line does: that Claude Code is in the Claude app too, and `nestbox sessions` lists it. On a page too low for all of them the last entry opens the overview |
+  | **Shell, and back** | `b` | goes to a window with a shell, always the same one, as **$** does, and from there back to the one before |
+  | **Overview and folders** | `S` | shows the overview, as a click on the top line does |
   | **Add a folder to Nestbox** | `A` | asks for the path, which Tab completes, makes the folder if it is not there, and runs `nestbox add`, which asks before it does anything |
   | **Manage the folders** | `F` | lists the folders; the one you choose can be restarted, disabled, enabled or removed from the list, which leaves its files |
-  | **Shell, and back** | `b` | goes to a window with a shell, as **$** does, and from there back to the one before |
   | **Switch window** | `w` | lists the windows: choose with the arrow keys and Enter; `q` leaves the list |
   | **Rename window** | `,` | names the window in the status line; `/rename` in Claude names it in the Claude app |
   | **Scroll back** | `[` | shows earlier output, `q` goes back; in the menu only on a narrow screen, such as a phone |
   | **Split left and right**, **Split top and bottom** | `%`, `"` | opens a shell beside or below, in the same folder |
   | **Zoom this pane**, **Show all panes** | `z` | gives one part of a split window the whole window, and back |
-  | **Nestbox overview** | `S` | shows the overview, as a click on the top line does |
   | **Close this pane** | `x` | asks, then closes one part of a split window |
   | **Close window** | `&` | asks, then closes the window and ends what runs in it |
 

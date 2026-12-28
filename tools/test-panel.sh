@@ -213,6 +213,29 @@ begin "$new"; mkdir -p "$state"; touch "$state/update-unfinished"; refused 40 > 
 check "a refusal seen after the update" called "install renew restart entry restart second one claude shell"
 check "a refusal seen after the update" finished
 
+# --- a query of nestbox (nb_ask in env.sh)
+# asks TEXT EXIT-CODE: what is left of this answer of nestbox. Sets out, and code to how the asking ended.
+asks() {
+  : > "$t/calls"
+  printf '%s\n' "$1" > "$t/say/answer"
+  cat > "$t/data/nestbox/bin/nestbox" <<STANDIN
+#!/bin/sh
+echo "\$*" > "$t/calls"
+cat "$t/say/answer"
+exit $2
+STANDIN
+  chmod 755 "$t/data/nestbox/bin/nestbox"
+  code=0; out=$(. "$app/env.sh"; PATH=$t/data/nestbox/bin:$PATH; nb_ask 5 usage history --limit 1) || code=1
+}
+begin "$new"; rm "$t/data/nestbox/bin/nestbox"
+asks '{"a": 1}' 0
+check "an answer" [ "$code$out" = '0{"a":1}' ]
+check "an answer" called "usage history --limit 1 --json"
+asks '{"error":{"code":"not_running"}}' 4
+check "an error, which is an object too" [ "$code$out" = 1 ]
+asks 'no JSON' 0
+check "an answer that is no object" [ "$code$out" = 1 ]
+
 # --- the line at the top
 # summary STATUS USAGE: the two texts without colours, at 2026-12-20 09:30 UTC, the time of the answers.
 summary() {

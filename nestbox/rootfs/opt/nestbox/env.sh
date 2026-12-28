@@ -34,6 +34,13 @@ nb_installed_version() {
   basename "$(dirname "$link")"
 }
 nb_installed() { [ -f "$NB_DATA/state/s6-keeper.env" ] && [ -x "$NB_DATA/bin/nestbox" ]; }
+# nb_ask SECONDS ARGS...: the answer of a query of nestbox, an object on one line. Fails and prints nothing when nestbox
+# does not answer in time, or answers with an error, which is an object too: only its exit code tells.
+nb_ask() {
+  nb_limit=$1; shift
+  nb_answer=$(timeout -k 5 "$nb_limit" nestbox "$@" --json 2>/dev/null) || return 1
+  printf '%s' "$nb_answer" | jq -ce 'select(type == "object")' 2>/dev/null
+}
 # Option values last applied to nestbox (applied.json): an option is applied again only when it changed.
 NB_APPLIED=$NB_ADDON_STATE/applied.json
 nb_applied() { jq -r --arg k "$1" '.[$k] // empty' "$NB_APPLIED" 2>/dev/null; }
