@@ -2,7 +2,7 @@
 # Menus of the folders on Nestbox's list (tmux.conf).
 #   panel-folders.bash open <client> <its width> <its height>      the one chosen gets a window with `nestbox claude`
 #   panel-folders.bash manage <client> <its width> <its height>    the one chosen gets the menu below
-#   panel-folders.bash one <client> <name as base64> <state>       what can be done with it, by panel-do.bash
+#   panel-folders.bash one <client> <name as base64>               what can be done with it
 . /opt/nestbox/env.sh
 what=$1 client=$2
 entries=()
@@ -11,17 +11,21 @@ plain() { printf '%s' "${1//'#'/'##'}"; }
 
 if [ "$what" = one ]; then
   name=$(printf '%s' "$3" | base64 -d)
+  IFS=$'\t' read -r state path64 < <(timeout 10 nestbox folders --json 2>/dev/null \
+    | jq -r --arg name "$name" '.folders[]? | select(.short == $name) | [.state, (.path | @base64)] | @tsv' 2>/dev/null)
   action() { entries+=("$1" "$2" "new-window -n folder '/opt/nestbox/panel-do.bash $3 $name64'"); }
   name64=$3
-  if [ "$4" = enabled ]; then
-    action 'Restart' r restart
-    # Nestbox's own folder stays: it is where the others are managed from the Claude app.
-    [ "$name" = entry ] || action 'Disable, keep it on the list' d disable
-  else
-    action 'Enable' e enable
-  fi
+  case $state in
+    enabled)
+      entries+=('Open nestbox claude here' o "new-window -n '${name//[^A-Za-z0-9._-]/_}' '/opt/nestbox/window.sh app $path64'")
+      action 'Restart' r restart
+      # Nestbox's own folder stays: it is where the others are managed from the Claude app.
+      [ "$name" = entry ] || action 'Disable, keep it on the list' d disable ;;
+    disabled) action 'Enable' e enable ;;
+    *) entries=(' It is not on the list any more, or Nestbox does not answer' '' '') name=entry ;;
+  esac
   [ "$name" = entry ] || action 'Remove from the list, its files stay' x remove
-  show " $(plain "$name") "
+  show " $(plain "$(printf '%s' "$3" | base64 -d)") "
   exit 0
 fi
 
@@ -41,7 +45,7 @@ while IFS=$'\t' read -r path64 name64 state name path; do
   if [ "$what" = open ]; then
     command="new-window -n '${name//[^A-Za-z0-9._-]/_}' '/opt/nestbox/window.sh app $path64'"
   else
-    command="run-shell -b '/opt/nestbox/panel-folders.bash one $client $name64 $state'"
+    command="run-shell -b '/opt/nestbox/panel-folders.bash one $client $name64'"
   fi
   entries+=(" $(plain "$label")" "$key" "$command")
 done < <(timeout 10 nestbox folders --json 2>/dev/null \

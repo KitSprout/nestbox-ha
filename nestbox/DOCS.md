@@ -31,7 +31,8 @@ easier to use in automations: an action, events, blueprints, repairs and more se
   when there is something to say, `⏸` with the number of sessions that wait for your answer, the usage from 80 % on,
   and a sign-in that has ended or ends within a week. Click the line for an overview on one page: the folders, the
   open sessions with their model and context, changes that wait for your answer and messages left unread, the plan
-  with its usage, of five hours too where the plan has that limit, and the sign-in. A click anywhere or `q` closes it.
+  with its usage, of five hours too where the plan has that limit, and the sign-in. A click on a folder shows what can be
+  done with it, and **+ Add a folder** adds one; a click anywhere else or `q` closes the page.
   `nestbox events` in a shell says what else needs you.
   - A folder is `●` online, `◌` starting, `○` disabled, `⚠` waiting for something only you can do, or `✖` down or missing.
     A session is `⏵` working `⏸` waiting for you, or `○` idle.
@@ -45,7 +46,7 @@ easier to use in automations: an action, events, blueprints, repairs and more se
   | **New nestbox claude window** | `a` | lists the folders of Nestbox and opens a window with `nestbox claude` in the one you choose, as **RC** (Remote Control) in the status line does: that Claude Code is in the Claude app too, and `nestbox sessions` lists it |
   | **Add a folder to Nestbox** | `A` | asks for the path, which Tab completes, makes the folder if it is not there, and runs `nestbox add`, which asks before it does anything |
   | **Manage the folders** | `F` | lists the folders; the one you choose can be restarted, disabled, enabled or removed from the list, which leaves its files |
-  | **Shell, and back** | `b` | goes to a window with a shell, as **>_** does, and from there back to the one before |
+  | **Shell, and back** | `b` | goes to a window with a shell, as **$** does, and from there back to the one before |
   | **Switch window** | `w` | lists the windows: choose with the arrow keys and Enter; `q` leaves the list |
   | **Rename window** | `,` | names the window in the status line; `/rename` in Claude names it in the Claude app |
   | **Scroll back** | `[` | shows earlier output, `q` goes back; in the menu only on a narrow screen, such as a phone |
@@ -63,7 +64,7 @@ easier to use in automations: an action, events, blueprints, repairs and more se
 - **Leaving Claude.** Press `Ctrl+C` twice: the same window becomes a shell. Type `claude` for a new conversation,
   `claude -c` to continue the last one, and `/rc` inside Claude to show it in the Claude app.
 - **Status line.** The windows are at the left; at the right are **+**, **RC**, for a window with `nestbox claude`,
-  **>_**, for a shell and back, and **≡**, the menu.
+  **$**, for a shell and back, and **≡**, the menu.
 - **Mouse and clipboard.** The mouse is on, so hold `Shift` to select text. A right click opens the browser's menu,
   with **Paste**; `Ctrl+V` pastes too. Claude Code can copy to the clipboard; programs in the panel cannot read it.
 - **Your own tmux settings** go in `/data/home/.tmux.local.conf`.

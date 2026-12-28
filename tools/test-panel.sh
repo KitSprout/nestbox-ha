@@ -249,9 +249,11 @@ overview() {
   out=$(TZ=UTC jq -rn --argjson st "$1" --argjson us "$2" --argjson now 1797759000 --argjson width "$3" \
     --argjson se "${se:-null}" --argjson ch "${ch:-null}" \
     -f "$src/panel-overview.jq" | sed 's/\x1b\[[0-9;]*m//g')
+  clicks=$(echo "$out" | sed -n 's/.*\x1f//p' | tr '\n' ',') out=$(echo "$out" | sed 's/\x1f.*//')
 }
 headings() { [ "$(echo "$out" | tail -n +2 | grep '^[A-Z]' | tr '\n' ',')" = "$1" ]; }
 overview "$well" "$us" 76
+check "an overview, what can be clicked" [ "$clicks" = "$(echo "$well" | jq -r '[.folders[].short | "folder \(@base64)"] + ["add", ""] | join(",")')" ]
 check "an overview, all is well" headings "Folders,Usage  max,Sign-in,"
 se=$(cat "$answers/sessions.json") ch='{"changes":[{"state":"pending"},{"state":"applied"}]}'
 overview "$st" "$us" 76

@@ -1,6 +1,7 @@
 # Nestbox's state on one page, for the window over the panel (panel-show.bash): a line each, with a terminal's colours.
 # Inputs (jq --argjson), each an answer of nestbox or null: $st `status --json`, $se `sessions --json`, $ch `changes --json`,
-# $us `usage history --json --limit 1`; $now in seconds, $width the columns a line may take.
+# $us `usage history --json --limit 1`; $now in seconds, $width the columns a line may take. A line that can be
+# clicked has, after a unit separator, what for: add, or folder and the name as base64.
 
 def paint($code): "\u001b[\($code)m\(.)\u001b[0m";
 def bold: paint("1");
@@ -32,7 +33,9 @@ else
        needs_action: ("⚠" | yellow)}[.state] // ("✖" | red)) as $dot
    | "  \($dot) \(.short | plain | cut($name) | fill($name))  "
      + ((.state | gsub("_"; " ")) + (if .state != "online" and .reason then " (\(.reason | plain | gsub("_"; " ")))" else "" end)
-        + (if $n == 1 then ", 1 session" elif $n > 1 then ", \($n) sessions" else "" end) | cut($width - $name - 6))),
+        + (if $n == 1 then ", 1 session" elif $n > 1 then ", \($n) sessions" else "" end) | cut($width - $name - 8))
+     + (" ›" | dim) + "\u001ffolder \(.short | @base64)"),
+  ("  + Add a folder" | dim) + "\u001fadd",
 
   ([$se.sessions[]? | select(.state == "active")]
    | sort_by({waiting: 0, turn: 1, background: 2}[.activity] // 3)
