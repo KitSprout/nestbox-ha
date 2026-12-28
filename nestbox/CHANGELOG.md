@@ -9,8 +9,7 @@ was open, this once. If it asks you to, sign in
 to Claude again; until then your folders are offline and runs from automations end with `error`. There is no way back to an earlier version, and a restored backup
 needs a sign-in too.
 
-With this update the entry and each folder become a new entry under Devices in the Claude app, once. Sessions opened
-before end and stay under the old one; read "Changed" first if you have sessions open that you want to go on with.
+The update ends the sessions that are open; read "Changed" first if you have some that you want to go on with.
 
 ### Added
 
@@ -40,12 +39,14 @@ before end and stay under the old one; read "Changed" first if you have sessions
 ### Changed
 
 - The entry and the folders start with no session of their own: you open the first one in the Claude app, under Code,
-  Devices, your computer. After the update they are offline for about five minutes, until Claude Code accepts this.
-  - Each of them then opens the event `folder_new_computer`, which counts as needing you. Archive the old sessions in
-    the Claude app if you do not want them, and close the event in the panel with `nestbox events ack <id>`.
+  Devices, your computer. The folders are offline for about a minute during the update.
+  - The sessions that opened by themselves before stay in the Claude app's list: archive them once if you do not want them.
   - To go on with sessions opened before, run in the panel, within about four hours after the update,
     `nestbox settings set folder.create_session true --folder <name>`, or for the entry
-    `nestbox settings set entry.create_session true`. After about five minutes it is the earlier computer again.
+    `nestbox settings set entry.create_session true`.
+  - The app hands the folders' registration with Claude on to the new way. Where Claude Code does not take it, a folder is
+    offline for about five minutes instead, becomes another computer under Devices, and opens the event
+    `folder_new_computer`: close it in the panel with `nestbox events ack <id>`.
 - Claude Code in a panel window no longer appears in the Claude app by itself, and the option `remote_control` is gone. Use
   **RC** in the status line for a window that is there too, or type `/rc` in Claude Code.
 - `Ctrl+B` `%` and `Ctrl+B` `"` open a shell beside or below what is in front, not a second Claude Code.
@@ -58,6 +59,8 @@ before end and stay under the old one; read "Changed" first if you have sessions
   it did not finish, and the next panel window, or else the next start of the app, finishes it.
 - An update could end Claude Code while it was renewing the sign-in, which could sign you out. The app now waits until the
   folders are up before it moves to the new Nestbox, so an update takes up to about 90 seconds longer.
+- After an update of Nestbox its own folder, `entry`, stayed on the settings of the version before until it was restarted by
+  hand. The app now restarts a folder that is left on them, by itself; the log says so.
 - After an update of the app a browser could go on showing the panel's page of the version before. An open page now loads
   itself anew when the app has restarted.
 - From Nestbox: a usage reading stands under the account it was read from, also right after a change of login, an event

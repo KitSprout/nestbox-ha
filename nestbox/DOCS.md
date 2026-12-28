@@ -406,7 +406,8 @@ with a default, such as `r.result | default('')`. `status` is one of:
   runs from automations end with `error`.
 - There is no way back to an earlier version: Home Assistant offers only newer ones, and restoring a backup of the app
   needs a sign-in too (see [Folders and backups](#folders-and-backups)).
-- Each update restarts the app, so every folder is briefly offline together.
+- Each update restarts the app, so every folder is offline together, as a rule for about a minute. A folder that is left on
+  the settings of the version before is then restarted once more, by itself: `nestbox restart --all` is not needed.
 
 ## The host's name
 

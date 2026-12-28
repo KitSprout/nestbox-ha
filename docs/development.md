@@ -91,7 +91,8 @@ removed stays as it is, as does the copy in a Home Assistant that is too old for
 `tools/test-panel.sh` runs copies of `update.sh` and `window.sh` in a temporary folder with a stand-in for `nestbox`:
 that the install waits for folders that are starting, but not for good, what the log says of an install that fails,
 who finishes the update, and in which order a new panel window signs in, finishes the update and asks about a refusal
-of Remote Control. It also checks what the line at the top of the panel and the
+of Remote Control; that the update hands on the folders' registration with Claude, and restarts the folders that are left on
+the old settings. It also checks what the line at the top of the panel and the
 overview say. The keys, buttons and menus of `tmux.conf` need a page: try them on a Home Assistant host, and look there at
 how high the menu is, since tmux opens none that is higher than the page.
 
@@ -217,6 +218,11 @@ through a new app version, made with these steps.
      does not promise there: `host.logins[].expires` of `nestbox status`, for the end of the sign-in in the panel and in
      `sensor.nestbox_login_expires`. When a form changes, `ha-payload.jq` gives an integration that is released already the
      form it knows.
+   - What `update.sh` uses without a promise: `run/nests/<folder>/settings.next.json` in Nestbox's data, which is there while a
+     folder waits for a restart with new settings, that `nestbox restart` needs a terminal, and Claude Code's files
+     `bridge-pointer.json` and `bridge-pointer.host.json` in `projects/`, which note the computer a folder is registered as
+     with and without a session of its own. The second is only needed for an update from before 0.4.0. When a Nestbox
+     restarts such folders itself, `restart_left_behind` goes.
    - `docs/commands.md`: whether Nestbox runs its verified Claude Code itself; then `bin/claude`
      gives way to it.
    - `docs/limits.md`: the rows for `ha-addon`.

@@ -74,6 +74,13 @@ cat > "$app/bin/s6-svc" <<STANDIN
 echo "s6-svc \$*" | sed "s#$t##" >> "$t/calls"
 [ -e "$t/say/stuck" ] || echo "$new" > "$t/say/running"
 STANDIN
+# The terminal in which a folder is restarted: Nestbox then puts its new settings in place.
+cat > "$app/bin/tmux" <<STANDIN
+#!/bin/sh
+while [ "\$1" != nestbox ]; do shift; done
+echo "\$*" >> "$t/calls"
+[ -e "$t/say/stuck" ] || mv "$t/data/nestbox/run/nests/\$3/settings.next.json" "$t/data/nestbox/run/nests/\$3/settings.json"
+STANDIN
 chmod 755 "$app/bin/"* "$t/usr/local/bin/nestbox"
 
 # begin VERSION|none: a new app whose Nestbox is set up in this version, signed in, all well.
@@ -154,6 +161,34 @@ echo 0 > "$t/say/install"; update
 check "the next start finishes it" called "install"
 check "the next start finishes it" says "[nestbox] now on Nestbox $new"
 check "the next start finishes it" finished
+
+# left_behind NAME: the folder has settings that wait for its restart.
+left_behind() { mkdir -p "$t/data/nestbox/run/nests/$1"; echo '{}' > "$t/data/nestbox/run/nests/$1/settings.next.json"; }
+begin 1.0.0; left_behind entry; left_behind "a b"; update; sleep 1
+i=0; while [ "$(grep -c "new version's settings" "$t/log")" != 2 ] && [ $i -lt 50 ]; do i=$((i + 1)); sleep 0.1; done
+out=$(cat "$t/log")
+check "folders left on the old settings" called "install nestbox restart a b --now nestbox restart entry --now"
+check "folders left on the old settings" says "entry restarted with the new version's settings"
+begin 1.0.0; left_behind entry; touch "$t/say/stuck"; update
+i=0; while ! grep -q "still has the settings" "$t/log" && [ $i -lt 50 ]; do i=$((i + 1)); sleep 0.1; done
+out=$(cat "$t/log")
+check "a folder that is not restarted" says "run 'nestbox restart entry' in the panel"
+
+# note VERSION: an update from this version, with a folder whose computer Claude Code has noted.
+note() {
+  begin "$1"; notes=$t/data/claude-config/projects/-a; mkdir -p "$notes"
+  echo '{"sessionId":"session_1","environmentId":"env_1","dir":"/a"}' > "$notes/bridge-pointer.json"
+}
+handed() { [ "$(jq -c '[.sessionId, .environmentId, .dir]' "$notes/bridge-pointer.host.json" 2>/dev/null)" = '["","env_1","/a"]' ]; }
+note 0.2.3; update
+check "the computers from before 0.4.0" handed
+check "the computers from before 0.4.0" [ "$(ls "$notes" | wc -l)" = 2 ]
+note 0.4.1; update
+check "the computers from 0.4.1" [ ! -e "$notes/bridge-pointer.host.json" ]
+note 0.2.3; echo '{"environmentId":"env_2"}' > "$notes/bridge-pointer.host.json"; touch -d "2020-01-01 00:00" "$notes/bridge-pointer.json"; update
+check "a newer note is there" [ "$(jq -r .environmentId "$notes/bridge-pointer.host.json")" = env_2 ]
+note 0.2.3; echo 'no JSON' > "$notes/bridge-pointer.json"; update
+check "a note that cannot be read" [ "$(ls "$notes")" = bridge-pointer.json ]
 
 # --- a window of the panel
 begin none; window
