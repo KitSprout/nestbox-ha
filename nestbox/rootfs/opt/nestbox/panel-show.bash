@@ -2,8 +2,8 @@
 # Nestbox's state on one page (panel-overview.jq), over the panel (tmux.conf). It is a menu of tmux, each line an entry that
 # does nothing, as a click anywhere closes a menu. Where a menu cannot show it, on a low or narrow page, it is a window as
 # large as the page, which closes at any key or a click.
-#   panel-show.sh <client> <its width> <its height>
-#   panel-show.sh --view <file>      in that window
+#   panel-show.bash <client> <its width> <its height>
+#   panel-show.bash --view <file>      in that window
 . /opt/nestbox/env.sh
 
 if [ "$1" = --view ]; then
@@ -58,5 +58,5 @@ if [ -n "$fits" ]; then
 fi
 file=$(mktemp /run/nestbox/show.XXXXXX) || exit 0
 printf '%s\n' "$text" > "$file"
-tmux display-popup -c "$client" -E -B -x 0 -y 0 -w 100% -h 100% "/opt/nestbox/panel-show.sh --view $file"
+tmux display-popup -c "$client" -E -B -x 0 -y 0 -w 100% -h 100% "/opt/nestbox/panel-show.bash --view $file"
 rm -f "$file"

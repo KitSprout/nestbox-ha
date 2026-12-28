@@ -160,10 +160,10 @@ begin none; window
 check "the first setup" called "install claude shell"
 begin "$new"; window
 check "all is well" called "claude shell"
-begin "$new"; kind=app; echo '{"start_claude":false}' > "$t/data/options.json"; window
-check "a window for the Claude app" called "nestbox claude in terminal shell"
+begin "$new"; mkdir -p "$t/a folder"; kind="app $(printf %s "$t/a folder" | base64 | tr -d "\n")"; echo '{"start_claude":false}' > "$t/data/options.json"; window
+check "a window for the Claude app" called "nestbox claude in a folder shell"
 sign_in invalid; window
-check "a window for the Claude app, the sign-in has ended" called "renew nestbox claude in terminal shell"; kind=
+check "a window for the Claude app, the sign-in has ended" called "renew nestbox claude in a folder shell"; kind=
 begin "$new"; sign_in invalid; window
 check "the sign-in has ended" called "renew claude shell"
 begin "$new"; mkdir -p "$state"; touch "$state/update-unfinished"; sign_in invalid; window

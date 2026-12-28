@@ -64,7 +64,7 @@ COPY --from=fetch /out/nestbox /usr/local/bin/nestbox
 COPY --from=fetch /out/VERSION /opt/nestbox/VERSION
 COPY --from=fetch /out/ha /usr/local/bin/ha
 COPY rootfs /
-RUN chmod 755 /etc/s6-overlay/s6-rc.d/*/run /opt/nestbox/*.sh /opt/nestbox/bin/* \
+RUN chmod 755 /etc/s6-overlay/s6-rc.d/*/run /opt/nestbox/*.sh /opt/nestbox/*.bash /opt/nestbox/bin/* \
  && chmod 644 /etc/profile.d/nestbox.sh /etc/nestbox/tmux.conf /opt/nestbox/env.sh /etc/claude-code/managed-settings.json \
  && /usr/local/bin/nestbox version | grep -F "$(cat /opt/nestbox/VERSION)" \
  && /usr/local/bin/ha --help >/dev/null

@@ -1,4 +1,4 @@
-# Nestbox's state on one page, for the window over the panel (panel-show.sh): a line each, with a terminal's colours.
+# Nestbox's state on one page, for the window over the panel (panel-show.bash): a line each, with a terminal's colours.
 # Inputs (jq --argjson), each an answer of nestbox or null: $st `status --json`, $se `sessions --json`, $ch `changes --json`,
 # $us `usage history --json --limit 1`; $now in seconds, $width the columns a line may take.
 

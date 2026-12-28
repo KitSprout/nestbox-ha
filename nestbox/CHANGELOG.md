@@ -22,9 +22,11 @@ before end and stay under the old one; read "Changed" first if you have sessions
   - `nestbox login` shows which account is in use, and `nestbox inbox` what happens next with each message that waits.
 - A menu, **≡**, in the panel's status line: open, switch, rename, split or close a window with the mouse, without knowing
   tmux. It shows the key of each, and takes the place of the hints in the status line. An **x** beside the name of the
-  window in front closes it at once. **New window, in the Claude app** opens Claude Code with `nestbox claude`.
-- A line at the top of the panel, with Nestbox's logo, says how many folders are online, how many sessions wait for you and when the usage is high.
-  A click on it shows an overview: the folders, the open sessions, what waits for your answer, the usage and the
+  window in front closes it at once.
+- **RC** beside **+**, and the menu, open a window with `nestbox claude` in a folder of Nestbox that you choose. The menu
+  also puts a folder on Nestbox's list.
+- A line at the top of the panel says how many folders are online, how many sessions wait for you and when the usage is
+  high. A click on it shows an overview: the folders, the open sessions, what waits for your answer, the usage and the
   sign-in.
 - The panel brings the symbols of Claude Code that phones lack and showed as empty boxes.
 

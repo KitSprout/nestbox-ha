@@ -1,7 +1,8 @@
 #!/bin/sh
 # Program of every tmux window in the panel: setup, update or sign-in when needed,
 # then Claude Code, then a shell in the same window after Claude exits.
-#   window.sh app   Claude Code as `nestbox claude` opens it: in the Claude app too, and in `nestbox sessions`
+#   window.sh app <path as base64>   Claude Code in that folder as `nestbox claude` opens it: in the Claude app too, and
+#                                    in `nestbox sessions`
 . /opt/nestbox/env.sh
 # Ctrl+C belongs to the program in front (Claude, install, login): this script keeps running
 # and moves on. A trap (not an ignore) so the programs it starts still get the default action.
@@ -192,7 +193,8 @@ fi
 
 setup || shell
 if [ "${1:-}" = app ]; then
-  # Nestbox says itself what to do when the folder is not on its list.
+  folder=$(printf '%s' "$2" | base64 -d)
+  # Nestbox says itself what to do when the folder is not on its list any more.
   cd "$folder" && nestbox claude
   shell
 fi

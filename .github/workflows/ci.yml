@@ -58,6 +58,7 @@ jobs:
             [ -e "$f" ] || continue
             sh -n "$f"
           done
+          for f in nestbox/rootfs/opt/nestbox/*.bash; do bash -n "$f"; done
           bash -n tools/check-public.sh
           bash -n tools/test-ha-supervisor.sh
           bash -n tools/test-ha-bridge.sh
