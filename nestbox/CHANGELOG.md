@@ -39,9 +39,8 @@ before end and stay under the old one; read "Changed" first if you have sessions
   - To go on with sessions opened before, run in the panel, within about four hours after the update,
     `nestbox settings set folder.create_session true --folder <name>`, or for the entry
     `nestbox settings set entry.create_session true`. After about five minutes it is the earlier computer again.
-- Claude Code in a panel window no longer appears in the Claude app by itself: the option `remote_control` is off by
-  default. This also holds after an update, unless you have saved the app's options before. Type `/rc` in Claude Code to
-  have one session there, or turn the option on.
+- Claude Code in a panel window no longer appears in the Claude app by itself, and the option `remote_control` is gone. Use
+  **RC** in the status line for a window that is there too, or type `/rc` in Claude Code.
 - `Ctrl+B` `%` and `Ctrl+B` `"` open a shell beside or below what is in front, not a second Claude Code.
 - When Claude refuses Remote Control to a sign-in that is valid, a new panel window says so and asks once whether to sign
   in again.

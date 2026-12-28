@@ -169,8 +169,8 @@ through a new app version, made with these steps.
    - `go/internal/decl/decl.go` `MayCall`: setting changes need a person at a real terminal, which is why changed
      options are applied in the panel (`window.sh`), not at start.
    - `go/internal/releases/sign.go`: the signed message, the signature line and `builtinKeys`.
-   - `docs/commands.md`: whether Nestbox runs its verified Claude Code itself; then `bin/claude` and the
-     `--remote-control` launch in `window.sh` give way to it, keeping the `remote_control` option's meaning.
+   - `docs/commands.md`: whether Nestbox runs its verified Claude Code itself; then `bin/claude`
+     gives way to it.
    - `docs/limits.md`: the rows for `ha-addon`.
 2. In `nestbox/Dockerfile` set `NESTBOX_VERSION`, `NESTBOX_SHA256_AMD64` and `NESTBOX_SHA256_AARCH64` (the
    `nestbox-linux-amd64` and `nestbox-linux-arm64` lines of the release's `SHA256SUMS`) and, only when the release

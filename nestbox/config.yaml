@@ -40,7 +40,6 @@ discovery: [nestbox]
 # terminal_folder: where the panel's Claude starts (created when it is the default).
 # extra_folders: more folders Claude in the panel works in, as --add-dir (default /config).
 # start_claude: a new panel window starts Claude (true) or only a shell (false).
-# remote_control: the Claude a panel window starts also appears in the Claude app (--remote-control).
 # claude_updates / claude_channel: Claude Code updates (auto or off) and the channel they come from.
 # supervisor_api: the panel's and Nestbox's sessions get the Supervisor's token (`ha`, both APIs); applied at start.
 # apk_packages: Alpine packages installed at every start (startup.sh); one that fails is logged.
@@ -55,7 +54,6 @@ options:
   extra_folders:
     - /config
   start_claude: true
-  remote_control: false
   claude_updates: auto
   claude_channel: stable
   supervisor_api: true
@@ -69,7 +67,6 @@ schema:
   extra_folders:
     - str
   start_claude: bool
-  remote_control: bool
   claude_updates: list(auto|off)
   claude_channel: list(stable|latest)
   supervisor_api: bool

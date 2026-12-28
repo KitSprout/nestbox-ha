@@ -200,6 +200,5 @@ if [ "${1:-}" = app ]; then
 fi
 [ "$(nb_option start_claude true)" = "true" ] || shell
 cd "$folder"
-# Remote Control for the panel's Claude Code (option remote_control).
-if [ "$(nb_option remote_control false)" = "true" ]; then claude --remote-control; else claude; fi
+claude
 shell

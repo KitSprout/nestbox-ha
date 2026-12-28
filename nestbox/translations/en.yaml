@@ -19,10 +19,6 @@ configuration:
     name: Start Claude in new windows
     description: >-
       A new panel window starts Claude Code; off, it opens a shell.
-  remote_control:
-    name: Remote Control for panel sessions
-    description: >-
-      Claude started in a panel window also appears in the Claude app, one session for each window.
   claude_updates:
     name: Claude Code updates
     description: >-

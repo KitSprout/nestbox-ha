@@ -24,8 +24,8 @@ easier to use in automations: an action, events, blueprints, repairs and more se
 
 ## The panel
 
-- **Windows.** Each window runs Claude Code in the terminal folder; with **Remote Control for panel sessions** on, it
-  is in the Claude app as well. Click **+** in the status line for a new window and a window's name to switch to it.
+- **Windows.** Each window runs Claude Code in the terminal folder, in the panel only: **RC**, or `/rc` in it, has it in the
+  Claude app as well. Click **+** in the status line for a new window and a window's name to switch to it.
   Windows keep running when the page is closed.
 - **Top line.** Nestbox's version, and how it is, read anew every 30 seconds: how many folders are online, and only
   when there is something to say, `⏸` with the number of sessions that wait for your answer, the usage from 80 % on,
@@ -83,7 +83,6 @@ terminal_folder: /share/nestbox/terminal
 extra_folders:
   - /config
 start_claude: true
-remote_control: false
 claude_updates: auto
 claude_channel: stable
 supervisor_api: true
@@ -130,11 +129,6 @@ and the app's own `/data`. The folders are added to each conversation started in
 ### Option: `start_claude`
 
 `true`: a new panel window starts Claude Code. `false`: it opens a shell.
-
-### Option: `remote_control`
-
-`false`: Claude Code started in a panel window is only in the panel, until you type `/rc` in it. `true`: it is also in
-the Claude app (`--remote-control`), one session for each window. Claude Code you start yourself in the shell is not.
 
 ### Option: `claude_updates`
 
