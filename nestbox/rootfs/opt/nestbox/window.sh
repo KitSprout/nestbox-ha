@@ -4,6 +4,7 @@
 #   window.sh app <path as base64>   Claude Code in that folder as `nestbox claude` opens it: in the Claude app too, and
 #                                    in `nestbox sessions`
 . /opt/nestbox/env.sh
+. /opt/nestbox/update-lib.sh
 # Ctrl+C belongs to the program in front (Claude, install, login): this script keeps running
 # and moves on. A trap (not an ignore) so the programs it starts still get the default action.
 trap : INT
@@ -168,7 +169,10 @@ setup() {
       printf '%s\n\n' "The app was updated to Nestbox $NB_IMAGE_VERSION. Finishing the update now."
       run_install_msg="The update"
       if run_install; then
-        run_installed && rm -f "$NB_UNFINISHED"
+        if run_installed; then
+          rm -f "$NB_UNFINISHED"
+          restart_left_behind >/dev/null 2>&1 &
+        fi
         renew_if_needed || rc=1
         [ "$rc" != 0 ] || ask_about_refusal
       else

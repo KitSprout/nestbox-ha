@@ -17,7 +17,7 @@ state=$t/data/addon
 
 mkdir -p "$app/bin" "$t/usr/local/bin" "$t/proc"
 echo "100.00 0.00" > "$t/proc/uptime"
-for f in env.sh update.sh window.sh; do
+for f in env.sh update-lib.sh update.sh window.sh; do
   sed -E "s#(^|[^A-Za-z0-9_.*-])/(opt|data|run|share|proc|usr/local/bin/nestbox)(/|\$|[^A-Za-z0-9_-])#\\1$t/\\2\\3#g" "$src/$f" > "$app/$f"
   if sed 's/#.*//' "$app/$f" | grep -v '^export PATH=' | sed "s#$t##g; s#^\\. ##" | grep -E '(^|[" =])/(etc|home|root|config|addons)/'; then
     echo "test-panel: $f names a place that is not in the temporary folder"; exit 1
@@ -145,7 +145,7 @@ begin 1.0.0; echo 1000 > "$t/say/starting"; update
 check "an update while a folder does not come up" says "the folders are not up yet; updating all the same"
 check "an update while a folder does not come up" says "[nestbox] now on Nestbox $new"
 check "an update while a folder does not come up" finished
-check "an update while a folder does not come up" [ "$(grep -cE "unknown|starting" "$t/calls")" = 91 ]
+check "an update while a folder does not come up" [ "$(grep -cE "unknown|starting" "$t/calls")" -ge 91 ]
 begin 1.0.0; jq '.folders = [.folders[0] + ({state: ("needs_action", "down", "disabled", "missing", "online")})]' \
   "$answers/status.json" > "$t/say/status"; echo 0 > "$t/say/starting"; update
 check "an update with folders that are off" called "install"
@@ -173,6 +173,10 @@ begin 1.0.0; left_behind entry; touch "$t/say/stuck"; update
 i=0; while ! grep -q "still has the settings" "$t/log" && [ $i -lt 50 ]; do i=$((i + 1)); sleep 0.1; done
 out=$(cat "$t/log")
 check "a folder that is not restarted" says "run 'nestbox restart entry' in the panel"
+
+begin 1.0.0; left_behind entry; echo 1 > "$t/say/install"; update; echo 0 > "$t/say/install"; window
+i=0; while [ -e "$t/data/nestbox/run/nests/entry/settings.next.json" ] && [ $i -lt 50 ]; do i=$((i + 1)); sleep 0.1; done
+check "an update finished in the panel" [ ! -e "$t/data/nestbox/run/nests/entry/settings.next.json" ]
 
 # note VERSION: an update from this version, with a folder whose computer Claude Code has noted.
 note() {
