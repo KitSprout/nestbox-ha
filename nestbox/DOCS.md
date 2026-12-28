@@ -27,7 +27,15 @@ easier to use in automations: an action, events, blueprints, repairs and more se
 - **Windows.** Each window runs Claude Code in the terminal folder; with **Remote Control for panel sessions** on, it
   is in the Claude app as well. Click **+** in the status line for a new window and a window's name to switch to it.
   Windows keep running when the page is closed.
-- **Menu.** Click **Menu** at the right end of the status line for everything else a window can do. No knowledge of tmux,
+- **Top line.** Nestbox's version, and how it is, read anew every 30 seconds: how many folders are online, and only
+  when there is something to say, `⏸` with the number of sessions that wait for your answer, the usage from 80 % on,
+  and a sign-in that has ended or ends within a week. Click the line for an overview on one page: the folders, the
+  open sessions with their model and context, changes that wait for your answer and messages left unread, the plan
+  with its usage, of five hours too where the plan has that limit, and the sign-in. A click anywhere or `q` closes it.
+  `nestbox events` in a shell says what else needs you.
+  - A folder is `●` online, `◌` starting, `○` disabled, `⚠` waiting for something only you can do, or `✖` down or missing.
+    A session is `⏵` working `⏸` waiting for you, or `○` idle.
+- **Menu.** Click **≡** at the right end of the status line for everything else a window can do. No knowledge of tmux,
   the program that keeps the windows, is needed. Beside each entry stands its key: press `Ctrl+B`, let go, then the key,
   and it works without the menu.
 
@@ -40,15 +48,18 @@ easier to use in automations: an action, events, blueprints, repairs and more se
   | **Scroll back** | `[` | shows earlier output, `q` goes back; in the menu only on a narrow screen, such as a phone |
   | **Split left and right**, **Split top and bottom** | `%`, `"` | opens a shell beside or below, in the same folder |
   | **Zoom this pane**, **Show all panes** | `z` | gives one part of a split window the whole window, and back |
+  | **Nestbox overview** | `S` | shows the overview, as a click on the top line does |
   | **Close this pane** | `x` | asks, then closes one part of a split window |
   | **Close window** | `&` | asks, then closes the window and ends what runs in it |
 
 - **Closing.** The **x** beside the name of the window in front closes it at once, without a question, and ends what runs
   in it, Claude too.
+- **Two devices.** Every open page shows the same windows, in the size of the page used last. After the panel was used
+  on a phone it is small on the computer too, with blanks around it: click in it or press a key there.
 - **Split windows.** Click a part to type in it, and drag the line between two to change their size.
 - **Leaving Claude.** Press `Ctrl+C` twice: the same window becomes a shell. Type `claude` for a new conversation,
   `claude -c` to continue the last one, and `/rc` inside Claude to show it in the Claude app.
-- **Status line.** Nestbox's version is at the left, the windows next to it, **+** and **Menu** at the right.
+- **Status line.** The windows are at the left, **+** and **≡**, the menu, at the right.
 - **Mouse and clipboard.** The mouse is on, so hold `Shift` to select text. A right click opens the browser's menu,
   with **Paste**; `Ctrl+V` pastes too. Claude Code can copy to the clipboard; programs in the panel cannot read it.
 - **Your own tmux settings** go in `/data/home/.tmux.local.conf`.

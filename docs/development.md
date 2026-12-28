@@ -82,7 +82,11 @@ actions Nestbox allows. The integration's tests compare what it shows for these 
 `tools/test-panel.sh` runs copies of `update.sh` and `window.sh` in a temporary folder with a stand-in for `nestbox`:
 that the install waits for folders that are starting, but not for good, what the log says of an install that fails,
 who finishes the update, and in which order a new panel window signs in, finishes the update and asks about a refusal
-of Remote Control.
+of Remote Control. It also checks what the line at the top of the panel and the
+overview say.
+
+The panel's symbols font, `nestbox/rootfs/opt/nestbox/web/nestbox-symbols.woff2`, is made by `tools/make-symbols-font.py`
+from Noto Sans Symbols 2, whose licence is beside it. A symbol that Claude Code begins to use goes into its list.
 
 `tools/test-ha-bridge.sh` builds the image and runs the service `ha-bridge` in it against `tools/fake-ha.py`, a stand-in
 for Home Assistant, with fixed answers of Nestbox: once for each answer an integration can give, for none in time, for

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Checks what the app does after an update (nestbox/rootfs/opt/nestbox/update.sh) and what a new window of the panel
-# does before Claude Code starts (window.sh): the sign-in, the end of an update, and a refusal of Remote Control.
+# does before Claude Code starts (window.sh): the sign-in, the end of an update, and a refusal of Remote Control; and what
+# the line at the top of the panel says (panel-summary.jq).
 #
 # The scripts name places of the app's container. They run here as copies in a temporary folder in which every such place
 # is one in that folder, so nothing of the machine, or of an app this runs in, is read or changed; a place that is left is
@@ -211,6 +212,73 @@ check "Nestbox does not answer" called "claude shell"
 begin "$new"; mkdir -p "$state"; touch "$state/update-unfinished"; refused 40 > "$t/say/status-after"; window
 check "a refusal seen after the update" called "install renew restart entry restart second one claude shell"
 check "a refusal seen after the update" finished
+
+# --- the line at the top
+# summary STATUS USAGE: the two texts without colours, at 2026-12-20 09:30 UTC, the time of the answers.
+summary() {
+  out=$(jq -rn --argjson st "$1" --argjson us "$2" --argjson now 1797759000 -f "$src/panel-summary.jq" | sed 's/#\[[^]]*\]//g')
+}
+is() { [ "$out" = "$1" ]; }
+st=$(cat "$answers/status.json"); us=$(cat "$answers/usage.json")
+well=$(echo "$st" | jq '.host.unread_messages.count = 0 | .folders |= map(.state = "online" | .sessions = [])')
+summary "$well" "$us"
+check "all is well" is "● 2/2 folders online
+● 2/2"
+summary "$(echo "$well" | jq '.folders[1].state = "disabled"')" null
+check "a disabled folder, no usage" is "● 1/1 folders online
+● 1/1"
+summary "$st" "$(echo "$us" | jq '.records[0].quotas[0].percent = 95.4')"
+check "all at once" is "✖ 1/2 folders online  ⏸ 1 waiting  usage 95 %
+✖ 1/2 ⏸ 1 95 %"
+summary "$well" "$(echo "$us" | jq '.records[0].quotas[0] |= (.percent = 95 | .resets_at = "2026-12-20T09:00:00Z")')"
+check "a limit that was reset since" is "● 2/2 folders online
+● 2/2"
+summary "$(echo "$well" | jq '.host.logins[0].expires.earlier = "2026-12-23T12:00:00Z"')" null
+check "the sign-in ends soon" is "● 2/2 folders online  sign-in ends in 3 d
+● 2/2 sign-in 3 d"
+summary "$(echo "$well" | jq '.host.logins[0].state = "invalid"')" null
+check "signed out" is "● 2/2 folders online  signed out
+● 2/2 signed out"
+summary null null
+check "no answer" is "Nestbox does not answer
+Nestbox does not answer"
+
+# --- the overview
+# overview STATUS USAGE WIDTH: the page without colours, at the same time.
+overview() {
+  out=$(TZ=UTC jq -rn --argjson st "$1" --argjson us "$2" --argjson now 1797759000 --argjson width "$3" \
+    --argjson se "${se:-null}" --argjson ch "${ch:-null}" \
+    -f "$src/panel-overview.jq" | sed 's/\x1b\[[0-9;]*m//g')
+}
+headings() { [ "$(echo "$out" | tail -n +2 | grep '^[A-Z]' | tr '\n' ',')" = "$1" ]; }
+overview "$well" "$us" 76
+check "an overview, all is well" headings "Folders,Usage  max,Sign-in,"
+se=$(cat "$answers/sessions.json") ch='{"changes":[{"state":"pending"},{"state":"applied"}]}'
+overview "$st" "$us" 76
+check "an overview, much to say" headings "Folders,Sessions,Open,Usage  max,Sign-in,"
+check "an overview, much to say" says "waits for you  Sort the"
+check "an overview, much to say" says ", opus-5, context 26 %"
+se=$(echo "$se" | jq '.sessions = [range(9) as $i | .sessions[0] | .activity = "idle" | .title = "no. \($i)"]')
+overview "$well" "$us" 76
+check "many sessions" says "○ idle           no. 7"
+check "many sessions" says "and 1 more: nestbox sessions"
+check "many sessions" silent_on "no. 8"
+se=$(cat "$answers/sessions.json")
+overview "$st" "$us" 76
+check "an overview, much to say" says "⚠ 1 change waits for your answer"
+check "an overview, much to say" says "⚠ 1 message left unread"
+check "an overview, much to say" says "week           ███████░░░  74 %  resets Tue 22 Dec 12:00"
+overview "$well" "$(echo "$us" | jq '.records[0] |= (.plan = "Claude Max" | .quotas += [{kind: "session", percent: 12, resets_at: "2026-12-20T12:00:00Z"}])')" 76
+check "the plan and the limit of five hours" says "Usage  Claude Max
+  5 hours        █░░░░░░░░░  12 %  resets Sun 20 Dec 12:00
+  week  "
+overview "$st" "$us" 39
+check "a narrow overview" [ "$(echo "$out" | jq -Rn '[inputs | length] | max <= 39')" = true ]
+se= ch=
+overview "$(echo "$well" | jq '.folders[1].short = "a\u001b[31mb"')" null 76
+check "a control character in a name" silent_on "$(printf '\033')"
+overview null null 76
+check "an overview, no answer" is "Nestbox does not answer."
 
 [ "$bad" = 0 ] && echo "panel: as expected"
 exit "$bad"

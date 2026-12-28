@@ -61,6 +61,10 @@ docker exec "$name" sh -c '. /opt/nestbox/env.sh; tmux -f /etc/nestbox/tmux.conf
   | grep MouseDown1Status | grep -q display-menu \
   || fail "the panel's menu is not in tmux's configuration"
 
+# The page brings the font with its symbols. nginx answers only the Supervisor, so the two are looked at apart.
+docker exec "$name" sh -c 'nginx -t -c /etc/nginx/nestbox.conf 2>&1 | grep -q successful && [ -s /opt/nestbox/web/nestbox-symbols.woff2 ]' \
+  || fail "the panel's symbols font is missing"
+
 # The panel's shell after Claude exits is a login shell (window.sh); it must still find the launchers.
 docker exec "$name" bash -lc 'command -v claude' | grep -qx /opt/nestbox/bin/claude \
   || fail "the panel's login shell does not find claude"

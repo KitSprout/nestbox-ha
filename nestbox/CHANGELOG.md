@@ -4,7 +4,8 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 ## 0.4.1
 
-**After the update, open the Nestbox panel once,** about two minutes after the app has started. If it asks you to, sign in
+**After the update, open the Nestbox panel once,** about two minutes after the app has started; reload a page that
+was open, this once. If it asks you to, sign in
 to Claude again; until then your folders are offline and runs from automations end with `error`. There is no way back to an earlier version, and a restored backup
 needs a sign-in too.
 
@@ -19,9 +20,13 @@ before end and stay under the old one; read "Changed" first if you have sessions
     again. The Alpine packages one needs go into the option `apk_packages`.
   - A menu of Nestbox's settings: `nestbox settings set` without a key.
   - `nestbox login` shows which account is in use, and `nestbox inbox` what happens next with each message that waits.
-- **Menu** in the panel's status line: open, switch, rename, split or close a window with the mouse, without knowing
+- A menu, **≡**, in the panel's status line: open, switch, rename, split or close a window with the mouse, without knowing
   tmux. It shows the key of each, and takes the place of the hints in the status line. An **x** beside the name of the
   window in front closes it at once. **New window, in the Claude app** opens Claude Code with `nestbox claude`.
+- A line at the top of the panel, with Nestbox's logo, says how many folders are online, how many sessions wait for you and when the usage is high.
+  A click on it shows an overview: the folders, the open sessions, what waits for your answer, the usage and the
+  sign-in.
+- The panel brings the symbols of Claude Code that phones lack and showed as empty boxes.
 
 ### Changed
 
@@ -45,6 +50,8 @@ before end and stay under the old one; read "Changed" first if you have sessions
   it did not finish, and the next panel window, or else the next start of the app, finishes it.
 - An update could end Claude Code while it was renewing the sign-in, which could sign you out. The app now waits until the
   folders are up before it moves to the new Nestbox, so an update takes up to about 90 seconds longer.
+- After an update of the app a browser could go on showing the panel's page of the version before. An open page now loads
+  itself anew when the app has restarted.
 - From Nestbox: a usage reading stands under the account it was read from, also right after a change of login, an event
   that ended or was acknowledged no longer counts as needing you, and most open events no longer stay open for good after
   the host was renamed.
