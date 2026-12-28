@@ -150,7 +150,10 @@
 | `event.nestbox_session` | `waiting`：session 等你回覆；`finished`：Claude 已回答，或背景工作已結束，因此經常發生 | `folder`、`title`、`address` |
 | `event.nestbox_run_finished` | 自動化要求的執行如何結束：`ok`、`error`、`timeout`、`busy`、`disabled`、`not_ready` 或 `interrupted` | `folder`、`duration_s` |
 
-**選項。** 在「設定 → 裝置與服務 → Nestbox」按「設定」，可以變更 **Show the titles of sessions**（顯示 session 標題），預設開啟。你的 Home Assistant 的每位使用者都能讀取實體的狀態，也就看得到標題；不想顯示時請關閉。
+**選項。** 在「設定 → 裝置與服務 → Nestbox」按「設定」，可以變更：
+
+- **Show the titles of sessions**（顯示 session 標題），預設開啟。你的 Home Assistant 的每位使用者都能讀取實體的狀態，也就看得到標題；不想顯示時請關閉。
+- **Show the account in the sidebar**（在側邊欄顯示帳戶），只有你新增的帳戶才有，預設關閉：開啟後，側邊欄會把它的 app 顯示為「Nestbox (user)」，而不是「Nestbox」（見[多個帳戶](#多個帳戶)）。
 
 ## 操作
 

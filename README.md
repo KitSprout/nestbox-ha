@@ -199,9 +199,12 @@ The app of a further account has the same entities with its name after `nestbox_
 | `event.nestbox_session` | `waiting`: a session waits for you; `finished`: Claude has answered, or its background work has ended, so it comes often | `folder`, `title`, `address` |
 | `event.nestbox_run_finished` | how a run from an automation ended: `ok`, `error`, `timeout`, `busy`, `disabled`, `not_ready` or `interrupted` | `folder`, `duration_s` |
 
-**Option.** Under **Settings → Devices & services → Nestbox**, **Configure** has **Show the titles of sessions**, on by
-default. Every user of your Home Assistant can read the states of entities, so the titles too; turn it off to leave them
-out.
+**Options.** Under **Settings → Devices & services → Nestbox**, **Configure** has:
+
+- **Show the titles of sessions**, on by default. Every user of your Home Assistant can read the states of entities, so
+  the titles too; turn it off to leave them out.
+- **Show the account in the sidebar**, for a further account only and off by default: the sidebar shows its app as
+  `Nestbox (user)` instead of `Nestbox` (see [Several accounts](#several-accounts)).
 
 ## Actions
 

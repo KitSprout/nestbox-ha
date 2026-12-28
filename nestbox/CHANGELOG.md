@@ -15,6 +15,7 @@ needs this app.
   accounts follow this app's updates and can use the same folders, `/config` too, at the same time. They are not kept
   apart from each other. See [Several accounts](https://github.com/KitSprout/nestbox-ha#several-accounts).
 - The panel's overview lists the accounts under **Accounts**, with their versions and how to add one.
+- In the sidebar an account's app is called "Nestbox", as this one; an option of the integration adds the account's name.
 
 ### Changed
 
