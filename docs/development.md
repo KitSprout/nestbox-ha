@@ -141,7 +141,7 @@ GitHub Actions clicks through it on each pull request, with `tools/test-site.py`
 the tour, from the beginning and from each step, and tries the menu, the keys, and the page at the width of a phone. The
 pictures it takes are kept with the run for a week. By hand, on a pushed branch: `-f job=site`.
 
-The workflow Pages publishes the demo when it, the app's version or the texts of the options change on `main`, so that it
+The workflow Pages publishes the demo when it, the app's version, the texts of the options or the panel's font change on `main`, so that it
 shows the panel that users get.
 
 ## Versions

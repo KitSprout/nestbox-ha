@@ -477,20 +477,20 @@ document.addEventListener("pointerdown", function () { held = true; });
   });
 });
 /* Where the devices are one above the other, the page goes to what is new, then to what is to be clicked next. */
-var led = "";
+var led = "", shown = null; // the last place it went to, and the last new thing it showed
 function lead() {
   if (!matchMedia("(max-width:1040px)").matches) return;
-  var fresh = document.querySelector(".new"), hot = document.querySelector(".hot"), to = fresh && led !== "new" + S.fresh ? fresh : hot;
+  var fresh = document.querySelector(".new"), hot = document.querySelector(".hot"), to = fresh && S.fresh !== shown ? fresh : hot;
   var key = to === fresh && fresh ? "new" + S.fresh : hot ? hot.getAttribute("data-a") : "";
   if (!to || key === led) return;
   led = key;
   to.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
-  if (to === fresh) setTimeout(lead, 1800);
+  if (to === fresh) { shown = S.fresh; setTimeout(lead, 1800); }
 }
 
 /* --- mouse and keys */
 document.addEventListener("click", function (e) {
-  if (e.target.closest("#again")) { start(); draw(); return; }
+  if (e.target.closest("#again")) { led = ""; shown = null; start(); draw(); return; }
   var b = e.target.closest("[data-a]"), p = e.target.closest("[data-p]");
   if (b) { act(b.getAttribute("data-a")); return; }
   if (S.over && e.target.closest("#term") && (!e.target.closest(".box") || e.target.closest(".ov"))) { act("none"); return; }

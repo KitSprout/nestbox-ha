@@ -215,6 +215,11 @@ def check(visitor: Visitor, page: str, name: str) -> None:
     for width in (900, 390):
         visitor.open(page, width)
         visitor.check_width(f"{width} pixels")
+        # A visitor scrolls down to the first mark; from there on the page leads.
+        visitor.browser.execute_script(
+            'document.querySelector(".hot")'
+            '.scrollIntoView({block: "center", behavior: "instant"})'
+        )
         visitor.follow()
         visitor.check_width(f"{width} pixels, at the end")
         visitor.picture(f"{name}-{width}")
