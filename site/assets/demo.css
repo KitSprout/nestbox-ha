@@ -1,9 +1,10 @@
 /* The demo's page: what it is, a tour in five steps, the panel and a phone side by side, then what everything does. The
    colours, the type and the spaces are those of Nestbox's own site. */
 @font-face{font-family:"Schibsted Grotesk";font-weight:400 600;font-display:swap;src:url(fonts/schibsted-grotesk-latin.woff2) format("woff2")}
+@font-face{font-family:"Nestbox Symbols";font-display:swap;src:url(fonts/nestbox-symbols.woff2) format("woff2")}
 @font-face{font-family:"Source Code Pro";font-weight:400 500;font-display:swap;src:url(fonts/source-code-pro-latin.woff2) format("woff2")}
 :root{color-scheme:light;--mark:#B9582B;--accent:#854322;--page:#fff;--tint:#F6EDE3;--ink:#3A3530;--sec:#6B635C;--hair:#E8DCCF;--run:#2E8B57;--done:#22704A;--on:#fff;
---sans:"Schibsted Grotesk",system-ui,sans-serif;--mono:Consolas,"Source Code Pro",ui-monospace,Menlo,monospace}
+--sans:"Schibsted Grotesk",system-ui,sans-serif;--mono:Consolas,"Source Code Pro","Nestbox Symbols",ui-monospace,Menlo,monospace}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--mark:#D9703A;--accent:#E8A583;--page:#1F1C1A;--tint:#2F2620;--ink:#EDE7E0;--sec:#B9AEA4;--hair:#453930;--run:#5FBF8C;--done:#5FBF8C;--on:#1F1C1A}}
 :root:lang(zh-Hant){--sans:"Schibsted Grotesk","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
 *{box-sizing:border-box;margin:0}
@@ -148,5 +149,5 @@ th,td{text-align:left;vertical-align:top;padding:11px 18px 11px 0;border-bottom:
 th{font-weight:600;color:var(--sec);font-size:15px}td:first-child{font-weight:600;width:27%}
 code,kbd{font:400 .92em "Source Code Pro",ui-monospace,monospace}
 kbd{border:1px solid var(--hair);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--page);white-space:nowrap}
-@media (max-width:1040px){.tour{position:sticky;top:0;z-index:3;background:var(--tint);padding:10px 0}.stage,.inst .w{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1040px){.tour{position:sticky;top:0;z-index:3;background:var(--tint);padding:10px 0}.stage [data-a]{scroll-margin-top:190px}.stage,.inst .w{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){.side{display:none}.tour{grid-template-columns:minmax(0,1fr);min-height:0;gap:8px}.try{grid-row:1}.try button{width:30px;height:30px}.now p{font-size:15px;line-height:1.4}.long{display:none}.phone{max-width:100%}.w{padding:0 16px}}

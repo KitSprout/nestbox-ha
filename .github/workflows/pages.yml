@@ -5,7 +5,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'brand/**', nestbox/config.yaml, 'nestbox/translations/**', .github/workflows/pages.yml]
+    paths: ['site/**', 'brand/**', nestbox/config.yaml, 'nestbox/translations/**', 'nestbox/rootfs/opt/nestbox/web/**', .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:

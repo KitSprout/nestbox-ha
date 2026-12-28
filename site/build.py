@@ -134,6 +134,10 @@ def main() -> None:
         (output / folder / "index.html").write_text(page, "utf-8")
 
     shutil.copytree(SOURCE / "assets", output / "assets")
+    # The symbols of Claude Code that phones lack, in the panel's own font.
+    symbols = ROOT / "nestbox" / "rootfs" / "opt" / "nestbox" / "web"
+    for font in ("nestbox-symbols.woff2", "nestbox-symbols.OFL.txt"):
+        shutil.copy(symbols / font, output / "assets" / "fonts" / font)
     for logo in ("nestbox-logo-light.svg", "nestbox-logo-dark.svg"):
         shutil.copy(ROOT / "brand" / logo, output / "assets" / logo)
     print(f"built {output}: {len(PAGES)} pages, version {version[1]}")

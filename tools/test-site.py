@@ -85,12 +85,30 @@ class Visitor:
         """Keep what is to be seen."""
         self.browser.save_screenshot(str(self.pictures / f"{name}.png"))
 
+    def in_view(self) -> bool:
+        """Return whether what is marked is on the page, uncovered and at rest.
+
+        Where the devices are one above the other, the page itself goes there.
+        """
+        script = """
+            const marked = document.querySelector(".hot");
+            if (!marked) return null;
+            const box = marked.getBoundingClientRect();
+            const x = box.left + box.width / 2, y = box.top + box.height / 2;
+            const hit = document.elementFromPoint(x, y);
+            return hit && marked.contains(hit) ? [x, y] : null;
+        """
+        before = self.browser.execute_script(script)
+        time.sleep(0.15)
+        return before is not None and before == self.browser.execute_script(script)
+
     def follow(self) -> int:
         """Click what is marked until the tour is over; return how often."""
         clicks = 0
         while len(self.all("#try .done")) < STEPS:
             self.until("something is marked", lambda: self.all(".hot"))
             assert len(self.all(".hot")) == 1, f"marked: {self.all('.hot')}"
+            self.until("what is marked can be seen and clicked", self.in_view)
             try:
                 self.click(".hot")
             except StaleElementReferenceException:
