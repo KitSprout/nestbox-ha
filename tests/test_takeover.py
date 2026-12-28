@@ -394,7 +394,7 @@ async def test_second_app_gets_ids_of_its_own(
         make_entry("local_nestbox", "Nestbox (dev)"),
     )
     payload = load_payload("payload_no_status")
-    second = payload | {"app": {"slug": "local_nestbox", "version": "0.2.3.2"}}
+    second = payload | {"app": {"slug": "local_nestbox", "version": "0.4.1"}}
     for _ in range(2):
         assert await post(client, payload) == 200
         assert await post(client, second) == 200

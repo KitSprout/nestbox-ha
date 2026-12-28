@@ -373,7 +373,7 @@ wait_for "$soon" "the integration's entities" the_integration_has_them
 
 step "a Nestbox that is set up"
 wait_for "$soon" "the repair of the unfinished setup" repairs_are '["setup_unfinished"]'
-for part in status sessions login backup usage; do
+for part in status sessions backup usage; do
   put_in_app "/data/answers/$part.json" < "$root/tools/ha-payload/$part.json"
 done
 unattended false
@@ -385,7 +385,6 @@ case "$*" in
   keeper) exec sleep 2147483647 ;;
   "status --json") cat /data/answers/status.json ;;
   "sessions --limit 0 --json") cat /data/answers/sessions.json ;;
-  "login --json") cat /data/answers/login.json ;;
   "backup --json") cat /data/answers/backup.json ;;
   "usage history --limit 1 --json") cat /data/answers/usage.json ;;
   "settings --json") cat /data/answers/settings.json ;;

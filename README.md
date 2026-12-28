@@ -79,7 +79,8 @@ With the integration you also get:
 - repairs that say what is wrong and what to do;
 - more sensors, and one device whose entities you can rename and give an area.
 
-It needs Home Assistant 2026.12.0 or later.
+It needs Home Assistant 2026.12.0 or later and the app 0.4.1 or later. The two are updated apart, so their versions can
+differ; a repair says when one is too old for the other.
 
 [![Open this repository in the Marketplace of your Home Assistant instance.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&repository=nestbox-ha&category=integration)
 
@@ -210,8 +211,8 @@ Problems you can solve are in **Settings → System → Repairs**, and close by 
 | Nestbox is not signed in to Claude | open the panel and start a new window with **+**, which lets you sign in again |
 | Claude refuses Remote Control to Nestbox | sign in again from a device you trust, or ask the administrator of your organization |
 | Nestbox ended with an error | start the app from the repair, which appears once this state has lasted 10 minutes; an app you stopped yourself gives no repair |
-| Nestbox sends no data | update the app; its log can say more |
-| Nestbox, or the integration, is too old for the other | update the one it names |
+| Nestbox sends no data | its log can say why; update the app if there is an update |
+| Nestbox, or the integration, needs an update or is too old for the other | update the one it names |
 | Nestbox is not installed any more | install the app again with the steps the repair shows, or remove the entry |
 | Another Nestbox app runs without an entry | set it up from the repair, or ignore it |
 

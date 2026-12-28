@@ -11,8 +11,8 @@ Nestbox release. For using them, see the [README](../README.md) and the app's [D
 | `nestbox/config.yaml` | The app: version, panel, options, mapped folders |
 | `nestbox/Dockerfile` | Fetches the Nestbox release binary, checks its signature and SHA-256, fetches the pinned Home Assistant CLI (`ha`) and checks its SHA-256, adds the panel's programs |
 | `nestbox/rootfs/etc/s6-overlay/s6-rc.d/` | The services: `init-nestbox` (first-setup seed), `init-startup` (the options `apk_packages` and `init_commands`), `nestbox` (the keeper, Nestbox's s6 service), `nestbox-update` (moves an install to the image's Nestbox), `terminal` (ttyd and tmux), `ingress` (nginx, accepting only the Supervisor), `ha-bridge` (Nestbox in Home Assistant: entities and runs; its `finish` marks the entities unavailable, or tells the integration that has them that the app stops) |
-| `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `seed.sh` (before the first setup), `startup.sh` (packages and commands at each start), `update.sh` (runs the new Nestbox's install after an app update; one that fails leaves a mark, and the next panel window or start finishes it), `env.sh` (shared environment), `ha-bridge.sh` (the data for an integration, the entities while none has them, and the WebSocket that receives requests), `ha-run.sh` (one run: queue, `nestbox claude -p`, answer), `ha-action.sh` (one request to restart a folder, update or back up, which Nestbox has to allow), `ha-lib.sh` (shared by them), `ha-link.sh` (gives an integration the data, decides from its answer who writes the entities, offers its setup, and reads from Nestbox's settings which actions it allows), `ha-entities.jq` (Nestbox's answers to entity states), `ha-payload.jq` (the same answers to the data for an integration in Home Assistant) |
-| `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux), `profile.d/nestbox.sh` (the app's folders on `PATH` in the panel's login shell), `nginx/nestbox.conf` (the ingress front), `claude-code/managed-settings.json` (what Claude Code may not read) |
+| `nestbox/rootfs/opt/nestbox/` | The app's programs: `window.sh` (setup, sign-in, options, then Claude Code), `bin/claude` (runs the Claude Code Nestbox verified, with the `extra_folders` as `--add-dir`), `tmux-session.sh` (ttyd's program, the panel's tmux session), `panel-summary.sh` and `panel-summary.jq` (the line at the top of the panel), `panel-show.bash` and `panel-overview.jq` (the overview, a menu of tmux where it fits and a window over the page where not), `panel-folders.bash` (the menus of Nestbox's folders), `panel-do.bash` (a window that adds, restarts, disables, enables or removes one), `panel-shell.sh` (the button `$`), `web/` (the page's script `panel.js` and font), `seed.sh` (before the first setup), `startup.sh` (packages and commands at each start), `update.sh` (runs the new Nestbox's install after an app update; one that fails leaves a mark, and the next panel window or start finishes it), `env.sh` (shared environment, and `nb_ask`, by which the panel and `ha-bridge.sh` ask Nestbox), `ha-bridge.sh` (the data for an integration, the entities while none has them, and the WebSocket that receives requests), `ha-run.sh` (one run: queue, `nestbox claude -p`, answer), `ha-action.sh` (one request to restart a folder, update or back up, which Nestbox has to allow), `ha-lib.sh` (shared by them), `ha-link.sh` (gives an integration the data, decides from its answer who writes the entities, offers its setup, and reads from Nestbox's settings which actions it allows), `ha-entities.jq` (Nestbox's answers to entity states), `ha-payload.jq` (the same answers to the data for an integration in Home Assistant) |
+| `nestbox/rootfs/etc/` | `nestbox/tmux.conf` (the panel's tmux: its keys, buttons and menu), `profile.d/nestbox.sh` (the app's folders on `PATH` in the panel's login shell), `nginx/nestbox.conf` (the ingress front, which puts the panel's font and script into ttyd's page), `claude-code/managed-settings.json` (what Claude Code may not read) |
 | `nestbox/DOCS.md`, `nestbox/README.md`, `nestbox/CHANGELOG.md`, `nestbox/translations/` | What Home Assistant shows: the Documentation tab, the store text, the changes before an update, the option names |
 | `custom_components/nestbox/` | The Home Assistant integration: `config_flow.py` (its setup, which takes an installed app, asks before it starts one, and without one shows how to install it, and its option), `app.py` (the Nestbox app as the Supervisor knows it, and the work of starting it, which goes on when the setup's page is closed; the only module that uses the Supervisor's integration), `http.py` (receives the app's data and answers what the app is to do), `models.py` (reads the data), `hub.py` (one app, its data and its entities), `differ.py` (what happened between two of its data), `takeover.py` (gives the entities the ids the app wrote them under, and clears states the app left), `entity.py`, `sensor.py`, `event.py` and `button.py` (the entities; the buttons only while the app says that Nestbox allows what they do), `services.py` and `services.yaml` (the actions `nestbox.run`, `nestbox.get_sessions` and `nestbox.get_events`, and the menu of folders in them), `runs.py` (one run by `nestbox.run`: what keeps the app from it, the request and its answer), `issues.py` (when a repair opens and closes: by the app's data, and by what the Supervisor says of an app that sends none), `repairs.py` (the fixes of those that have one), `diagnostics.py` (what a user can add to a report, without titles, addresses and names), `icons.json`, `translations/` (every text a user reads), `quality_scale.yaml` (Home Assistant's rules for an integration, and which are met), `brand/` (its icon, from Nestbox's `brand/svg/nestbox-mark.svg`) |
 | `blueprints/automation/nestbox/` | Automations that Home Assistant can import by their address: a notification for an event that needs the user, for a session that waits or has finished, and for a usage limit that passes a threshold. They use the integration's entities |
@@ -83,7 +83,8 @@ actions Nestbox allows. The integration's tests compare what it shows for these 
 that the install waits for folders that are starting, but not for good, what the log says of an install that fails,
 who finishes the update, and in which order a new panel window signs in, finishes the update and asks about a refusal
 of Remote Control. It also checks what the line at the top of the panel and the
-overview say.
+overview say. The keys, buttons and menus of `tmux.conf` need a page: try them on a Home Assistant host, and look there at
+how high the menu is, since tmux opens none that is higher than the page.
 
 The panel's symbols font, `nestbox/rootfs/opt/nestbox/web/nestbox-symbols.woff2`, is made by `tools/make-symbols-font.py`
 from Noto Sans Symbols 2, whose licence is beside it. A symbol that Claude Code begins to use goes into its list.
@@ -122,7 +123,7 @@ for an app. GitHub Actions checks it with this command, which must print only th
 
 ## Versions
 
-The app and the integration are released apart.
+The app and the integration are released apart, and share one row of numbers.
 
 **The app.** The app version, in `nestbox/config.yaml`, is the Nestbox version it ships, `X.Y.Z`; a change of the app
 only adds a fourth number, `X.Y.Z.N`. The Supervisor orders `0.2.1` before `0.2.1.1` and `0.2.1.1` before `0.2.2`; a
@@ -130,14 +131,21 @@ suffix such as `0.2.1-1` would not count as newer. Each version is gathered on i
 into `main` by one pull request; a version on `main` is what Home Assistant offers. The app gets no tag and no GitHub
 release.
 
-**The integration.** Its version is `version` in `custom_components/nestbox/manifest.json`, with numbers of its own. The
-Marketplace offers each GitHub release of this repository as a version of the integration, so releases and tags belong
+**The integration.** Its version is `version` in `custom_components/nestbox/manifest.json`. It is released only when it
+changes, since each update of it needs a restart of Home Assistant, and then takes the version of the app it goes with; so
+it can stand behind the app's: integration 0.4.1 with app 0.4.2. A change of one of the two alone, between two versions of
+Nestbox, takes the next fourth number that neither has had. The Marketplace offers each GitHub release of this repository as a version of the integration, so releases and tags belong
 to the integration only:
 
 1. Raise the version in `manifest.json`, and merge it into `main`.
 2. Make a GitHub release on `main`, not a tag alone, with the tag `v<version>` and the title
-   `Nestbox integration v<version>`. Its text says what changed for users, and which app version it needs when an
-   older one does not do.
+   `Nestbox integration v<version>`. Its text says what changed for users, and which app version it needs.
+
+**The oldest version of the other side.** `MIN_APP` in `const.py` is the oldest app the integration works with in full,
+and `min_integration` in `ha-payload.jq` the oldest integration the app does. Raise one only when something new needs it.
+The integration compares both, since only it can show something in Home Assistant: its setup ends with a text that asks for
+an update of the app, and a repair names the side that is too old and the version it needs. Nothing is stopped by it.
+There is no newest version: which later ones do is not known at a release, and the form of the data, below, tells it.
 
 **What goes where.** The app runs Nestbox, gives an integration its data, and writes the entities listed in
 `ha-entities.jq` itself while no integration takes them. A new entity, event, action or repair goes into the integration
@@ -169,6 +177,11 @@ through a new app version, made with these steps.
    - `go/internal/decl/decl.go` `MayCall`: setting changes need a person at a real terminal, which is why changed
      options are applied in the panel (`window.sh`), not at start.
    - `go/internal/releases/sign.go`: the signed message, the signature line and `builtinKeys`.
+   - The answers in JSON that the app reads (`docs/json.md`), in `window.sh`, `panel-*.jq`, `panel-folders.bash`,
+     `ha-entities.jq`, `ha-payload.jq`, `ha-action.sh`, `ha-run.sh` and `bin/claude`. One field is used that Nestbox 0.4.1
+     does not promise there: `host.logins[].expires` of `nestbox status`, for the end of the sign-in in the panel and in
+     `sensor.nestbox_login_expires`. When a form changes, `ha-payload.jq` gives an integration that is released already the
+     form it knows.
    - `docs/commands.md`: whether Nestbox runs its verified Claude Code itself; then `bin/claude`
      gives way to it.
    - `docs/limits.md`: the rows for `ha-addon`.

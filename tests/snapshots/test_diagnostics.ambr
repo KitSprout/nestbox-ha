@@ -3,7 +3,7 @@
   dict({
     'app': dict({
       'slug': '44225ccf_nestbox',
-      'version': '0.2.3.2',
+      'version': '0.4.1',
     }),
     'available': True,
     'data': dict({
@@ -12,7 +12,7 @@
       ]),
       'app': dict({
         'slug': '44225ccf_nestbox',
-        'version': '0.2.3.2',
+        'version': '0.4.1',
       }),
       'backup': dict({
         'last_at': '2026-12-24T03:30:00+00:00',
@@ -87,10 +87,7 @@
         }),
       ]),
       'installed': True,
-      'login': dict({
-        'expires_earlier': '2027-01-10T06:00:00+00:00',
-        'state': 'valid',
-      }),
+      'min_integration': '0.4.1',
       'runs': dict({
         'enabled': True,
         'queued': 2,
@@ -207,6 +204,7 @@
           }),
         ]),
         'login': 'valid',
+        'login_expires': '2027-01-10T06:00:00+00:00',
         'messages_left_unread': 2,
         'nestbox_version': '0.2.3',
         'pending_changes': 1,
@@ -401,7 +399,7 @@
         'state': 'unknown',
       }),
     ]),
-    'integration_version': '1.0.0',
+    'integration_version': '0.4.1',
     'options': dict({
     }),
     'protocol': 1,

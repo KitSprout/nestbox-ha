@@ -64,7 +64,7 @@
 - 說明問題與處理方式的修復提示；
 - 更多感測器，並集中在一個裝置，可以重新命名實體與指定區域。
 
-需要 Home Assistant 2026.12.0 或更新的版本。
+需要 Home Assistant 2026.12.0 以上，以及 app 0.4.1 以上。兩者分開更新，所以版本號可以不同；其中一個對另一個來說太舊時，會有修復提示。
 
 [![在你的 Home Assistant 的 Marketplace 開啟這個儲存庫。](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&repository=nestbox-ha&category=integration)
 
@@ -175,8 +175,8 @@ App 每 30 秒查詢一次 Nestbox，並在主機內將結果送給整合；整�
 | Nestbox 沒有登入 Claude | 開啟面板，按 **+** 開新視窗，就能重新登入 |
 | Claude 拒絕 Nestbox 使用 Remote Control | 使用你信任的裝置重新登入，或洽你組織的管理員 |
 | Nestbox 因錯誤而結束 | 從修復提示啟動 app；此狀態持續 10 分鐘後才會出現。由你自己停止的 app 不會有提示 |
-| Nestbox 沒有送來資料 | 更新 app；app 的日誌可能會說明原因 |
-| Nestbox 或整合的版本對另一方來說太舊 | 更新提示指出的那一個 |
+| Nestbox 沒有送來資料 | app 的日誌可能會說明原因；有可用的更新時請更新 app |
+| Nestbox 或整合需要更新，或對另一方來說太舊 | 更新提示指出的那一個 |
 | Nestbox 已不在這個系統上 | 依修復提示列出的步驟重新安裝 app，或移除整合設定 |
 | 另一個 Nestbox app 正在執行，但尚未設定整合 | 從修復提示設定，或忽略 |
 

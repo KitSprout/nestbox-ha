@@ -9,11 +9,11 @@ from custom_components.nestbox.models import (
     AppInfo,
     Backup,
     EntityRef,
-    Login,
     PayloadError,
     ProtocolError,
     Quota,
     Runs,
+    is_older,
     parse_payload,
 )
 
@@ -23,12 +23,12 @@ from .common import load_payload
 def test_full_payload() -> None:
     """Every part of the app's data is read."""
     payload = parse_payload(load_payload())
-    assert payload.app == AppInfo("44225ccf_nestbox", "0.2.3.2")
+    assert payload.app == AppInfo("44225ccf_nestbox", "0.4.1")
     assert payload.installed
     assert not payload.stopping
     assert payload.runs == Runs(enabled=True, running=1, queued=2)
     assert payload.actions == {"restart_folder"}
-    assert payload.login == Login("valid", datetime(2027, 1, 10, 6, tzinfo=UTC))
+    assert payload.min_integration == "0.4.1"
     assert payload.backup == Backup(datetime(2026, 12, 24, 3, 30, tzinfo=UTC), "ok")
 
     status = payload.status
@@ -39,6 +39,7 @@ def test_full_payload() -> None:
     assert status.nestbox_version == "0.2.3"
     assert status.claude_code_version == "2.1.352"
     assert status.login == "valid"
+    assert status.login_expires == datetime(2027, 1, 10, 6, tzinfo=UTC)
     assert status.messages_left_unread == 2
     assert status.pending_changes == 1
     assert status.folders
@@ -86,12 +87,11 @@ def test_parts_may_be_null(name: str) -> None:
     payload = parse_payload(load_payload(name))
     assert payload.status is None
     assert payload.sessions is None
-    assert payload.login is None
     assert payload.backup is None
     assert payload.usage is None
 
 
-@pytest.mark.parametrize("part", ["status", "sessions", "login", "backup", "usage"])
+@pytest.mark.parametrize("part", ["status", "sessions", "backup", "usage"])
 @pytest.mark.parametrize("value", ["unknown", 7, [], True])
 def test_unreadable_part(part: str, value: Any) -> None:
     """A part that could not be read is as good as none."""
@@ -107,7 +107,6 @@ def test_unread_values() -> None:
     status["pending_changes"] = "unknown"
     status["folders"][0] = dict.fromkeys(status["folders"][0], "unknown")
     status["events"] = "unknown"
-    raw["login"]["logins"][0]["expires"]["earlier"] = "unknown"
     raw["backup"].pop("last")
     raw["sessions"]["sessions"][0]["started_at"] = "soon"
     raw["sessions"]["sessions"][1]["started_at"] = "2026-13-41T09:30:00Z"
@@ -116,6 +115,7 @@ def test_unread_values() -> None:
     assert payload.status
     assert payload.status.summary is None
     assert payload.status.login is None
+    assert payload.status.login_expires is None
     assert payload.status.messages_left_unread is None
     assert payload.status.pending_changes is None
     assert payload.status.claude_code_version is None
@@ -126,7 +126,6 @@ def test_unread_values() -> None:
     assert payload.status.folders[0].state is None
     assert payload.status.folders[0].sessions is None
     assert payload.status.folders[0].memory_mb is None
-    assert payload.login == Login("valid", None)
     assert payload.backup == Backup(None, None)
     assert payload.sessions
     assert [session.started_at for session in payload.sessions] == [None, None]
@@ -224,3 +223,36 @@ def test_other_protocol() -> None:
     """Another protocol is told apart from data that cannot be read."""
     with pytest.raises(ProtocolError):
         parse_payload({"protocol": 2})
+
+
+def test_unread_end_of_the_login() -> None:
+    """Nestbox may know a login and not when it ends."""
+    raw = load_payload()
+    raw["status"]["host"]["logins"][0]["expires"]["earlier"] = "unknown"
+    status = parse_payload(raw).status
+    assert status
+    assert (status.login, status.login_expires) == ("valid", None)
+
+
+@pytest.mark.parametrize(
+    ("version", "needed", "older"),
+    [
+        ("0.2.3.1", "0.4.1", True),
+        ("0.4.0", "0.4.1", True),
+        ("0.4.1", "0.4.1.1", True),
+        ("0.4.1", "0.4.1", False),
+        ("0.4.1.1", "0.4.1", False),
+        ("0.5.0", "0.4.1.2", False),
+        ("0.10.0", "0.9.3", False),
+        ("1.0.0", "0.4.1", False),
+        # What is not known is not held against anybody.
+        ("", "0.4.1", False),
+        (None, "0.4.1", False),
+        ("0.4.1", None, False),
+        ("mine", "0.4.1", False),
+        ("0.4.1", "soon", False),
+    ],
+)
+def test_older_versions(version: str | None, needed: str | None, older: bool) -> None:
+    """The versions of the app and the integration go up in one row of numbers."""
+    assert is_older(version, needed) is older

@@ -259,6 +259,54 @@ async def test_app_sends_nothing(
         assert repairs(hass) == {}
 
 
+async def test_app_is_too_old(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """An app too old to send data is named with the version it needs, and soon."""
+    with supervisor((SLUG, "Nestbox", "started")) as fake:
+        fake.versions[SLUG] = "0.2.3.1"
+        client = await start(hass, hass_client, config_entry)
+        await silent_for(hass, freezer, 1)
+        assert repairs(hass) == {"app_too_old": "app_too_old"}
+        names = ir.async_get(hass).async_get_issue(DOMAIN, issue_id(hass))
+        assert names
+        assert names.translation_placeholders
+        assert names.translation_placeholders["version"] == "0.2.3.1"
+        assert names.translation_placeholders["needed"] == "0.4.1"
+        # It is the one repair, however long that lasts.
+        await silent_for(hass, freezer, 12)
+        assert repairs(hass) == {"app_too_old": "app_too_old"}
+        fake.versions.clear()
+        assert await post(client, load_payload()) == 200
+        assert repairs(hass) == {}
+
+
+async def test_versions_in_the_data(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+) -> None:
+    """A side that is too old is told of, and the entities go on."""
+    client = await start(hass, hass_client, config_entry)
+    old_app = load_payload() | {"app": {"slug": SLUG, "version": "0.4.0"}}
+    assert await post(client, old_app) == 200
+    assert set(repairs(hass)) == {"app_too_old"}
+    ir.async_ignore_issue(hass, DOMAIN, issue_id(hass), True)
+    # The next data leave it ignored.
+    assert await post(client, old_app) == 200
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id(hass))
+    assert issue
+    assert issue.dismissed_version is not None
+    assert await post(client, load_payload() | {"min_integration": "99.0.0"}) == 200
+    assert set(repairs(hass)) == {"integration_too_old"}
+    assert hass.states.get("sensor.nestbox_status").state == "needs_action"
+    assert await post(client, load_payload()) == 200
+    assert repairs(hass) == {}
+
+
 async def test_app_is_not_installed(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
@@ -348,7 +396,7 @@ async def test_unloaded(
 
 def of(slug: str, **fields: Any) -> dict[str, Any]:
     """Return the data of this app."""
-    return load_payload() | {"app": {"slug": slug, "version": "0.2.3.2"}} | fields
+    return load_payload() | {"app": {"slug": slug, "version": "0.4.1"}} | fields
 
 
 async def test_other_app(
@@ -673,6 +721,8 @@ async def test_texts(
         refused(),
         {"protocol": 2, "app": {"slug": SLUG}},
         {"protocol": 0, "app": {"slug": SLUG}},
+        of(SLUG, min_integration="99.0.0"),
+        {**load_payload(), "app": {"slug": SLUG, "version": "0.4.0"}},
         of(DEV),
     ):
         await post(client, payload)

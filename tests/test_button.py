@@ -262,7 +262,7 @@ async def test_two_apps(
     """Each app has buttons of its own, and is asked by its own."""
     dev = make_entry("local_nestbox", "Nestbox (dev)")
     client = await start(hass, hass_client, config_entry, dev)
-    second = {"app": {"slug": "local_nestbox", "version": "0.2.3.2"}}
+    second = {"app": {"slug": "local_nestbox", "version": "0.4.1"}}
     assert await post(client, offering("backup_now")) == 200
     assert await post(client, offering("backup_now", "restart_folder") | second) == 200
     other = "button.nestbox_dev_back_up_now"

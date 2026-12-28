@@ -154,7 +154,9 @@
       "resets_at": "2026-12-20T05:00:00Z",
       "severity": "normal",
       "icon": "mdi:gauge"
-    }
+    },
+    "kind": "session",
+    "scope": null
   },
   {
     "entity_id": "sensor.nestbox_usage_weekly_scoped_opus_5",
@@ -166,7 +168,9 @@
       "resets_at": null,
       "severity": null,
       "icon": "mdi:gauge"
-    }
+    },
+    "kind": "weekly_scoped",
+    "scope": "Opus 5"
   },
   {
     "entity_id": "sensor.nestbox_run",
@@ -211,7 +215,6 @@
     }
   }
 ]
-[]
 [
   {
     "entity_id": "sensor.nestbox_status",

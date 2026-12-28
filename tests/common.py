@@ -21,7 +21,7 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.typing import ClientSessionGenerator
 
-from custom_components.nestbox.const import CONF_SLUG, DOMAIN
+from custom_components.nestbox.const import CONF_SLUG, DOMAIN, MIN_APP
 
 SLUG = "44225ccf_nestbox"
 URL = "/api/nestbox/state"
@@ -42,6 +42,8 @@ class FakeSupervisor:
     ) -> None:
         """Start with these installed apps: slug, name, state."""
         self.apps = {slug: [name, state] for slug, name, state in apps}
+        # The version of each app that has not the oldest one needed.
+        self.versions: dict[str, str | None] = {}
         # The slugs of the apps the Supervisor itself reports, and with what.
         self.issues: list[tuple[str, IssueType]] = []
         # Cleared, no app starts until it is set.
@@ -58,7 +60,12 @@ class FakeSupervisor:
 
     async def _list(self) -> list[SimpleNamespace]:
         return [
-            SimpleNamespace(slug=slug, name=name, state=AddonState(state))
+            SimpleNamespace(
+                slug=slug,
+                name=name,
+                state=AddonState(state),
+                version=self.versions.get(slug, MIN_APP),
+            )
             for slug, (name, state) in self.apps.items()
         ]
 

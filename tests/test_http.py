@@ -32,7 +32,16 @@ async def test_all_in_place(
     client = await start(hass, hass_client, config_entry)
     response = await client.post(URL, json=load_payload())
     assert response.status == 200
-    assert await response.json() == {"version": "1.0.0", "protocol": 1}
+    assert await response.json() == {
+        "version": "0.4.1",
+        "protocol": 1,
+        "too_old": False,
+    }
+    # The entities are taken all the same.
+    newer = load_payload() | {"min_integration": "0.4.1.1"}
+    response = await client.post(URL, json=newer)
+    assert response.status == 200
+    assert (await response.json())["too_old"] is True
 
 
 async def test_nothing_to_take_over(
@@ -128,7 +137,7 @@ async def test_entry_of_another_app(
     """Another app's old states go; those an entity shows stay."""
     client = await start(hass, hass_client, config_entry)
     assert await post(client, load_payload("payload_not_set_up")) == 200
-    payload = load_payload() | {"app": {"slug": OTHER, "version": "0.2.3.2"}}
+    payload = load_payload() | {"app": {"slug": OTHER, "version": "0.4.1"}}
     await app_writes(client, load_payload("payload_no_status"))
     assert shown(hass)["sensor.nestbox_run"] == "from_app"
     assert await post(client, payload) == 409

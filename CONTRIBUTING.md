@@ -21,6 +21,7 @@ change to Nestbox itself belongs in [KitSprout/nestbox](https://github.com/KitSp
     tools/check-public.sh --commits origin/main..HEAD  # the same on your commit messages
     for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish tools/smoke-test.sh tools/test-ha-entities.sh tools/test-ha-payload.sh tools/test-ha-link.sh tools/test-panel.sh; do sh -n "$f"; done
     for f in nestbox/rootfs/opt/nestbox/*.bash; do bash -n "$f"; done
+    node --check nestbox/rootfs/opt/nestbox/web/panel.js
     bash -n tools/check-public.sh
     bash -n tools/test-ha-supervisor.sh
     bash -n tools/test-ha-bridge.sh
@@ -48,8 +49,8 @@ Assistant with its Supervisor. A change of the app is also tried on a Home Assis
 
 - **The app's version** in `nestbox/config.yaml`, and its entry in `nestbox/CHANGELOG.md` under Added, Changed, Fixed,
   Removed or Security, when the app changes.
-- **The integration's version** in `custom_components/nestbox/manifest.json` when the integration changes (see
-  [Versions](docs/development.md#versions)).
+- **The integration's version** in `custom_components/nestbox/manifest.json` when the integration changes, and the oldest
+  version of the other side when something new needs it (see [Versions](docs/development.md#versions)).
 - **`nestbox/DOCS.md`** when the panel, an option, the updates or the folders change; **`nestbox/translations/en.yaml`**
   when an option changes.
 - **`custom_components/nestbox/translations/`**, both languages, when a text of the integration changes.

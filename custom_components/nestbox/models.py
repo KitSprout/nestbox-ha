@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 import re
 from typing import Any
 
+from awesomeversion import AwesomeVersion, AwesomeVersionException
 from homeassistant.util import dt as dt_util
 from homeassistant.util.json import JsonValueType
 
@@ -127,18 +128,11 @@ class Status:
     nestbox_version: str | None
     claude_code_version: str | None
     login: str | None
+    login_expires: datetime | None
     messages_left_unread: int | None
     pending_changes: int | None
     folders: tuple[Folder, ...] | None
     events: tuple[Event, ...] | None
-
-
-@dataclass(frozen=True)
-class Login:
-    """The login Nestbox uses."""
-
-    state: str | None
-    expires_earlier: datetime | None
 
 
 @dataclass(frozen=True)
@@ -173,11 +167,12 @@ class Payload:
     """Everything the app sends in one round."""
 
     app: AppInfo
+    # The oldest integration the app works with in full.
+    min_integration: str | None
     installed: bool
     stopping: bool
     status: Status | None
     sessions: tuple[Session, ...] | None
-    login: Login | None
     backup: Backup | None
     usage: Usage | None
     runs: Runs
@@ -192,6 +187,16 @@ class Payload:
             self,
             sessions=tuple(replace(session, title=None) for session in self.sessions),
         )
+
+
+def is_older(version: str | None, needed: str | None) -> bool:
+    """Return whether a version is below the one that is needed, as far as both tell."""
+    if not version or not needed:
+        return False
+    try:
+        return AwesomeVersion(version) < AwesomeVersion(needed)
+    except AwesomeVersionException:
+        return False
 
 
 def time_text(time: datetime | None) -> str | None:
@@ -218,11 +223,11 @@ def parse_payload(raw: dict[str, Any]) -> Payload:
     actions = raw.get("actions")
     return Payload(
         app=AppInfo(slug, _string(app.get("version")) or ""),
+        min_integration=_string(raw.get("min_integration")),
         installed=installed,
         stopping=_boolean(raw.get("stopping")) or False,
         status=_status(raw.get("status")),
         sessions=_rows(_object(raw.get("sessions")).get("sessions"), _session),
-        login=_login(raw.get("login")),
         backup=_backup(raw.get("backup")),
         usage=_usage(raw.get("usage")),
         runs=_runs(_object(raw.get("runs"))),
@@ -261,13 +266,15 @@ def _status(value: Any) -> Status | None:
         return None
     host = _object(value.get("host"))
     claude_code = _object(host.get("claude_code"))
+    login = _first(host.get("logins"))
     return Status(
         schema=_count(value.get("schema")),
         summary=_text(host.get("summary")),
         reason=_text(claude_code.get("reason")),
         nestbox_version=_text(host.get("nestbox_version")),
         claude_code_version=_text(claude_code.get("version")),
-        login=_text(_first(host.get("logins")).get("state")),
+        login=_text(login.get("state")),
+        login_expires=_time(_object(login.get("expires")).get("earlier")),
         messages_left_unread=_count(_object(host.get("unread_messages")).get("count")),
         # Nestbox leaves the field out when it is 0.
         pending_changes=_count(value.get("pending_changes", 0)),
@@ -318,16 +325,6 @@ def _event(row: dict[str, Any]) -> Event:
         brief=_string(row.get("brief")) or "",
         needs_user=row.get("needs_user") is True,
         started_at=_time(row.get("started_at")),
-    )
-
-
-def _login(value: Any) -> Login | None:
-    if not isinstance(value, dict):
-        return None
-    login = _first(value.get("logins"))
-    return Login(
-        state=_text(login.get("state")),
-        expires_earlier=_time(_object(login.get("expires")).get("earlier")),
     )
 
 

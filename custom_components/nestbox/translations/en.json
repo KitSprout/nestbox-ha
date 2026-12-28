@@ -4,11 +4,11 @@
     "step": {
       "install": {
         "title": "Install the Nestbox app first",
-        "description": "Nestbox runs in its own app.\n\n1. [Open Nestbox in the app store]({url}) and confirm adding its repository.\n2. Select **Install**, which takes several minutes, then **Start**.\n3. Come back to this page and select **Submit**.\n\nIf this page is closed by then, select **Add** on the Nestbox card under Settings > Devices & services."
+        "description": "Nestbox runs in its own app.\n\n1. [Open Nestbox in the app store]({url}): select **Open link** on the page that comes between, then confirm adding its repository.\n2. Select **Install**, which takes several minutes, then **Start**.\n3. Come back to this page and select **Submit**.\n\nIf this page is closed by then, select **Add** on the Nestbox card under Settings > Devices & services."
       },
       "not_installed": {
         "title": "The Nestbox app is not installed yet",
-        "description": "Home Assistant finds no Nestbox app. If it is still being built, wait until its page shows **Start**.\n\n1. [Open Nestbox in the app store]({url}) and confirm adding its repository.\n2. Select **Install**, which takes several minutes, then **Start**.\n3. Come back to this page and select **Submit**.\n\nIf this page is closed by then, select **Add** on the Nestbox card under Settings > Devices & services."
+        "description": "Home Assistant finds no Nestbox app. If it is still being built, wait until its page shows **Start**.\n\n1. [Open Nestbox in the app store]({url}): select **Open link** on the page that comes between, then confirm adding its repository.\n2. Select **Install**, which takes several minutes, then **Start**.\n3. Come back to this page and select **Submit**.\n\nIf this page is closed by then, select **Add** on the Nestbox card under Settings > Devices & services."
       },
       "start": {
         "title": "Start {app}",
@@ -41,6 +41,7 @@
     "abort": {
       "already_configured": "This Nestbox app is already set up.",
       "app_not_running": "The Nestbox app is installed but does not run. Start it under Settings > Apps, then add this integration again.",
+      "app_too_old": "The app {app} has version {version}; this integration needs {needed} or later. Update the app on [its page]({url}). Then select **Add** on the Nestbox card under Settings > Devices & services, or add this integration again.",
       "invalid_discovery": "This offer does not come from an installed Nestbox app.",
       "not_supported": "This integration needs Home Assistant OS, which can run apps. Nestbox also runs on Linux and macOS: {url}",
       "start_failed": "The Nestbox app is installed but does not run. The reason:\n\n{reason}\n\nThe app's log is on [its page]({url}). Add this integration again to start the app once more.",
@@ -349,11 +350,11 @@
   "issues": {
     "setup_unfinished": {
       "title": "Finish setting up {app}",
-      "description": "Nestbox is not set up yet.\n\n1. Open the [Nestbox panel]({panel}), follow the steps there and sign in to Claude.\n2. Add your first folder: in the Claude app, under Code > Devices and your Home Assistant host, choose `nestbox-entry`, write \"add /config\" or another path, and approve it. Or press `Ctrl+C` twice in the panel for a shell and run `nestbox add` with the folder's path."
+      "description": "Nestbox is not set up yet.\n\n1. Open the [Nestbox panel]({panel}), follow the steps there and sign in to Claude.\n2. Add your first folder: in the Claude app, under Code > Devices and your Home Assistant host, choose `nestbox-entry`, write \"add /config\" or another path, and approve it. Or click the line at the top of the panel, then **+ Add a folder**."
     },
     "no_folder": {
       "title": "Add a folder to {app}",
-      "description": "Nestbox is set up, but the only folder on its list is `entry`, which is Nestbox's own. To add your first folder, choose `nestbox-entry` in the Claude app, under Code > Devices and your Home Assistant host, write \"add /config\" or another path, and approve it. Or press `Ctrl+C` twice in the [Nestbox panel]({panel}) for a shell and run `nestbox add` with the folder's path.\n\nIf you need no other folder, ignore this repair."
+      "description": "Nestbox is set up, but the only folder on its list is `entry`, which is Nestbox's own. To add your first folder, choose `nestbox-entry` in the Claude app, under Code > Devices and your Home Assistant host, write \"add /config\" or another path, and approve it. Or click the line at the top of the [Nestbox panel]({panel}), then **+ Add a folder**.\n\nIf you need no other folder, ignore this repair."
     },
     "login_invalid": {
       "title": "{app} is not signed in to Claude",
@@ -361,7 +362,7 @@
     },
     "login_refused": {
       "title": "Claude refuses Remote Control to {app}",
-      "description": "Nestbox is signed in to Claude, but the sign-in is refused for Remote Control, so your folders are not in the Claude app. This is about trusted devices or the rules of your organization.\n\n1. Open the [Nestbox panel]({panel}) and sign in again from a device you trust: a new window, with **+**, asks for it once. Later, press `Ctrl+C` twice there for a shell and run `nestbox login renew`.\n2. If it is refused again, ask the administrator of your organization.\n\nThis repair closes once Nestbox's own folder `entry` is online."
+      "description": "Nestbox is signed in to Claude, but the sign-in is refused for Remote Control, so your folders are not in the Claude app. This is about trusted devices or the rules of your organization.\n\n1. Open the [Nestbox panel]({panel}) and sign in again from a device you trust: a new window, with **+**, asks for it once. Later, select **$** there for a shell and run `nestbox login renew`.\n2. If it is refused again, ask the administrator of your organization.\n\nThis repair closes once Nestbox's own folder `entry` is online."
     },
     "app_outdated": {
       "title": "{app} sends no data",
@@ -417,7 +418,7 @@
           "removed": "The entry of {app} was removed with its device and entities."
         },
         "abort": {
-          "how_to_install": "1. [Open Nestbox in the app store]({url}) and confirm adding its repository if Home Assistant asks.\n2. Select **Install**, which takes several minutes, then **Start**.\n3. Open the [Nestbox panel]({panel}) and set Nestbox up there, as on a new system.\n\nThis repair closes by itself once the app is installed."
+          "how_to_install": "1. [Open Nestbox in the app store]({url}): select **Open link** on the page that comes between, then confirm adding its repository if Home Assistant asks.\n2. Select **Install**, which takes several minutes, then **Start**.\n3. Open the [Nestbox panel]({panel}) and set Nestbox up there, as on a new system.\n\nThis repair closes by itself once the app is installed."
         }
       }
     },
@@ -438,10 +439,18 @@
           "set_up": "The app {slug} has an entry now. Its device and entities appear within a minute."
         },
         "abort": {
-          "not_set_up": "The app {slug} got no entry: it does not run, is not installed any more, or the Supervisor did not answer. Start the app if it is stopped, then add the integration Nestbox for it under Settings > Devices & services.",
+          "not_set_up": "The app {slug} got no entry: it does not run, needs an update, is not installed any more, or the Supervisor did not answer. Update the app, or start it if it is stopped, then add the integration Nestbox for it under Settings > Devices & services.",
           "ignored": "This repair is ignored. You can still set up the app {slug}: add the integration Nestbox under Settings > Devices & services."
         }
       }
+    },
+    "app_too_old": {
+      "title": "{app} needs an update",
+      "description": "The app {app} has version {version}; the integration Nestbox needs {needed} or later. Update the app on [its page]({page})."
+    },
+    "integration_too_old": {
+      "title": "The integration Nestbox needs an update",
+      "description": "The integration Nestbox has version {version}; the app {app} needs {needed} or later. Update the integration in the Marketplace, then restart Home Assistant."
     }
   },
   "services": {

@@ -500,7 +500,7 @@ async def test_the_menu_of_folders(
     assert limits.items() <= before["fields"]["timeout"]["selector"]["number"].items()
     assert after["fields"]["prompt"]["required"]
 
-    second = {"app": {"slug": "local_nestbox", "version": "0.2.3.2"}}
+    second = {"app": {"slug": "local_nestbox", "version": "0.4.1"}}
     one = folders(("entry", "entry"), ("lab", "lab")) | second
     assert await post(client, one) == 200
     assert await selector(hass, "run") == menu("docs", "entry", "lab")

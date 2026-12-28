@@ -4,11 +4,11 @@
     "step": {
       "install": {
         "title": "請先安裝 Nestbox app",
-        "description": "Nestbox 在自己的 app 中執行。\n\n1. [在 app 商店開啟 Nestbox]({url})，並確認加入它的儲存庫。\n2. 按**安裝**（需要數分鐘），再按**啟動**。\n3. 回到此頁，按**傳送**。\n\n如果此頁已關閉，請到「設定 > 裝置與服務」，在 Nestbox 卡片按**增加**。"
+        "description": "Nestbox 在自己的 app 中執行。\n\n1. [在 app 商店開啟 Nestbox]({url})：在中間出現的頁面按 **Open link**，再確認加入它的儲存庫。\n2. 按**安裝**（需要數分鐘），再按**啟動**。\n3. 回到此頁，按**傳送**。\n\n如果此頁已關閉，請到「設定 > 裝置與服務」，在 Nestbox 卡片按**增加**。"
       },
       "not_installed": {
         "title": "還沒有安裝 Nestbox app",
-        "description": "Home Assistant 找不到 Nestbox app。如果還在建置，請等到 app 頁面出現「啟動」。\n\n1. [在 app 商店開啟 Nestbox]({url})，並確認加入它的儲存庫。\n2. 按**安裝**（需要數分鐘），再按**啟動**。\n3. 回到此頁，按**傳送**。\n\n如果此頁已關閉，請到「設定 > 裝置與服務」，在 Nestbox 卡片按**增加**。"
+        "description": "Home Assistant 找不到 Nestbox app。如果還在建置，請等到 app 頁面出現「啟動」。\n\n1. [在 app 商店開啟 Nestbox]({url})：在中間出現的頁面按 **Open link**，再確認加入它的儲存庫。\n2. 按**安裝**（需要數分鐘），再按**啟動**。\n3. 回到此頁，按**傳送**。\n\n如果此頁已關閉，請到「設定 > 裝置與服務」，在 Nestbox 卡片按**增加**。"
       },
       "start": {
         "title": "啟動 {app}",
@@ -41,6 +41,7 @@
     "abort": {
       "already_configured": "這個 Nestbox app 已經設定過了。",
       "app_not_running": "Nestbox app 已安裝但沒有執行。請到「設定 > 應用程式」啟動，再新增一次這個整合。",
+      "app_too_old": "{app} app 的版本是 {version}，這個整合需要 {needed} 以上。請到 [app 頁面]({url})更新，再到「設定 > 裝置與服務」，在 Nestbox 卡片按**增加**，或再新增一次這個整合。",
       "invalid_discovery": "這個設定提示不是來自已安裝的 Nestbox app。",
       "not_supported": "這個整合需要能執行 app 的 Home Assistant OS。Nestbox 也能在 Linux 與 macOS 上執行：{url}",
       "start_failed": "Nestbox app 已安裝但沒有執行。原因：\n\n{reason}\n\n日誌在 [app 頁面]({url})。再新增一次這個整合即可重新啟動 app。",
@@ -349,11 +350,11 @@
   "issues": {
     "setup_unfinished": {
       "title": "完成 {app} 的設定",
-      "description": "Nestbox 尚未設定。\n\n1. 開啟 [Nestbox 面板]({panel})，依畫面上的步驟操作，並登入 Claude。\n2. 加入第一個資料夾：在 Claude app 的「Code > Devices」選擇你的 Home Assistant 主機底下的 `nestbox-entry`，輸入「加入 /config」或其他路徑，再核准。也可以在面板按兩次 `Ctrl+C` 進入命令列，執行 `nestbox add` 加上資料夾路徑。"
+      "description": "Nestbox 尚未設定。\n\n1. 開啟 [Nestbox 面板]({panel})，依畫面上的步驟操作，並登入 Claude。\n2. 加入第一個資料夾：在 Claude app 的「Code > Devices」選擇你的 Home Assistant 主機底下的 `nestbox-entry`，輸入「加入 /config」或其他路徑，再核准。也可以點面板最上面那一行，再按 **+ Add a folder**。"
     },
     "no_folder": {
       "title": "為 {app} 加入資料夾",
-      "description": "Nestbox 已設定完成，但清單中只有 `entry`，這是 Nestbox 自己的資料夾。要加入第一個資料夾，請在 Claude app 的「Code > Devices」選擇你的 Home Assistant 主機底下的 `nestbox-entry`，輸入「加入 /config」或其他路徑，再核准。也可以在 [Nestbox 面板]({panel})按兩次 `Ctrl+C` 進入命令列，執行 `nestbox add` 加上資料夾路徑。\n\n如果不需要其他資料夾，請忽略這個修復提示。"
+      "description": "Nestbox 已設定完成，但清單中只有 `entry`，這是 Nestbox 自己的資料夾。要加入第一個資料夾，請在 Claude app 的「Code > Devices」選擇你的 Home Assistant 主機底下的 `nestbox-entry`，輸入「加入 /config」或其他路徑，再核准。也可以點 [Nestbox 面板]({panel})最上面那一行，再按 **+ Add a folder**。\n\n如果不需要其他資料夾，請忽略這個修復提示。"
     },
     "login_invalid": {
       "title": "{app} 沒有登入 Claude",
@@ -361,7 +362,7 @@
     },
     "login_refused": {
       "title": "Claude 拒絕 {app} 使用 Remote Control",
-      "description": "Nestbox 已登入 Claude，但這個登入無法用於 Remote Control，因此你的資料夾不會出現在 Claude app。這與受信任的裝置或組織的規定有關。\n\n1. 開啟 [Nestbox 面板]({panel})，使用你信任的裝置重新登入：按 **+** 開新視窗時會詢問一次。之後請在面板按兩次 `Ctrl+C` 進入命令列，執行 `nestbox login renew`。\n2. 如果仍被拒絕，請洽你組織的管理員。\n\nNestbox 自己的資料夾 `entry` 上線後，這個修復提示會自動消失。"
+      "description": "Nestbox 已登入 Claude，但這個登入無法用於 Remote Control，因此你的資料夾不會出現在 Claude app。這與受信任的裝置或組織的規定有關。\n\n1. 開啟 [Nestbox 面板]({panel})，使用你信任的裝置重新登入：按 **+** 開新視窗時會詢問一次。之後請在面板按 **$** 進入命令列，執行 `nestbox login renew`。\n2. 如果仍被拒絕，請洽你組織的管理員。\n\nNestbox 自己的資料夾 `entry` 上線後，這個修復提示會自動消失。"
     },
     "app_outdated": {
       "title": "{app} 沒有送來資料",
@@ -417,7 +418,7 @@
           "removed": "已移除 {app} 的整合設定，連同裝置與實體。"
         },
         "abort": {
-          "how_to_install": "1. [在 app 商店開啟 Nestbox]({url})；如果 Home Assistant 詢問，請確認加入它的儲存庫。\n2. 按**安裝**（需要數分鐘），再按**啟動**。\n3. 開啟 [Nestbox 面板]({panel})設定 Nestbox，步驟與全新安裝相同。\n\n安裝 app 後，這個修復提示會自動消失。"
+          "how_to_install": "1. [在 app 商店開啟 Nestbox]({url})：在中間出現的頁面按 **Open link**；如果 Home Assistant 詢問，請確認加入它的儲存庫。\n2. 按**安裝**（需要數分鐘），再按**啟動**。\n3. 開啟 [Nestbox 面板]({panel})設定 Nestbox，步驟與全新安裝相同。\n\n安裝 app 後，這個修復提示會自動消失。"
         }
       }
     },
@@ -438,10 +439,18 @@
           "set_up": "已為 {slug} app 新增整合設定。它的裝置與實體會在一分鐘內出現。"
         },
         "abort": {
-          "not_set_up": "沒有為 {slug} app 新增設定：app 沒有執行、已經移除，或 Supervisor 沒有回應。如果 app 已停止，請先啟動，再到「設定 > 裝置與服務」為它新增 Nestbox 整合。",
+          "not_set_up": "沒有為 {slug} app 新增設定：app 沒有執行、需要更新、已經移除，或 Supervisor 沒有回應。請先更新 app，或在它停止時啟動，再到「設定 > 裝置與服務」為它新增 Nestbox 整合。",
           "ignored": "已忽略這個修復提示。之後仍可設定 {slug} app：到「設定 > 裝置與服務」新增 Nestbox 整合。"
         }
       }
+    },
+    "app_too_old": {
+      "title": "{app} 需要更新",
+      "description": "{app} app 的版本是 {version}，Nestbox 整合需要 {needed} 以上。請到 [app 頁面]({page})更新。"
+    },
+    "integration_too_old": {
+      "title": "Nestbox 整合需要更新",
+      "description": "Nestbox 整合的版本是 {version}，{app} app 需要 {needed} 以上。請到 Marketplace 更新整合，再重新啟動 Home Assistant。"
     }
   },
   "services": {

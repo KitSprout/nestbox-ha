@@ -1,6 +1,7 @@
 {
   "protocol": 1,
-  "app": {"slug": "44225ccf_nestbox", "version": "0.2.3.2"},
+  "min_integration": "0.4.1",
+  "app": {"slug": "44225ccf_nestbox", "version": "0.4.1"},
   "interval": 30,
   "installed": true,
   "stopping": false,
@@ -13,7 +14,12 @@
       "observed_at": "2026-12-24T10:00:00Z",
       "claude_code": {"state": "ok", "reason": "", "version": "2.1.352"},
       "keeper": {"state": "running", "since": "2026-12-20T08:00:00Z"},
-      "logins": [{"state": "valid"}],
+      "logins": [
+        {
+          "state": "valid",
+          "expires": {"earlier": "2027-01-10T06:00:00Z", "later": "2027-01-12T06:00:00Z"}
+        }
+      ],
       "unread_messages": {"count": 2},
       "start_at_boot": true
     },
@@ -174,20 +180,6 @@
         "context": null
       }
     ]
-  },
-  "login": {
-    "schema": 1,
-    "host": "example-host",
-    "logins": [
-      {
-        "state": "valid",
-        "expires": {"earlier": "2027-01-10T06:00:00Z", "later": "2027-01-12T06:00:00Z"},
-        "source": "credentials",
-        "observed_at": "2026-12-24T09:55:00Z",
-        "account_changed": false
-      }
-    ],
-    "renewing": false
   },
   "backup": {
     "schema": 1,

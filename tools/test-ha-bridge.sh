@@ -18,7 +18,7 @@ work=$(mktemp -d)
 fake=
 count=0
 bad=0
-self='{"slug":"44225ccf_nestbox","version":"0.2.3.2"}'
+self='{"slug":"44225ccf_nestbox","version":"0.4.1"}'
 
 cleanup() {
   docker rm -f "$box" >/dev/null 2>&1
@@ -42,7 +42,6 @@ cat > "$work/app/nestbox" <<'STANDIN'
 case "$*" in
   "status --json") cat /test/answers/status.json ;;
   "sessions --limit 0 --json") cat /test/answers/sessions.json ;;
-  "login --json") cat /test/answers/login.json ;;
   "backup --json") cat /test/answers/backup.json ;;
   "usage history --limit 1 --json") cat /test/answers/usage.json ;;
   "settings --json")
@@ -235,7 +234,7 @@ app
 within 10 "the data" pushed 3
 now "the data are not whole" last_push '.protocol == 1 and .app.slug == "44225ccf_nestbox" and .interval == 1
   and .installed and (.stopping | not) and .status.host.name == "example-host" and .sessions.total == 2
-  and (.login.logins | length) == 1 and .backup.keep_count == 7 and .usage.records[0].id == 40
+  and .status.host.logins[0].expires.earlier == "2027-01-10T00:00:00Z" and .min_integration and .backup.keep_count == 7 and .usage.records[0].id == 40
   and .runs == {enabled: true, running: 0, queued: 0} and .actions == []'
 now "the entities are not the app's" last_push "([.entities[].entity_id] | sort) == $ids"
 put nestbox-down 1

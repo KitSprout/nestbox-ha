@@ -125,27 +125,25 @@ async def test_no_silence_after_unloading(
     assert "has sent no data" not in caplog.text
 
 
-async def test_last_good_parts(
+async def test_folders_are_kept(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
     config_entry: MockConfigEntry,
 ) -> None:
-    """A part that was not read keeps its last value beside the newest data."""
+    """The names of the folders stay while Nestbox gives no status."""
     client = await start(hass, hass_client, config_entry)
-    assert await post(client, load_payload()) == 200
     hub = config_entry.runtime_data
-    first = hub.data
-    assert hub.last_good == first
+    assert hub.folders is None
+    assert await post(client, load_payload()) == 200
+    names = hub.folders
+    assert names is not None
+    assert "entry" in names
     assert await post(client, load_payload("payload_no_status")) == 200
     assert hub.data.status is None
-    for part in ("status", "sessions", "login", "backup", "usage"):
-        assert getattr(hub.last_good, part) == getattr(first, part)
-    assert hub.last_good.runs == hub.data.runs
-    assert hub.last_good.runs != first.runs
-    payload = load_payload()
-    payload["usage"]["records"][0]["state"] = "unavailable"
-    assert await post(client, payload) == 200
-    assert hub.last_good.usage == first.usage
+    assert hub.folders == names
+    # A status whose folders cannot be read says that they are not known.
+    assert await post(client, _folders("unknown")) == 200
+    assert hub.folders is None
 
 
 def _part(name: str, value: Any) -> dict[str, Any]:
@@ -269,7 +267,7 @@ async def test_other_folder_and_app_stay(
     dev = make_entry("local_nestbox", "Nestbox (dev)")
     client = await start(hass, hass_client, config_entry, dev)
     both = folders(("foo", "foo"), ("Foo", "foo_2"))
-    second = both | {"app": {"slug": "local_nestbox", "version": "0.2.3.2"}}
+    second = both | {"app": {"slug": "local_nestbox", "version": "0.4.1"}}
     assert await post(client, both) == 200
     assert await post(client, second) == 200
     others = registered(hass, dev)

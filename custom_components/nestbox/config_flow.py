@@ -27,7 +27,8 @@ from .app import (
     async_wait_for,
     find_apps,
 )
-from .const import CONF_SESSION_TITLES, CONF_SLUG, DOMAIN
+from .const import CONF_SESSION_TITLES, CONF_SLUG, DOMAIN, MIN_APP
+from .models import is_older
 
 NESTBOX_URL = "https://github.com/KitSprout/nestbox"
 
@@ -115,6 +116,7 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
         # The app's own offer may be open beside this; it goes with the entry.
         await self.async_set_unique_id(app.slug, raise_on_progress=False)
         self._abort_if_unique_id_configured()
+        self._abort_if_too_old(app)
         if app.state == STATE_STARTED:
             return self._create_entry(app)
         self._app = app
@@ -191,6 +193,7 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         if app is None:
             return self.async_abort(reason="invalid_discovery")
+        self._abort_if_too_old(app)
         if app.state != STATE_STARTED:
             return self.async_abort(reason="app_not_running")
         if user_input is not None:
@@ -204,6 +207,20 @@ class NestboxConfigFlow(ConfigFlow, domain=DOMAIN):
         """Make the entry of an app the user adds from a repair."""
         await self.async_set_unique_id(data[CONF_SLUG], raise_on_progress=False)
         return await self.async_step_confirm_discovery({})
+
+    @callback
+    def _abort_if_too_old(self, app: FoundApp) -> None:
+        """End the setup of an app that has to be updated first."""
+        if is_older(app.version, MIN_APP):
+            raise AbortFlow(
+                "app_too_old",
+                {
+                    "app": app.name,
+                    "version": app.version,
+                    "needed": MIN_APP,
+                    "url": f"/config/app/{app.slug}/info",
+                },
+            )
 
     async def _async_find_apps(self) -> list[FoundApp]:
         """Return the installed Nestbox apps, or end the setup."""

@@ -18,7 +18,7 @@ from custom_components.nestbox.app import (
 
 from .common import supervisor
 
-READY = FoundApp(STORE_SLUG, "Nestbox", "started")
+READY = FoundApp(STORE_SLUG, "Nestbox", "started", "0.4.1")
 
 
 def test_store_slug_comes_from_the_repository() -> None:
@@ -35,11 +35,12 @@ async def test_finds_every_nestbox_app(hass: HomeAssistant) -> None:
         ("local_nestbox", "Nestbox (dev)", "error"),
         ("core_ssh", "Terminal", "started"),
         ("a0d7b954_nestbox_tools", "Tools", "started"),
-    ):
+    ) as fake:
+        fake.versions["32eb3618_nestbox"] = None
         assert await find_apps(hass) == [
-            FoundApp("44225ccf_nestbox", "Nestbox", "started"),
-            FoundApp("32eb3618_nestbox", "Nestbox", "stopped"),
-            FoundApp("local_nestbox", "Nestbox (dev)", "error"),
+            FoundApp("44225ccf_nestbox", "Nestbox", "started", "0.4.1"),
+            FoundApp("32eb3618_nestbox", "Nestbox", "stopped", ""),
+            FoundApp("local_nestbox", "Nestbox (dev)", "error", "0.4.1"),
         ]
 
 

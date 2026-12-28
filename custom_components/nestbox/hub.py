@@ -2,7 +2,7 @@
 
 import asyncio
 from collections.abc import Callable, Mapping
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from datetime import datetime
 from typing import Any
 
@@ -59,10 +59,9 @@ class NestboxHub:
         self.slug: str = entry.data[CONF_SLUG]
         self.shows_titles: bool = entry.options.get(CONF_SESSION_TITLES, True)
         self.issues = NestboxIssues(hass, entry)
-        # The newest data, and the same with each part that could not be read as it was
-        # read last.
         self.data: Payload | None = None
-        self.last_good: Payload | None = None
+        # The names of the folders, as they were read last.
+        self.folders: tuple[str, ...] | None = None
         # Whether the data are current.
         self.available = False
         self._cancel_silence: CALLBACK_TYPE | None = None
@@ -78,14 +77,6 @@ class NestboxHub:
         self._reports: dict[str, Callable[[Occurrence], None]] = {}
         # Those that wait for the app's answer to a request.
         self._waiting: set[asyncio.Future[Mapping[str, Any]]] = set()
-
-    @property
-    def folders(self) -> tuple[str, ...] | None:
-        """Return the names of the folders, as they were read last."""
-        status = self.last_good.status if self.last_good else None
-        if status is None or status.folders is None:
-            return None
-        return tuple(folder.short for folder in status.folders)
 
     async def async_open(self) -> None:
         """Take up what was known, and listen for the ends of runs."""
@@ -233,7 +224,11 @@ class NestboxHub:
         self._async_end_wait()
         before = self.data
         self.data = payload
-        self.last_good = _with_last_good(payload, self.last_good)
+        if payload.status is not None:
+            folders = payload.status.folders
+            self.folders = (
+                None if folders is None else tuple(folder.short for folder in folders)
+            )
         if payload.stopping:
             if self.available:
                 LOGGER.info("%s stops: its entities are unavailable", self.entry.title)
@@ -328,18 +323,3 @@ class NestboxHub:
         if self._known != before:
             await self._store.async_save(asdict(self._known))
         return hand_over
-
-
-def _with_last_good(payload: Payload, last: Payload | None) -> Payload:
-    """Return the data with each part that was not read as it was read last."""
-    if last is None:
-        return payload
-    usage = payload.usage
-    return replace(
-        payload,
-        status=payload.status or last.status,
-        sessions=last.sessions if payload.sessions is None else payload.sessions,
-        login=payload.login or last.login,
-        backup=payload.backup or last.backup,
-        usage=usage if usage and usage.read else last.usage or usage,
-    )

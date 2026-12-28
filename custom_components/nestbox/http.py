@@ -17,7 +17,7 @@ from homeassistant.loader import async_get_loaded_integration
 
 from .const import CONF_SLUG, DOMAIN, PROTOCOL
 from .issues import async_set_other_app
-from .models import Payload, PayloadError, ProtocolError, parse_payload
+from .models import Payload, PayloadError, ProtocolError, is_older, parse_payload
 from .takeover import async_clear_foreign_state, async_clear_left_states
 
 if TYPE_CHECKING:
@@ -59,7 +59,13 @@ class NestboxStateView(HomeAssistantView):
                 HTTPStatus.SERVICE_UNAVAILABLE,
             )
         version = async_get_loaded_integration(hass, DOMAIN).version
-        return self.json({"version": str(version), "protocol": PROTOCOL})
+        return self.json(
+            {
+                "version": str(version),
+                "protocol": PROTOCOL,
+                "too_old": is_older(version, payload.min_integration),
+            }
+        )
 
 
 @callback

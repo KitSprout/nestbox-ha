@@ -110,7 +110,7 @@ trap on_stop TERM INT
 mkdir -p "$HA_DIR/answer"
 query() {
   out=$HA_DIR/answer/$1.json; shift
-  if nb "$@" --json > "$out.new" 2>/dev/null && jq -e 'type == "object"' "$out.new" >/dev/null 2>&1; then
+  if nb_ask 30 "$@" > "$out.new"; then
     mv "$out.new" "$out"
   else
     rm -f "$out.new"; return 1
@@ -124,15 +124,14 @@ mapping=$(cat /opt/nestbox/ha-entities.jq)
 [ -s "$HA_DIR/entities.json" ] || echo '[]' > "$HA_DIR/entities.json"
 collect() {
   st=null; installed=false
-  for n in status sessions login backup usage settings; do echo null > "$HA_DIR/answer/$n.json"; done
+  for n in status sessions backup usage settings; do echo null > "$HA_DIR/answer/$n.json"; done
   if nb_installed; then
     installed=true
     if query status status; then
       st=ok
       query usage usage history --limit 1
       # Only for an integration; after one that fails the next are not asked, for the same reason.
-      query sessions sessions --limit 0 && query login login && query backup backup \
-        && query settings settings
+      query sessions sessions --limit 0 && query backup backup && query settings settings
     fi
   fi
   running=$(grep -l '"state":"running"' "$HA_RUNS"/*.json 2>/dev/null | wc -l)
@@ -143,7 +142,7 @@ collect() {
     schema_logged=1
   fi
   ctx=$(jq -n -c --argjson i "$installed" --arg r "$runs" --argjson n "$running" --argjson q "$queued" \
-    '{installed: $i, entities: true, limits: true, runs: ($r == "true"), running: $n, queued: $q}')
+    '{installed: $i, runs: ($r == "true"), running: $n, queued: $q}')
   # From files: an argument ends at 128 KB.
   if jq -n -c --slurpfile a "$HA_DIR/answer/status.json" --slurpfile b "$HA_DIR/answer/usage.json" \
       --argjson ctx "$ctx" "\$a[0] as \$st | \$b[0] as \$us | $mapping" > "$HA_DIR/entities.new" 2>/dev/null; then
@@ -169,7 +168,7 @@ hand_over() {
     --argjson n "$running" --argjson q "$queued" --argjson ac "$(ha_actions "$a/settings.json")" \
     '$self[0] + {interval: $v, installed: $i, stopping: false,
       runs: {enabled: ($r == "true"), running: $n, queued: $q}, actions: $ac}')
-  jq -n -c --slurpfile st "$a/status.json" --slurpfile se "$a/sessions.json" --slurpfile lo "$a/login.json" \
+  jq -n -c --slurpfile st "$a/status.json" --slurpfile se "$a/sessions.json" \
     --slurpfile ba "$a/backup.json" --slurpfile us "$a/usage.json" --slurpfile want "$HA_DIR/entities.json" \
     --argjson ctx "$ctx" -f /opt/nestbox/ha-payload.jq > "$HA_DIR/payload.new" \
     && mv "$HA_DIR/payload.new" "$HA_DIR/payload.json"
@@ -182,7 +181,11 @@ hand_over() {
   # another error the list stays, so that finish still marks what the app wrote.
   case $code in 200|409|426|503) rm -f "$HA_DIR/posted" "$HA_DIR/state"/*.json ;; esac
   case $code in
-    200) say "an integration in Home Assistant takes Nestbox's state and has the entities" ;;
+    200) if jq -e '.too_old == true' "$HA_DIR/push.body" >/dev/null 2>&1; then
+           say "an integration in Home Assistant has the entities, but is older than this app needs: update it"
+         else
+           say "an integration in Home Assistant takes Nestbox's state and has the entities"
+         fi ;;
     404) [ "$mode" != own ] || [ -z "$said" ] || say "no integration takes Nestbox's state any more" ;;
     409) say "the integration in Home Assistant belongs to another Nestbox app: this one writes no entities (409)" ;;
     426) say "the integration in Home Assistant does not know this app's form of the data: update it (426)" ;;

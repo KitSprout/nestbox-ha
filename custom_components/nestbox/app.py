@@ -51,6 +51,7 @@ class FoundApp:
     slug: str
     name: str
     state: str
+    version: str
 
 
 # The start of each app that is being started, by its slug. It belongs to no setup page,
@@ -73,7 +74,7 @@ async def find_apps(hass: HomeAssistant) -> list[FoundApp]:
     except SupervisorError as err:
         raise SupervisorSilentError(str(err)) from err
     return [
-        FoundApp(app.slug, app.name, str(app.state))
+        FoundApp(app.slug, app.name, str(app.state), app.version or "")
         for app in apps
         if app.slug.endswith(SLUG_ENDING)
     ]

@@ -109,6 +109,25 @@ async def test_app_has_an_entry(hass: HomeAssistant) -> None:
         fake.start.assert_not_called()
 
 
+@pytest.mark.parametrize("app", [RUNNING, STOPPED])
+async def test_app_is_too_old(hass: HomeAssistant, app: tuple[str, str, str]) -> None:
+    """An app that has to be updated first gets no entry, and is not started."""
+    with supervisor(app) as fake:
+        fake.versions[SLUG] = "0.2.3.1"
+        result = await _start(hass)
+        assert result["type"] is FlowResultType.ABORT
+        assert result["reason"] == "app_too_old"
+        for language in ("en", "zh-Hant"):
+            shown = text(result, language)
+            assert "0.2.3.1" in shown
+            assert "0.4.1" in shown
+            assert f"](/config/app/{SLUG}/info)" in shown
+        fake.start.assert_not_called()
+        fake.versions.clear()
+        if app is RUNNING:
+            _assert_entry(await _start(hass))
+
+
 SEVERAL = (
     RUNNING,
     ("32eb3618_nestbox", "Nestbox", "stopped"),

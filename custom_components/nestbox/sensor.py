@@ -178,7 +178,7 @@ MORE = (
     NestboxHostDescription(
         key="login_expires",
         device_class=SensorDeviceClass.TIMESTAMP,
-        value=lambda payload: payload.login.expires_earlier if payload.login else None,
+        value=_from_status(lambda status: status.login_expires),
     ),
     NestboxHostDescription(
         key="last_backup",

@@ -17,6 +17,10 @@ EVENT_ACTION_DONE = "nestbox_action_done"
 # The form of the data the app sends, and of the answers it gets.
 PROTOCOL = 1
 
+# The oldest app this integration works with in full. An older one asks the user to
+# update it. The app names the oldest integration in the same way, in its data.
+MIN_APP = "0.4.1"
+
 # Seconds after which data are no longer current; the app sends them every 30.
 SILENCE_LIMIT = 180
 

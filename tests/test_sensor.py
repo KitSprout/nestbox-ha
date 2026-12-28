@@ -110,14 +110,13 @@ async def test_other_parts_go_missing(
     client = await start(hass, hass_client, config_entry)
     assert await post(client, load_payload()) == 200
     before = shown(hass)
-    parts: dict[str, Any] = dict.fromkeys(("sessions", "login", "backup", "usage"))
+    parts: dict[str, Any] = dict.fromkeys(("sessions", "backup", "usage"))
     assert await post(client, load_payload() | parts) == 200
     after = shown(hass)
     assert {
         entity_id for entity_id in before if before[entity_id] != after[entity_id]
     } == {
         "sensor.nestbox_last_backup",
-        "sensor.nestbox_login_expires",
         "sensor.nestbox_reset_session",
         "sensor.nestbox_reset_weekly_all",
         "sensor.nestbox_sessions",

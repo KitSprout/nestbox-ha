@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.loader import async_get_loaded_integration
 
 from .app import (
     STATE_ERROR,
@@ -19,8 +20,8 @@ from .app import (
     find_apps,
     has_boot_issue,
 )
-from .const import APP_LIMIT, CONF_SLUG, DOMAIN, LOOK_EVERY, PROTOCOL
-from .models import Payload, Status
+from .const import APP_LIMIT, CONF_SLUG, DOMAIN, LOOK_EVERY, MIN_APP, PROTOCOL
+from .models import Payload, Status, is_older
 
 if TYPE_CHECKING:
     from .hub import NestboxConfigEntry
@@ -34,6 +35,8 @@ APP_STOPPED = "app_stopped"
 APP_MISSING = "app_missing"
 APP_OUTDATED = "app_outdated"
 OTHER_APP = "other_app"
+APP_TOO_OLD = "app_too_old"
+INTEGRATION_TOO_OLD = "integration_too_old"
 
 # What the app's data tell, and what the Supervisor tells while there are none.
 BY_DATA = (
@@ -42,6 +45,7 @@ BY_DATA = (
     LOGIN_INVALID,
     LOGIN_REFUSED,
     PROTOCOL_DIFFERS,
+    INTEGRATION_TOO_OLD,
 )
 BY_SUPERVISOR = (APP_STOPPED, APP_MISSING, APP_OUTDATED)
 
@@ -98,6 +102,7 @@ class NestboxIssues:
         """Judge by the app's data; what they do not tell stays as it is."""
         self._async_note_sign()
         self._async_set(PROTOCOL_DIFFERS, False)
+        self._async_judge_versions(payload)
         self._async_set(SETUP_UNFINISHED, not payload.installed)
         if not payload.installed:
             self._async_set(NO_FOLDER, False)
@@ -112,6 +117,25 @@ class NestboxIssues:
         if status.login in ("valid", "invalid"):
             self._async_set(LOGIN_INVALID, status.login == "invalid")
         self._async_judge_refusal(status)
+
+    @callback
+    def _async_judge_versions(self, payload: Payload) -> None:
+        """Judge whether each side is new enough for the other; both go on working."""
+        self._async_set_app_age(payload.app.version)
+        version = async_get_loaded_integration(self.hass, DOMAIN).version
+        self._async_set(
+            INTEGRATION_TOO_OLD,
+            is_older(version, payload.min_integration),
+            version=str(version),
+            needed=payload.min_integration or "",
+        )
+
+    @callback
+    def _async_set_app_age(self, version: str) -> bool:
+        """Open or close the repair of an app that is too old; return which."""
+        old = is_older(version, MIN_APP)
+        self._async_set(APP_TOO_OLD, old, version=version, needed=MIN_APP)
+        return old
 
     @callback
     def _async_judge_refusal(self, status: Status) -> None:
@@ -169,9 +193,8 @@ class NestboxIssues:
             return
         try:
             apps = await find_apps(self.hass)
-            state = next(
-                (app.state for app in apps if app.slug == self.slug), NOT_INSTALLED
-            )
+            app = next((app for app in apps if app.slug == self.slug), None)
+            state = app.state if app else NOT_INSTALLED
             self._lasted = self._lasted + LOOK_EVERY if state == self._state else 0
             self._state = state
             lasts = self._lasted >= APP_LIMIT
@@ -190,10 +213,14 @@ class NestboxIssues:
                 self._async_set(key, False)
         self._async_set(APP_MISSING, state == NOT_INSTALLED)
         self._async_set(APP_STOPPED, failed)
-        self._async_set(APP_OUTDATED, state == STATE_STARTED and lasts)
+        # An app that is too old sends nothing for that reason: one repair is enough.
+        old = self._async_set_app_age(app.version if app else "")
+        self._async_set(APP_OUTDATED, state == STATE_STARTED and lasts and not old)
 
     @callback
-    def _async_set(self, key: str, there: bool, text: str | None = None) -> None:
+    def _async_set(
+        self, key: str, there: bool, text: str | None = None, **names: str
+    ) -> None:
         """Open a repair, or close it."""
         issue_id = f"{key}_{self.entry.entry_id}"
         if not there:
@@ -215,6 +242,7 @@ class NestboxIssues:
                 "slug": self.slug,
                 "panel": f"/app/{self.slug}",
                 "page": f"/config/app/{self.slug}/info",
+                **names,
             },
         )
 
