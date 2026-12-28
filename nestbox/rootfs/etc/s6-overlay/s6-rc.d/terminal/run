@@ -3,4 +3,9 @@
 . /opt/nestbox/env.sh
 mkdir -p /run/nestbox
 rm -f /run/nestbox/ttyd.sock
-exec ttyd -i /run/nestbox/ttyd.sock -W -b /terminal -t titleFixed="nestbox" /opt/nestbox/tmux-session.sh
+# An open page loads itself anew when this has changed (nginx's nestbox.conf); it is not to ask before, as tmux keeps the
+# windows (disableLeaveAlert).
+cat /proc/sys/kernel/random/uuid > /run/nestbox/started
+# The fonts are ttyd's own list, with the panel's symbols (nginx's nestbox.conf) first.
+exec ttyd -i /run/nestbox/ttyd.sock -W -b /terminal -t titleFixed="nestbox" -t disableLeaveAlert=true \
+  -t fontFamily='Nestbox Symbols,Consolas,Liberation Mono,Menlo,Courier,monospace' /opt/nestbox/tmux-session.sh

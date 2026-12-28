@@ -1,1 +1,9 @@
 # Nothing is built here; the app is built by the Supervisor.
+
+# What Python's tools leave behind, and the files Home Assistant's test package writes.
+__pycache__/
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+tests/testing_config/

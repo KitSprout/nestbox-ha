@@ -1,0 +1,153 @@
+/* The demo's page: what it is, a tour in five steps, the panel and a phone side by side, then what everything does. The
+   colours, the type and the spaces are those of Nestbox's own site. */
+@font-face{font-family:"Schibsted Grotesk";font-weight:400 600;font-display:swap;src:url(fonts/schibsted-grotesk-latin.woff2) format("woff2")}
+@font-face{font-family:"Nestbox Symbols";font-display:swap;src:url(fonts/nestbox-symbols.woff2) format("woff2")}
+@font-face{font-family:"Source Code Pro";font-weight:400 500;font-display:swap;src:url(fonts/source-code-pro-latin.woff2) format("woff2")}
+:root{color-scheme:light;--mark:#B9582B;--accent:#854322;--page:#fff;--tint:#F6EDE3;--ink:#3A3530;--sec:#6B635C;--hair:#E8DCCF;--run:#2E8B57;--done:#22704A;--on:#fff;
+--sans:"Schibsted Grotesk",system-ui,sans-serif;--mono:Consolas,"Source Code Pro","Nestbox Symbols",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--mark:#D9703A;--accent:#E8A583;--page:#1F1C1A;--tint:#2F2620;--ink:#EDE7E0;--sec:#B9AEA4;--hair:#453930;--run:#5FBF8C;--done:#5FBF8C;--on:#1F1C1A}}
+:root:lang(zh-Hant){--sans:"Schibsted Grotesk","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:var(--page);color:var(--ink);font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.w{max-width:1200px;margin:0 auto;padding:0 24px}
+.top{background:var(--tint)}.top .w{padding-top:48px;padding-bottom:64px}
+h1{font-size:clamp(34px,4.4vw,48px);font-weight:600;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(28px,3.3vw,36px);font-weight:600;line-height:1.14;letter-spacing:-.015em;text-wrap:balance}
+h3{font-size:19px;font-weight:600;line-height:1.3}
+.lead{color:var(--sec);font-size:19px;line-height:1.5;margin-top:20px;max-width:46em}
+a{color:var(--accent);text-decoration-color:var(--mark);text-underline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+
+.head{border-bottom:1px solid var(--hair)}
+.head .w{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;min-height:72px;padding-top:10px;padding-bottom:10px}
+.brand{display:flex;align-items:center;gap:14px}.brand span{font-size:15px;color:var(--sec);padding-top:3px}
+.head img{height:28px;display:block}
+.head nav{display:flex;flex-wrap:wrap;gap:4px 28px;font-size:15px}
+.head nav a{color:var(--ink);text-decoration:none}.head nav a:hover{color:var(--accent);text-decoration:underline}
+.foot{border-top:1px solid var(--hair);font-size:14px;color:var(--sec)}.foot .w{padding-top:24px;padding-bottom:36px}
+
+/* The tour: where one is, what to do next, and what the last click did, right above the two devices */
+.tour{margin-top:36px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 32px;align-items:start;min-height:112px}
+.now h2{font-size:21px;line-height:1.3;letter-spacing:0}
+.now p{margin-top:4px;font-size:17px;max-width:46em}
+.now .say{color:var(--sec);min-height:1.55em}
+.try{list-style:none;padding:0;display:flex;gap:8px}
+.try button{width:38px;height:38px;border-radius:50%;border:2px solid var(--hair);display:grid;place-items:center;font-size:15px;font-weight:600;color:var(--sec)}
+.try button:hover{border-color:var(--mark);color:var(--ink)}
+.try .done{border-color:var(--run);color:var(--done)}
+.try .now,.try .now:hover{border-color:var(--mark);background:var(--mark);color:var(--on)}
+
+/* The two devices */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 304px;gap:28px;margin-top:20px;align-items:start}
+.browser{border-radius:12px;overflow:hidden;background:#111;color:#e1e1e1;box-shadow:0 18px 44px #0004;height:620px;display:flex;flex-direction:column}
+.ha{flex:1;display:flex;min-height:0}
+.side{flex:none;width:196px;background:#1c1c1c;font:500 14px/1 Roboto,system-ui,sans-serif;display:flex;flex-direction:column;padding-bottom:8px}
+.side .t{font-size:18px;font-weight:400;padding:20px 16px;border-bottom:1px solid #2e2e2e;margin-bottom:8px}
+.side div:not(.t){display:flex;align-items:center;gap:16px;height:44px;margin:0 5px;padding:0 12px;border-radius:4px}
+.side svg{width:22px;height:22px;fill:#9b9b9b;flex:none}
+.side .on{background:#182b32;color:#009ac7}.side .on svg{fill:#009ac7}
+.side .sp{flex:1}
+.side .av{width:26px;height:26px;border-radius:9px;background:#b3e5fc;color:#111;display:grid;place-items:center;margin-left:-2px}
+.term{flex:1;min-width:0;background:#2b2b2b;color:#d4d4d4;font:400 14px/1.36 var(--mono);display:flex;flex-direction:column;position:relative;padding:6px 8px;outline-offset:-3px}
+.line{display:flex;align-items:center;gap:10px;width:100%;white-space:nowrap;overflow:hidden;min-height:26px;flex:none}
+.line::before{content:"";width:14px;height:1px;background:#6a6a6a;flex:none}.line::after{content:"";flex:1;height:1px;background:#6a6a6a}
+.line img{width:16px;height:16px}
+.line b{color:#fff}
+.g{color:#5fb760}.y{color:#d9b25f}.r{color:#ef6b6b}.d{color:#979797}.bl{color:#8fbcdf}
+.body{flex:1;min-height:0;display:grid;gap:1px;background:#4e4e4e}
+.pane{background:#2b2b2b;min-width:0;min-height:0;display:flex;flex-direction:column;cursor:text;overflow:hidden}
+.many .pane.on{box-shadow:inset 0 2px 0 #0087af}
+.out{flex:1;min-height:0;overflow-y:auto;padding:8px 4px;overflow-wrap:anywhere}
+.cc{display:flex;gap:16px;margin-bottom:14px}.cc svg{width:62px;height:46px;flex:none;fill:#d98b8b}.cc b{color:#fff}
+.msg{margin:0 0 12px;padding-left:18px;text-indent:-18px;white-space:pre-line}
+.ask{border:1px solid #6a6a6a;border-radius:4px;padding:8px 10px;margin:0 0 12px}
+.ask button{display:block;padding:3px 6px;margin-top:3px}.ask button:hover,.ask button:focus-visible{background:#0087af;color:#fff}
+.in{border-top:1px solid #8a8a8a;border-bottom:1px solid #8a8a8a;padding:5px 2px;flex:none}
+.in button{color:#9a9a9a;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.in button:hover{color:#fff}
+.mode{color:#e8c84a;padding:5px 14px 8px;flex:none;white-space:nowrap;overflow:hidden}
+.bar{display:flex;align-items:center;background:#363636;margin-top:8px;flex:none;min-height:26px}
+.wins{display:flex;min-width:0;flex:1;overflow-x:auto;scrollbar-width:none}
+.bar button{padding:3px 8px;white-space:nowrap;min-height:26px}
+.bar .on{background:#0087af;color:#fff;font-weight:700;display:flex}.bar .on .x{padding-left:2px}
+.btns{display:flex;gap:7px;flex:none;padding-left:8px;background:#2b2b2b}
+.btns button{font-weight:700;color:#fff;background:#0087af;text-align:center;min-width:28px}.btns .k{background:#5c5c5c}
+.over{position:absolute;inset:30px 8px 38px;padding-top:12px;display:grid;pointer-events:none;overflow:auto}
+.box{pointer-events:auto;background:#2b2b2b;border:1px solid #d4d4d4;padding:9px 3px 5px;margin:auto;min-width:200px;max-width:100%;position:relative}
+.box.menu{margin:auto 0 0 auto}
+.box .cap{position:absolute;top:-.72em;left:8px;background:#2b2b2b;padding:0 6px;white-space:nowrap}
+.box button{display:flex;justify-content:space-between;gap:24px;width:100%;padding:0 8px;white-space:nowrap}
+.box button:hover,.box button:focus-visible{background:#0087af;color:#fff;outline:0}
+.box button:hover .d,.box button:focus-visible .d{color:#fff}
+.box hr{border:0;border-top:1px solid #6a6a6a;margin:3px 0}
+.box p{padding:1px 10px;white-space:pre-wrap}
+.ov{white-space:pre;padding:4px 14px;max-height:100%;overflow:auto;cursor:pointer}
+.ov button{display:block;padding:0;white-space:pre}
+/* A bar of ten cells, drawn: the characters for it are higher than a line in many fonts. */
+.meter{display:inline-block;width:10ch;height:1.36em;vertical-align:top;background:linear-gradient(#d4d4d4 0 0) 0 0/calc(var(--full)*1ch) 100% no-repeat,radial-gradient(circle,#8d8d8d 26%,transparent 30%) 0 0/3px 3px}
+.ov b{color:#fff}.ov img{width:16px;height:16px;vertical-align:-3px}
+.box input{font:inherit;background:#1c1c1c;color:#fff;border:1px solid #8a8a8a;padding:5px 8px;display:block;width:280px;max-width:calc(100% - 20px);margin:6px 10px}.box input:focus{outline:0;border-color:#0087af}
+.row{display:flex;gap:6px;padding:4px 10px 6px}.box .row button{width:auto;background:#5c5c5c;color:#fff;padding:4px 12px}.box .row button:first-child{background:#0087af}
+
+/* The phone */
+.phone{height:620px;border-radius:44px;background:#0d0d0d;padding:11px;box-shadow:0 18px 44px #0004;width:304px;margin:0 auto}
+.app:focus{outline:0}
+.long{font-style:normal}
+.app{--a-bg:#f7f5f0;--a-card:#fff;--a-ink:#28261f;--a-sec:#6b6860;--a-line:#e6e2d8;--a-hot:#c6613f;
+height:100%;border-radius:34px;overflow:hidden;background:var(--a-bg);color:var(--a-ink);display:flex;flex-direction:column;font:400 15px/1.42 system-ui,sans-serif;position:relative}
+.stat{display:flex;justify-content:space-between;padding:10px 24px 2px;font-size:13px;font-weight:600;flex:none}
+.bar2{display:flex;align-items:center;gap:6px;padding:6px 14px 10px;border-bottom:1px solid var(--a-line);flex:none;min-height:52px}
+.bar2 b{font-weight:600;font-size:16px;line-height:1.2;display:block}.bar2 small,.app small{color:var(--a-sec);font-size:12.5px;display:block}
+.back{border-radius:12px;font-size:24px;line-height:1;width:36px;height:40px;text-align:center;flex:none}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 14px}
+.app h4{font:600 13px/1.3 system-ui,sans-serif;color:var(--a-sec);margin:14px 2px 6px}.app h4:first-child{margin-top:2px}
+.list{background:var(--a-card);border:1px solid var(--a-line);border-radius:14px;overflow:hidden}
+.list button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;min-height:50px;border-top:1px solid var(--a-line)}
+.list button:first-child{border-top:0}.list button:hover{background:var(--a-bg)}
+.list span{min-width:0;flex:1;overflow-wrap:anywhere}
+.dot{width:9px;height:9px;border-radius:50%;background:#46a067;flex:none}.dot.wait{background:var(--a-hot)}.dot.idle{background:#c9c5ba}
+.new{flex:none;font:600 11.5px/1 system-ui,sans-serif;background:#b04a28;color:#fff;border-radius:9px;padding:4px 8px}
+.none{color:var(--a-sec);font-size:14px;padding:2px}
+.you{background:#e9e4d8;border-radius:16px;padding:9px 13px;margin:0 0 12px auto;width:fit-content;max-width:86%}
+.cl{margin:0 0 12px;white-space:pre-line}
+.perm{background:var(--a-card);border:1px solid var(--a-hot);border-radius:14px;padding:12px;margin-bottom:12px}
+.perm div{display:flex;gap:8px;margin-top:10px}.perm button{flex:1;text-align:center;padding:9px;border-radius:10px;border:1px solid var(--a-line);font-weight:600}
+.perm button:first-child{background:var(--a-ink);color:#fff;border-color:var(--a-ink)}
+.write{flex:none;padding:8px 12px 20px}
+.write button,.write p{display:block;width:100%;background:var(--a-card);border:1px solid var(--a-line);border-radius:22px;padding:11px 16px;font-size:14px;color:var(--a-sec)}
+.write button{color:var(--a-ink)}.write button:hover{border-color:var(--a-hot)}
+.push{position:absolute;top:34px;left:10px;right:10px;background:var(--a-ink);color:#fff;border-radius:16px;padding:11px 14px;box-shadow:0 8px 24px #0004;z-index:2}
+.push small{color:#d3cfc4}
+.hot{animation:hot 1.8s ease-in-out infinite}
+@keyframes hot{50%{box-shadow:0 0 0 4px #d9703a88}}
+/* In a list or a box the light is inside: around it, its container would cut it off. */
+.list .hot,.box .hot,.line.hot,.in .hot{animation-name:hotin;box-shadow:inset 0 0 0 2px #d9703a}
+.list button.hot{background:#fbeee6;border-top-color:transparent}
+.list button.hot:first-child{border-radius:13px 13px 0 0}.list button.hot:last-child{border-radius:0 0 13px 13px}.list button.hot:only-child{border-radius:13px}
+.arrived{animation:arrived 1.4s ease-out}
+@keyframes arrived{0%,35%{background:#d9703a}}
+@keyframes hotin{50%{box-shadow:inset 0 0 0 2px #d9703a66}}
+@media (prefers-reduced-motion:reduce){.hot{animation:none;box-shadow:0 0 0 3px #d9703a88}.list .hot,.box .hot,.line.hot,.in .hot,.arrived{animation:none}}
+.under{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;margin-top:14px;font-size:15px;color:var(--sec)}
+.under button{color:var(--accent);text-decoration:underline var(--mark);text-underline-offset:3px}
+
+/* How to install it */
+.inst .w{display:grid;grid-template-columns:minmax(0,1fr) 616px;gap:56px;align-items:start}
+.steps{display:grid;gap:28px}
+.step{border-top:1px solid var(--hair);padding-top:20px}.step:first-child{border-top:0;padding-top:0}
+.step h3{display:flex;align-items:center;gap:12px}.step h3 i{font-style:normal;color:var(--accent);font-size:17px}
+.step h3 small{font:600 12px/1 var(--sans);color:var(--accent);border:1.5px solid var(--mark);border-radius:999px;padding:4px 9px}
+.sec .step p{font-size:15px;margin-top:10px}
+.go{display:inline-block;margin-top:14px;padding:10px 18px;border-radius:8px;background:var(--mark);color:var(--on);font-size:15px;font-weight:600;text-decoration:none}
+.go:hover{background:var(--accent);color:var(--page)}
+/* What everything does */
+.sec .w{padding-top:88px;padding-bottom:88px}.band{background:var(--tint)}
+.sec p{margin-top:12px;max-width:42em;color:var(--sec)}
+.scrollx{overflow-x:auto;margin-top:20px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:17px}
+th,td{text-align:left;vertical-align:top;padding:11px 18px 11px 0;border-bottom:1px solid var(--hair)}
+th{font-weight:600;color:var(--sec);font-size:15px}td:first-child{font-weight:600;width:27%}
+code,kbd{font:400 .92em "Source Code Pro",ui-monospace,monospace}
+kbd{border:1px solid var(--hair);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--page);white-space:nowrap}
+@media (max-width:1040px){.tour{position:sticky;top:0;z-index:3;background:var(--tint);padding:10px 0}.stage [data-a]{scroll-margin-top:190px}.stage,.inst .w{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.side{display:none}.tour{grid-template-columns:minmax(0,1fr);min-height:0;gap:8px}.try{grid-row:1}.try button{width:30px;height:30px}.now p{font-size:15px;line-height:1.4}.long{display:none}.phone{max-width:100%}.w{padding:0 16px}}

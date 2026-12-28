@@ -1,0 +1,45 @@
+configuration:
+  entry_folder:
+    name: Entry 資料夾
+    description: >-
+      Nestbox 自己的資料夾，可以在 Claude app 中請 Nestbox 進行變更。留空時存放在 app 的私有資料中（/data/nestbox-entry）。只在第一次設定時使用。
+  terminal_folder:
+    name: 面板的起始資料夾
+    description: >-
+      Claude 在面板中啟動時所在的資料夾。Claude 在這裡建立的檔案（例如 CLAUDE.md）不會寫入下方的資料夾。
+  extra_folders:
+    name: Claude 可以使用的其他資料夾
+    description: >-
+      面板中的 Claude 也能讀取與編輯這些資料夾，不必逐一詢問每個檔案，與起始資料夾相同（--add-dir）；列入清單即表示信任該資料夾。/config 是 Home Assistant 的設定資料夾。請使用絕對路徑，不存在的資料夾會略過。
+  start_claude:
+    name: 在新視窗啟動 Claude
+    description: >-
+      開啟時，面板的新視窗會啟動 Claude Code；關閉時，會開啟命令列。
+  claude_updates:
+    name: Claude Code 更新
+    description: >-
+      auto：Nestbox 會檢查、驗證並切換到新版的 Claude Code。off：除非提出要求，否則不變更版本。下次開啟面板時套用。
+  claude_channel:
+    name: Claude Code 更新頻道
+    description: >-
+      stable 或 latest，會寫入 Claude Code 的使用者設定。
+  supervisor_api:
+    name: 供 session 使用的 Supervisor 與 Home Assistant API
+    description: >-
+      面板與 Nestbox 的 session 可以使用 Supervisor 的 socket；Supervisor 提供 token 時，也可以使用 token。包括 ha 指令、Supervisor API（manager 權限：安裝、更新、啟動與停止 app）以及 Home Assistant 的 API。app 啟動時套用。
+  apk_packages:
+    name: 要安裝的套件
+    description: >-
+      每次啟動 app 時安裝的 Alpine 套件（apk），例如 perl。無法安裝的套件會記錄在 app 的日誌中，app 仍會啟動。
+  init_commands:
+    name: 啟動時執行的指令
+    description: >-
+      每次啟動 app 時，在安裝套件之後、Nestbox 與面板啟動之前，以 root 身分在 /data/home 依序執行的命令列指令；每個指令最多執行 60 秒。輸出會記錄在 app 的日誌中。
+  ha_entities:
+    name: Home Assistant 中的 Nestbox 實體
+    description: >-
+      由 app 將 Nestbox 的狀態、登入、資料夾、需要處理的事件、等待中的 session 與用量寫入 sensor.nestbox_* 實體，並保留歷史紀錄。已設定 nestbox 整合時，實體由整合提供，不受這個選項影響。app 啟動時套用。
+  ha_runs:
+    name: 從自動化執行
+    description: >-
+      收到 nestbox_run 事件時，在 Nestbox 清單上的資料夾以提示詞執行 Claude Code，並回傳結果；事件由 app 說明文件中的腳本，或整合的操作 nestbox.run 送出。只有在自動化提出要求時才會使用用量。關閉時，要求會得到 disabled 的回應。app 啟動時套用。

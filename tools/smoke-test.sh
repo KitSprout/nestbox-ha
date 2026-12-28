@@ -56,10 +56,31 @@ docker exec "$name" sh -c 'wget -S -O /dev/null http://127.0.0.1:8099/terminal/ 
 docker exec "$name" pgrep ttyd >/dev/null || fail "ttyd is not running"
 docker exec "$name" sh -c '. /opt/nestbox/env.sh; tmux -f /etc/nestbox/tmux.conf -L smoke new-session -d true' \
   || fail "tmux does not start with the panel's configuration"
+# tmux starts all the same when a line of its configuration is wrong.
+docker exec "$name" sh -c '. /opt/nestbox/env.sh; tmux -f /etc/nestbox/tmux.conf -L menu new-session -d "sleep 5" \; list-keys -T root' \
+  | grep MouseDown1Control4 | grep -q display-menu \
+  || fail "the panel's menu is not in tmux's configuration"
+
+# The button $ goes to one shell and back, also beside two other windows that tmux calls bash.
+docker exec "$name" sh -c '. /opt/nestbox/env.sh
+  t() { tmux -f /etc/nestbox/tmux.conf -L shell "$@"; }
+  t new-session -d -n work "sleep 60"; t new-window -d -n bash "sleep 60"; t new-window -d -n bash "sleep 60"
+  for i in 1 2 3; do t run-shell "/opt/nestbox/panel-shell.sh #{?@nb_shell,1,0} /"; done
+  [ "$(t list-windows | wc -l)" -eq 4 ] && [ "$(t display-message -p "#{@nb_shell}")" = 1 ]; r=$?; t kill-server; exit $r' \
+  || fail "the button for a shell does not go to one shell"
+
+# The page brings its script and the font with its symbols. nginx answers only the Supervisor, so the two are looked at apart.
+docker exec "$name" sh -c 'nginx -t -c /etc/nginx/nestbox.conf 2>&1 | grep -q successful && [ -s /opt/nestbox/web/nestbox-symbols.woff2 ] && [ -s /opt/nestbox/web/panel.js ]' \
+  || fail "the panel's font or script is missing"
 
 # The panel's shell after Claude exits is a login shell (window.sh); it must still find the launchers.
 docker exec "$name" bash -lc 'command -v claude' | grep -qx /opt/nestbox/bin/claude \
   || fail "the panel's login shell does not find claude"
+
+# The image brings the integration, which goes into Home Assistant's configuration; here that is only a folder in the container.
+docker exec "$name" sh -c 'mkdir -p /config && /opt/nestbox/ha-integration.sh install \
+  && [ -s /config/custom_components/nestbox/manifest.json ] && [ "$(/opt/nestbox/ha-integration.sh state)" = restart ]' \
+  || fail "the app does not install the integration"
 
 # Without the Supervisor the link to Home Assistant says so once and waits, without restarting.
 docker exec "$name" websocat --version >/dev/null || fail "websocat is missing"

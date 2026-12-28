@@ -1,0 +1,1416 @@
+# serializer version: 1
+# name: test_sensors[sensor.nestbox_claude_code_version-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.nestbox_claude_code_version',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Claude Code version',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_claude_code_version',
+    'supported_features': 0,
+    'translation_key': 'claude_code_version',
+    'unique_id': '44225ccf_nestbox_claude_code_version',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_claude_code_version-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Claude Code version',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_claude_code_version',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2.1.352',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_events_open-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_events_open',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Events that need you',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_events_open',
+    'supported_features': 0,
+    'translation_key': 'events_open',
+    'unique_id': '44225ccf_nestbox_events_open',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_events_open-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'briefs': list([
+        'login ends soon',
+        'my "work" é: cannot sign in',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Events that need you',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_events_open',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_folder_entry-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'online',
+        'starting',
+        'down',
+        'disabled',
+        'missing',
+        'needs_action',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_folder_entry',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Folder entry',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_folder_entry',
+    'supported_features': 0,
+    'translation_key': 'folder',
+    'unique_id': '44225ccf_nestbox_folder_entry',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_folder_entry-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      'expires': None,
+      'folder': 'entry',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Folder entry',
+      'needs_restart': False,
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'online',
+        'starting',
+        'down',
+        'disabled',
+        'missing',
+        'needs_action',
+      ]),
+      'pending_version': None,
+      'reason': '',
+      'sessions': 2,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_folder_entry',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'online',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_folder_my_work-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'online',
+        'starting',
+        'down',
+        'disabled',
+        'missing',
+        'needs_action',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_folder_my_work',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Folder my "work" é',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_folder_my_work',
+    'supported_features': 0,
+    'translation_key': 'folder',
+    'unique_id': '44225ccf_nestbox_folder_my "work" é',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_folder_my_work-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      'expires': '2026-12-31T09:30:00Z',
+      'folder': 'my "work" é',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Folder my "work" é',
+      'needs_restart': True,
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'online',
+        'starting',
+        'down',
+        'disabled',
+        'missing',
+        'needs_action',
+      ]),
+      'pending_version': '2.1.352',
+      'reason': 'login_invalid',
+      'sessions': 1,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_folder_my_work',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'needs_action',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_last_backup-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.nestbox_last_backup',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Last backup',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_last_backup',
+    'supported_features': 0,
+    'translation_key': 'last_backup',
+    'unique_id': '44225ccf_nestbox_last_backup',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_last_backup-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Last backup',
+      'result': 'ok',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_last_backup',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2026-12-24T03:30:00+00:00',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_login-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'valid',
+        'invalid',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_login',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Login',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_login',
+    'supported_features': 0,
+    'translation_key': 'login',
+    'unique_id': '44225ccf_nestbox_login',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_login-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Login',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'valid',
+        'invalid',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_login',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'valid',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_login_expires-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_login_expires',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Login expires',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_login_expires',
+    'supported_features': 0,
+    'translation_key': 'login_expires',
+    'unique_id': '44225ccf_nestbox_login_expires',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_login_expires-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Login expires',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_login_expires',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2027-01-10T06:00:00+00:00',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_memory_entry-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.nestbox_memory_entry',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 2,
+      }),
+    }),
+    'original_device_class': <SensorDeviceClass.DATA_SIZE: 'data_size'>,
+    'original_icon': None,
+    'original_name': 'Folder entry memory',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_memory_entry',
+    'supported_features': 0,
+    'translation_key': 'memory',
+    'unique_id': '44225ccf_nestbox_memory_entry',
+    'unit_of_measurement': <UnitOfInformation.MEBIBYTES: 'MiB'>,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_memory_entry-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'data_size',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Folder entry memory',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfInformation.MEBIBYTES: 'MiB'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_memory_entry',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '412',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_memory_my_work-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.nestbox_memory_my_work',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 2,
+      }),
+    }),
+    'original_device_class': <SensorDeviceClass.DATA_SIZE: 'data_size'>,
+    'original_icon': None,
+    'original_name': 'Folder my "work" é memory',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_memory_my_work',
+    'supported_features': 0,
+    'translation_key': 'memory',
+    'unique_id': '44225ccf_nestbox_memory_my "work" é',
+    'unit_of_measurement': <UnitOfInformation.MEBIBYTES: 'MiB'>,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_memory_my_work-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'data_size',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Folder my "work" é memory',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfInformation.MEBIBYTES: 'MiB'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_memory_my_work',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_messages_left_unread-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_messages_left_unread',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Messages left unread',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_messages_left_unread',
+    'supported_features': 0,
+    'translation_key': 'messages_left_unread',
+    'unique_id': '44225ccf_nestbox_messages_left_unread',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_messages_left_unread-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Messages left unread',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_messages_left_unread',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_nestbox_version-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.nestbox_nestbox_version',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Nestbox version',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_nestbox_version',
+    'supported_features': 0,
+    'translation_key': 'nestbox_version',
+    'unique_id': '44225ccf_nestbox_nestbox_version',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_nestbox_version-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Nestbox version',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_nestbox_version',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '0.2.3',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_pending_changes-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_pending_changes',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Changes waiting for your answer',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_pending_changes',
+    'supported_features': 0,
+    'translation_key': 'pending_changes',
+    'unique_id': '44225ccf_nestbox_pending_changes',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_pending_changes-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Changes waiting for your answer',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_pending_changes',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '1',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_reset_monthly_team-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.nestbox_reset_monthly_team',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Usage reset, monthly Team',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_reset_monthly_team',
+    'supported_features': 0,
+    'translation_key': 'reset_other',
+    'unique_id': '44225ccf_nestbox_reset_monthly_Team',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_reset_monthly_team-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Usage reset, monthly Team',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_reset_monthly_team',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_reset_session-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.nestbox_reset_session',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Usage reset, session',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_reset_session',
+    'supported_features': 0,
+    'translation_key': 'reset_session',
+    'unique_id': '44225ccf_nestbox_reset_session',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_reset_session-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Usage reset, session',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_reset_session',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2026-12-24T14:00:00+00:00',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_reset_weekly_all-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.nestbox_reset_weekly_all',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Usage reset, weekly, all models',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_reset_weekly_all',
+    'supported_features': 0,
+    'translation_key': 'reset_weekly_all',
+    'unique_id': '44225ccf_nestbox_reset_weekly_all',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_reset_weekly_all-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Usage reset, weekly, all models',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_reset_weekly_all',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2026-12-28T05:00:00+00:00',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_reset_weekly_scoped_opus-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.nestbox_reset_weekly_scoped_opus',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Usage reset, weekly, Opus',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_reset_weekly_scoped_opus',
+    'supported_features': 0,
+    'translation_key': 'reset_weekly_scoped',
+    'unique_id': '44225ccf_nestbox_reset_weekly_scoped_Opus',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_reset_weekly_scoped_opus-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Usage reset, weekly, Opus',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_reset_weekly_scoped_opus',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_run-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'idle',
+        'running',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_run',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Run',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_run',
+    'supported_features': 0,
+    'translation_key': 'run',
+    'unique_id': '44225ccf_nestbox_run',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_run-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Run',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'idle',
+        'running',
+      ]),
+      'queued': 2,
+      'running': 1,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_run',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'running',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_sessions-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_sessions',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Sessions',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_sessions',
+    'supported_features': 0,
+    'translation_key': 'sessions',
+    'unique_id': '44225ccf_nestbox_sessions',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_sessions-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Sessions',
+      'sessions': list([
+        dict({
+          'activity': 'waiting',
+          'address': 'example-host/entry/1',
+          'context_percent': 42,
+          'folder': 'entry',
+          'model': 'claude-opus-5',
+          'started_at': '2026-12-24T07:30:00Z',
+          'title': 'Tidy the notes',
+        }),
+        dict({
+          'activity': 'turn',
+          'address': 'example-host/entry/2',
+          'context_percent': None,
+          'folder': 'entry',
+          'model': None,
+          'started_at': '2026-12-24T09:59:40Z',
+          'title': None,
+        }),
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_sessions',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_sessions_waiting-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_sessions_waiting',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Sessions waiting for you',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_sessions_waiting',
+    'supported_features': 0,
+    'translation_key': 'sessions_waiting',
+    'unique_id': '44225ccf_nestbox_sessions_waiting',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_sessions_waiting-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Sessions waiting for you',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_sessions_waiting',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '1',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_sessions_working-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_sessions_working',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Sessions working',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_sessions_working',
+    'supported_features': 0,
+    'translation_key': 'sessions_working',
+    'unique_id': '44225ccf_nestbox_sessions_working',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_sessions_working-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Sessions working',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_sessions_working',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_status-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'online',
+        'starting',
+        'down',
+        'missing',
+        'needs_action',
+        'not_running',
+        'not_set_up',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_status',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Status',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_status',
+    'supported_features': 0,
+    'translation_key': 'status',
+    'unique_id': '44225ccf_nestbox_status',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.nestbox_status-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'claude_code_version': '2.1.352',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Status',
+      'nestbox_version': '0.2.3',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'online',
+        'starting',
+        'down',
+        'missing',
+        'needs_action',
+        'not_running',
+        'not_set_up',
+      ]),
+      'reason': '',
+      'schema_supported': True,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_status',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'needs_action',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_usage_monthly_team-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_usage_monthly_team',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Usage, monthly Team',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_usage_monthly_team',
+    'supported_features': 0,
+    'translation_key': 'usage_other',
+    'unique_id': '44225ccf_nestbox_usage_monthly_Team',
+    'unit_of_measurement': '%',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_usage_monthly_team-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Usage, monthly Team',
+      'resets_at': None,
+      'severity': None,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_usage_monthly_team',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '3',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_usage_session-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_usage_session',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Usage, session',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_usage_session',
+    'supported_features': 0,
+    'translation_key': 'usage_session',
+    'unique_id': '44225ccf_nestbox_usage_session',
+    'unit_of_measurement': '%',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_usage_session-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Usage, session',
+      'resets_at': '2026-12-24T14:00:00Z',
+      'severity': 'normal',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_usage_session',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '12.5',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_usage_weekly_all-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_usage_weekly_all',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Usage, weekly, all models',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_usage_weekly_all',
+    'supported_features': 0,
+    'translation_key': 'usage_weekly_all',
+    'unique_id': '44225ccf_nestbox_usage_weekly_all',
+    'unit_of_measurement': '%',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_usage_weekly_all-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Usage, weekly, all models',
+      'resets_at': '2026-12-28T05:00:00Z',
+      'severity': 'warning',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_usage_weekly_all',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '40',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_usage_weekly_scoped_opus-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nestbox', '44225ccf_nestbox')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.nestbox_usage_weekly_scoped_opus',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Usage, weekly, Opus',
+    'platform': 'nestbox',
+    'previous_unique_id': None,
+    'suggested_object_id': 'nestbox_usage_weekly_scoped_opus',
+    'supported_features': 0,
+    'translation_key': 'usage_weekly_scoped',
+    'unique_id': '44225ccf_nestbox_usage_weekly_scoped_Opus',
+    'unit_of_measurement': '%',
+  })
+# ---
+# name: test_sensors[sensor.nestbox_usage_weekly_scoped_opus-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nestbox Usage, weekly, Opus',
+      'resets_at': None,
+      'severity': None,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.nestbox_usage_weekly_scoped_opus',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---

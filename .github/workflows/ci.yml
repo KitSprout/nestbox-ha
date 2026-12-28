@@ -1,7 +1,12 @@
 # Checks every pull request into main or into a version's branch (feat/<version>), and every push to main:
-# the public-text rules, the shell scripts' syntax, the mapping to Home Assistant entities, and for each architecture, on a machine of that
-# architecture, a build of the app's image (which fails unless the Nestbox release's signature and SHA-256
-# check out) and a run of it: tools/smoke-test.sh.
+# the public-text rules, that no other file is taken for an app's configuration, the shell scripts' syntax, the mapping
+# to Home Assistant entities, that the app's copy of the integration is the same and how it is installed, what the panel does about the sign-in and after an update, and for each architecture, on a
+# machine of that architecture, a build of the app's image (which fails unless the Nestbox release's signature and
+# SHA-256 check out) and a run of it: tools/smoke-test.sh. The app's link to Home Assistant runs against a stand-in on amd64: tools/test-ha-bridge.sh. For the Home Assistant
+# integration: its tests, ruff and mypy, and the checks Home Assistant (hassfest) and HACS make of an integration.
+# The demo's site is built and clicked through in a browser: tools/test-site.py.
+# Started by hand on a branch, it can also run the app and the integration in a complete Home Assistant, its Supervisor
+# included: tools/test-ha-supervisor.sh.
 name: CI
 
 on:
@@ -10,16 +15,23 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      job:
+        description: What to run
+        type: choice
+        options: [all, checks, build, bridge, integration, site, supervisor]
+        default: all
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.job }}
   cancel-in-progress: true
 
 jobs:
   checks:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'checks'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,19 +42,44 @@ jobs:
       - name: Public text of the commits
         if: github.event_name == 'pull_request'
         run: tools/check-public.sh --commits "origin/${{ github.base_ref }}..HEAD"
+      - name: One app configuration
+        run: |
+          found=$(find . -path ./.git -prune -o \( -name config.yaml -o -name config.yml -o -name config.json \) -print)
+          if [ "$found" != ./nestbox/config.yaml ]; then
+            echo "The Supervisor takes each file of these names for an app; only ./nestbox/config.yaml may have one:"
+            echo "$found"
+            exit 1
+          fi
+      - name: The app's copy of the integration
+        run: tools/copy-integration.sh --check
       - name: Shell syntax
         run: |
           for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* \
                    nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish \
-                   tools/smoke-test.sh tools/test-ha-entities.sh; do
+                   tools/smoke-test.sh tools/copy-integration.sh tools/test-ha-integration.sh tools/test-ha-entities.sh tools/test-ha-payload.sh tools/test-ha-link.sh \
+                   tools/test-panel.sh; do
             [ -e "$f" ] || continue
             sh -n "$f"
           done
+          for f in nestbox/rootfs/opt/nestbox/*.bash; do bash -n "$f"; done
+          node --check nestbox/rootfs/opt/nestbox/web/panel.js
+          node --check site/assets/demo.js
           bash -n tools/check-public.sh
+          bash -n tools/test-ha-supervisor.sh
+          bash -n tools/test-ha-bridge.sh
       - name: Home Assistant entity mapping
         run: tools/test-ha-entities.sh
+      - name: Data for an integration in Home Assistant
+        run: tools/test-ha-payload.sh
+      - name: Who writes the entities
+        run: tools/test-ha-link.sh
+      - name: The app installs and renews the integration
+        run: tools/test-ha-integration.sh
+      - name: The panel's sign-in, and the end of an update
+        run: tools/test-panel.sh
 
   build:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'build'
     strategy:
       fail-fast: false
       matrix:
@@ -57,3 +94,92 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and run the app's image
         run: tools/smoke-test.sh ${{ matrix.arch }}
+
+  bridge:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'bridge'
+    name: link to Home Assistant
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the app's link to Home Assistant against a stand-in
+        run: tools/test-ha-bridge.sh
+
+  integration:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Home Assistant's test package, ruff and mypy
+        run: python -m pip install -r requirements_test.txt
+      - name: Tests
+        run: python -m pytest --cov --cov-fail-under=95
+      - name: Coverage of the setup
+        run: python -m coverage report --include='*/config_flow.py' --fail-under=100
+      - name: Lint
+        run: ruff check .
+      - name: Format
+        run: ruff format --check .
+      - name: Types
+        run: mypy custom_components/nestbox
+
+  site:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'site'
+    name: the demo, in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the site
+        run: python3 site/build.py --output "$RUNNER_TEMP/site"
+      # The machine has Chrome and its driver.
+      - name: Click through the demo in both languages
+        run: |
+          # For the pictures: the machine has no font with Chinese.
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet selenium==4.38.0
+          "$RUNNER_TEMP/venv/bin/python" tools/test-site.py "$RUNNER_TEMP/site" "$RUNNER_TEMP/pictures"
+      - name: Keep the pictures it took
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-pictures-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
+          retention-days: 7
+
+  hassfest:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'integration'
+    name: Home Assistant's checks of the integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'all' || inputs.job == 'integration'
+    name: HACS's checks of the repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+
+  supervisor:
+    if: github.event_name == 'workflow_dispatch' && (inputs.job == 'all' || inputs.job == 'supervisor')
+    name: complete Home Assistant
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run the app and the integration in Home Assistant with its Supervisor
+        run: tools/test-ha-supervisor.sh

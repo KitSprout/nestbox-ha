@@ -6,9 +6,9 @@ FROM ghcr.io/home-assistant/${BUILD_ARCH}-base:3.24 AS fetch
 # The release this app version ships, its Linux binaries' SHA-256 (one per architecture) and the release
 # public key (base64 of the 32-byte ed25519 key; nestbox's builtinKeys). They change only as
 # docs/development.md says.
-ARG NESTBOX_VERSION=0.2.3
-ARG NESTBOX_SHA256_AMD64=0ee98beadb5d0bebd0de284a83993f5ba0c07b1639bd8062065b169cf43a25e7
-ARG NESTBOX_SHA256_AARCH64=9e90d36599b70cc9790dc8e2f9c1bca1b61e54800f5c47fed5f585716f2ed0ed
+ARG NESTBOX_VERSION=0.4.1
+ARG NESTBOX_SHA256_AMD64=92083d635ad1c9da32053adac81877ea8f0abe9381e1db6916891bd5ba6eeb79
+ARG NESTBOX_SHA256_AARCH64=dc578ebb0a6bd00950c291ed375376e1f108b30f80cbb860592f47711dfc5c9b
 ARG NESTBOX_RELEASE_KEY=e565WdsCR+n35p/03Qoz+sZTfqwqKoS8LOkZST0JijY=
 ARG BUILD_ARCH
 RUN apk add --no-cache curl openssl
@@ -64,7 +64,7 @@ COPY --from=fetch /out/nestbox /usr/local/bin/nestbox
 COPY --from=fetch /out/VERSION /opt/nestbox/VERSION
 COPY --from=fetch /out/ha /usr/local/bin/ha
 COPY rootfs /
-RUN chmod 755 /etc/s6-overlay/s6-rc.d/*/run /opt/nestbox/*.sh /opt/nestbox/bin/* \
+RUN chmod 755 /etc/s6-overlay/s6-rc.d/*/run /opt/nestbox/*.sh /opt/nestbox/*.bash /opt/nestbox/bin/* \
  && chmod 644 /etc/profile.d/nestbox.sh /etc/nestbox/tmux.conf /opt/nestbox/env.sh /etc/claude-code/managed-settings.json \
  && /usr/local/bin/nestbox version | grep -F "$(cat /opt/nestbox/VERSION)" \
  && /usr/local/bin/ha --help >/dev/null

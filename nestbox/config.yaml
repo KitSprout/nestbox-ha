@@ -1,14 +1,17 @@
 # Nestbox on Home Assistant.
-# The app version is the Nestbox version it ships (0.2.3); a packaging-only fix adds a fourth
-# number (0.2.3.1), which the Supervisor orders after 0.2.3 and before 0.2.4.
+# The app version is the Nestbox version it ships (0.4.1); a packaging-only fix adds a fourth
+# number (0.4.1.1), which the Supervisor orders after 0.4.1 and before 0.4.2.
 # Changing it: docs/development.md, "Moving to a new Nestbox release".
 name: Nestbox
-version: "0.2.3.1"
+version: "0.4.1"
 slug: nestbox
-description: Keeps Claude Code Remote Control running for the folders you list. Sidebar panel for setup, sign-in and a terminal with Claude.
+description: Keeps Claude Code Remote Control running for the folders you list. A panel for setup, sign-in and a terminal with Claude.
 url: https://github.com/KitSprout/nestbox-ha
 arch: [amd64, aarch64]
 init: false
+# Seconds the app may take to stop before the Supervisor ends it by force, which counts as an error; 10 without this.
+# Nestbox gives its sessions up to 15 to end, and the other services follow.
+timeout: 30
 startup: application
 boot: auto
 ingress: true
@@ -26,6 +29,9 @@ host_uts: true
 hassio_api: true
 hassio_role: manager
 homeassistant_api: true
+# The app may ask Home Assistant to offer the setup of the integration nestbox (ha_announce in ha-link.sh). It does so
+# only where that integration is installed; the entry alone does nothing.
+discovery: [nestbox]
 # Options. The app reads them when it starts; a changed one is applied in the next panel window (Nestbox changes its
 # settings only from a terminal), and only when the option itself changed: a value set inside Nestbox
 # (in the Claude app or the terminal) stays until this option is changed again.
@@ -34,12 +40,12 @@ homeassistant_api: true
 # terminal_folder: where the panel's Claude starts (created when it is the default).
 # extra_folders: more folders Claude in the panel works in, as --add-dir (default /config).
 # start_claude: a new panel window starts Claude (true) or only a shell (false).
-# remote_control: the Claude a panel window starts also appears in the Claude app (--remote-control).
 # claude_updates / claude_channel: Claude Code updates (auto or off) and the channel they come from.
 # supervisor_api: the panel's and Nestbox's sessions get the Supervisor's token (`ha`, both APIs); applied at start.
 # apk_packages: Alpine packages installed at every start (startup.sh); one that fails is logged.
 # init_commands: shell commands run at every start, after the packages, each stopped after 60 s (startup.sh).
-# ha_entities: Nestbox's status, folders, events and usage as sensor.nestbox_* states in Home Assistant (ha-bridge.sh).
+# ha_entities: Nestbox's status, folders, events and usage as sensor.nestbox_* states in Home Assistant (ha-bridge.sh),
+#   while no integration there takes them over.
 # ha_runs: Home Assistant's event nestbox_run starts `nestbox claude -p` in a listed folder (ha-run.sh); off, a
 #   request is answered disabled. Both read at start.
 options:
@@ -48,7 +54,6 @@ options:
   extra_folders:
     - /config
   start_claude: true
-  remote_control: true
   claude_updates: auto
   claude_channel: stable
   supervisor_api: true
@@ -62,7 +67,6 @@ schema:
   extra_folders:
     - str
   start_claude: bool
-  remote_control: bool
   claude_updates: list(auto|off)
   claude_channel: list(stable|latest)
   supervisor_api: bool

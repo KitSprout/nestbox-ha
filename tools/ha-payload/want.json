@@ -1,0 +1,121 @@
+[
+  {
+    "entity_id": "sensor.nestbox_status",
+    "state": "down",
+    "attributes": {
+      "reason": "",
+      "nestbox_version": "0.2.3",
+      "claude_code_version": "2.1.352",
+      "schema_supported": true,
+      "friendly_name": "Nestbox status",
+      "icon": "mdi:feather"
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_login",
+    "state": "valid",
+    "attributes": {
+      "friendly_name": "Nestbox login",
+      "icon": "mdi:account-key"
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_events_open",
+    "state": "1",
+    "attributes": {
+      "friendly_name": "Nestbox events that need you",
+      "icon": "mdi:bell-outline",
+      "briefs": [
+        "my \"work\" \u7b46\u8a18: cannot be reached"
+      ]
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_sessions_waiting",
+    "state": "1",
+    "attributes": {
+      "friendly_name": "Nestbox sessions waiting for you",
+      "icon": "mdi:account-clock"
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_folder_entry",
+    "state": "online",
+    "attributes": {
+      "friendly_name": "Nestbox folder entry",
+      "folder": "entry",
+      "reason": "",
+      "sessions": 0,
+      "device_class": "enum",
+      "options": [
+        "online",
+        "starting",
+        "down",
+        "disabled",
+        "missing",
+        "needs_action",
+        "unknown"
+      ],
+      "icon": "mdi:folder-outline"
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_folder_my_work",
+    "state": "down",
+    "attributes": {
+      "friendly_name": "Nestbox folder my \"work\" \u7b46\u8a18",
+      "folder": "my \"work\" \u7b46\u8a18",
+      "reason": "unreachable",
+      "sessions": 2,
+      "device_class": "enum",
+      "options": [
+        "online",
+        "starting",
+        "down",
+        "disabled",
+        "missing",
+        "needs_action",
+        "unknown"
+      ],
+      "icon": "mdi:folder-outline"
+    }
+  },
+  {
+    "entity_id": "sensor.nestbox_usage_weekly_all",
+    "state": "74",
+    "attributes": {
+      "friendly_name": "Nestbox usage weekly_all",
+      "unit_of_measurement": "%",
+      "state_class": "measurement",
+      "resets_at": "2026-12-22T12:00:00Z",
+      "severity": "normal",
+      "icon": "mdi:gauge"
+    },
+    "kind": "weekly_all",
+    "scope": null
+  },
+  {
+    "entity_id": "sensor.nestbox_usage_weekly_scoped_opus_5",
+    "state": "unknown",
+    "attributes": {
+      "friendly_name": "Nestbox usage weekly_scoped Opus 5",
+      "unit_of_measurement": "%",
+      "state_class": "measurement",
+      "resets_at": null,
+      "severity": null,
+      "icon": "mdi:gauge"
+    },
+    "kind": "weekly_scoped",
+    "scope": "Opus 5"
+  },
+  {
+    "entity_id": "sensor.nestbox_run",
+    "state": "running",
+    "attributes": {
+      "friendly_name": "Nestbox run",
+      "running": 1,
+      "queued": 0,
+      "icon": "mdi:play-circle-outline"
+    }
+  }
+]

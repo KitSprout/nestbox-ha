@@ -2,6 +2,101 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
+## 0.4.1
+
+**After the update, open the Nestbox panel once,** about two minutes after the app has started; reload a page that
+was open, this once. If it asks you to, sign in
+to Claude again; until then your folders are offline and runs from automations end with `error`. There is no way back to an earlier version, and a restored backup
+needs a sign-in too.
+
+The update ends the sessions that are open; read "Changed" first if you have some that you want to go on with.
+
+### Added
+
+- Nestbox 0.4.1 instead of 0.2.3 (it includes 0.2.4, 0.3.0, 0.3.1 and 0.4.0). What the app gets from them:
+  - Extensions: programs that add commands to Nestbox and tools to its sessions, added in the panel with
+    `nestbox extensions add`. They can exchange messages with sessions and be given a report of the computer again and
+    again. The Alpine packages one needs go into the option `apk_packages`.
+  - A menu of Nestbox's settings: `nestbox settings set` without a key.
+  - `nestbox login` shows which account is in use, and `nestbox inbox` what happens next with each message that waits.
+- A menu, **≡**, in the panel's status line: switch, rename, split or close a window with the mouse, without knowing
+  tmux. It shows the key of each, and takes the place of the hints in the status line. An **x** beside the name of the
+  window in front closes it at once.
+- **RC** beside **+**, and the menu, open a window with `nestbox claude` in a folder of Nestbox that you choose. The menu
+  also restarts, disables and removes the folders on Nestbox's list. **$** goes to a shell and back.
+- A line at the top of the panel says how many folders are online, how many sessions wait for you and when the usage is
+  high. A click on it shows an overview: the folders, the open sessions, what waits for your answer, the usage and the
+  sign-in. A folder in it can be clicked, to manage it, and one
+  can be added.
+- The panel brings the symbols of Claude Code that phones lack and showed as empty boxes.
+- The options have names and descriptions in Traditional Chinese.
+- The panel installs the integration `nestbox` for Home Assistant, on a click in the overview: **+ Install the integration**.
+  It asks first, and leaves the restart of Home Assistant to you. A copy installed so is updated with the app; one from the
+  Marketplace is not touched.
+- The app and the integration `nestbox` each name the oldest version of the other they
+  need. Home Assistant shows a repair when one is older.
+
+### Changed
+
+- The entry and the folders start with no session of their own: you open the first one in the Claude app, under Code,
+  Devices, your computer. The folders are offline for about a minute during the update.
+  - The sessions that opened by themselves before stay in the Claude app's list: archive them once if you do not want them.
+  - To go on with sessions opened before, run in the panel, within about four hours after the update,
+    `nestbox settings set folder.create_session true --folder <name>`, or for the entry
+    `nestbox settings set entry.create_session true`.
+  - The app hands the folders' registration with Claude on to the new way. Where Claude Code does not take it, a folder is
+    offline for about five minutes instead, becomes another computer under Devices, and opens the event
+    `folder_new_computer`: close it in the panel with `nestbox events ack <id>`.
+- Claude Code in a panel window no longer appears in the Claude app by itself, and the option `remote_control` is gone. Use
+  **RC** in the status line for a window that is there too, or type `/rc` in Claude Code.
+- `Ctrl+B` `%` and `Ctrl+B` `"` open a shell beside or below what is in front, not a second Claude Code.
+- When Claude refuses Remote Control to a sign-in that is valid, a new panel window says so and asks once whether to sign
+  in again.
+
+### Fixed
+
+- An update whose install failed was logged as `now on Nestbox <version>`, and nothing finished it. The log now says that
+  it did not finish, and the next panel window, or else the next start of the app, finishes it.
+- An update could end Claude Code while it was renewing the sign-in, which could sign you out. The app now waits until the
+  folders are up before it moves to the new Nestbox, so an update takes up to about 90 seconds longer.
+- After an update of Nestbox its own folder, `entry`, stayed on the settings of the version before until it was restarted by
+  hand. The app now restarts a folder that is left on them, by itself; the log says so.
+- After an update of the app a browser could go on showing the panel's page of the version before. An open page now loads
+  itself anew when the app has restarted.
+- From Nestbox: a usage reading stands under the account it was read from, also right after a change of login, an event
+  that ended or was acknowledged no longer counts as needing you, and most open events no longer stay open for good after
+  the host was renamed.
+
+## 0.2.3.2
+
+Not released on its own: 0.4.1 is the first release with these changes.
+
+### Added
+
+- The app works with the new Home Assistant integration `nestbox`, which has events, actions and
+  repairs. The app gives it Nestbox's state every 30 seconds and leaves the entities to it, under the same entity ids.
+  Without the integration nothing changes: the app writes `sensor.nestbox_*` itself.
+- Where the integration is installed but not set up, the app has Home Assistant offer its setup under
+  **Settings → Devices & services**.
+- A run from an automation can name its model: `model` in the event `nestbox_run` goes to Claude Code as `--model`.
+- With two Nestbox apps on one Home Assistant, a request can name the one it is for: `app` in the event, the app's
+  slug. An app does not answer a request that names another. The answer `nestbox_run_done` has `app` and `folder`.
+- The event `nestbox_action` asks for a folder's restart, an update or a backup and is answered with
+  `nestbox_action_done`. The app only passes it on when Nestbox allows programs without a terminal to do this;
+  Nestbox 0.4.1 does not, so the answer is an error.
+
+### Changed
+
+- The option `ha_entities` decides only for the entities the app writes itself. Where the integration is set up, the
+  entities come from it, whatever the option says.
+- The app may take up to 30 seconds to stop, instead of 10, so that its sessions can end in order.
+
+### Fixed
+
+- A run from an automation with a prompt of more than about 64 KB was lost, and nobody answered it. The limit is now
+  about 1 MB.
+- The log no longer gets a line `Terminated` each time the app's connection to Home Assistant ends.
+
 ## 0.2.3.1
 
 ### Added

@@ -1,0 +1,567 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "install": {
+        "title": "Install the Nestbox app first",
+        "description": "Nestbox runs in its own app.\n\n1. [Open Nestbox in the app store]({url}): select **Open link** on the page that comes between, then confirm adding its repository.\n2. Select **Install**, which takes several minutes, then **Start**.\n3. Come back to this page and select **Submit**.\n\nIf this page is closed by then, select **Add** on the Nestbox card under Settings > Devices & services."
+      },
+      "not_installed": {
+        "title": "The Nestbox app is not installed yet",
+        "description": "Home Assistant finds no Nestbox app. If it is still being built, wait until its page shows **Start**.\n\n1. [Open Nestbox in the app store]({url}): select **Open link** on the page that comes between, then confirm adding its repository.\n2. Select **Install**, which takes several minutes, then **Start**.\n3. Come back to this page and select **Submit**.\n\nIf this page is closed by then, select **Add** on the Nestbox card under Settings > Devices & services."
+      },
+      "start": {
+        "title": "Start {app}",
+        "description": "The app {app} is installed but does not run. **Submit** starts it and sets up the integration for it."
+      },
+      "choose": {
+        "title": "Choose the Nestbox app",
+        "description": "Several Nestbox apps are installed. Each is set up on its own; an app that does not run is started.",
+        "data": {
+          "slug": "App"
+        },
+        "data_description": {
+          "slug": "The app to set up."
+        }
+      },
+      "progress": {
+        "title": "The Nestbox app"
+      },
+      "confirm_discovery": {
+        "title": "Set up Nestbox",
+        "description": "The app {app} runs on this Home Assistant. Set up the integration for it? The entities the app writes now keep their ids and their history."
+      }
+    },
+    "progress": {
+      "start": "The Nestbox app is being started."
+    },
+    "create_entry": {
+      "default": "Next: open the [Nestbox panel]({panel}). If Nestbox is new on this system, sign in to Claude there. Then choose `nestbox-entry` in the Claude app, under Code > Devices and your Home Assistant host, and ask it to add your first folder, such as `/config`.\n\nIf no Nestbox sensors appear within a few minutes, update the Nestbox app."
+    },
+    "abort": {
+      "already_configured": "This Nestbox app is already set up.",
+      "app_not_running": "The Nestbox app is installed but does not run. Start it under Settings > Apps, then add this integration again.",
+      "app_too_old": "The app {app} has version {version}; this integration needs {needed} or later. Update the app on [its page]({url}). Then select **Add** on the Nestbox card under Settings > Devices & services, or add this integration again.",
+      "invalid_discovery": "This offer does not come from an installed Nestbox app.",
+      "not_supported": "This integration needs Home Assistant OS, which can run apps. Nestbox also runs on Linux and macOS: {url}",
+      "start_failed": "The Nestbox app is installed but does not run. The reason:\n\n{reason}\n\nThe app's log is on [its page]({url}). Add this integration again to start the app once more.",
+      "supervisor_silent": "The Supervisor did not answer. Try again in a moment."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nestbox options",
+        "data": {
+          "session_titles": "Show the titles of sessions"
+        },
+        "data_description": {
+          "session_titles": "The sessions sensor, the session event and the action Get sessions name each session by its title. Every user of this Home Assistant can read the states of entities and call this action, so these titles too. Turned off, titles already in Home Assistant's history stay there until it deletes them."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "backup_now": {
+        "name": "Back up now"
+      },
+      "check_update": {
+        "name": "Check for and install Claude Code updates"
+      },
+      "restart": {
+        "name": "Restart folder {folder}"
+      }
+    },
+    "event": {
+      "attention": {
+        "name": "Needs you",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Needs you",
+              "closed": "Settled"
+            }
+          },
+          "code": {
+            "name": "Code"
+          },
+          "folder": {
+            "name": "Folder"
+          },
+          "what": {
+            "name": "What happened"
+          },
+          "todo": {
+            "name": "What to do"
+          }
+        }
+      },
+      "session": {
+        "name": "Session",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "waiting": "Waits for you",
+              "finished": "Finished"
+            }
+          },
+          "folder": {
+            "name": "Folder"
+          },
+          "title": {
+            "name": "Title"
+          },
+          "address": {
+            "name": "Address"
+          }
+        }
+      },
+      "run_finished": {
+        "name": "Run finished",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ok": "OK",
+              "error": "Error",
+              "timeout": "Time ran out",
+              "busy": "Too many runs",
+              "disabled": "Runs are off",
+              "not_ready": "Nestbox not ready",
+              "interrupted": "Interrupted"
+            }
+          },
+          "folder": {
+            "name": "Folder"
+          },
+          "duration_s": {
+            "name": "Seconds"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "claude_code_version": {
+        "name": "Claude Code version"
+      },
+      "events_open": {
+        "name": "Events that need you",
+        "state_attributes": {
+          "briefs": {
+            "name": "Events"
+          }
+        }
+      },
+      "folder": {
+        "name": "Folder {folder}",
+        "state": {
+          "online": "Online",
+          "starting": "Starting",
+          "down": "Down",
+          "disabled": "Disabled",
+          "missing": "Missing",
+          "needs_action": "Needs you"
+        },
+        "state_attributes": {
+          "folder": {
+            "name": "Folder"
+          },
+          "reason": {
+            "name": "Reason"
+          },
+          "sessions": {
+            "name": "Sessions"
+          },
+          "needs_restart": {
+            "name": "Needs a restart"
+          },
+          "pending_version": {
+            "name": "Version after the next restart"
+          },
+          "expires": {
+            "name": "Expires"
+          }
+        }
+      },
+      "last_backup": {
+        "name": "Last backup",
+        "state_attributes": {
+          "result": {
+            "name": "Result",
+            "state": {
+              "ok": "OK",
+              "unusable": "Destination cannot be used",
+              "failed": "Failed"
+            }
+          }
+        }
+      },
+      "login": {
+        "name": "Login",
+        "state": {
+          "valid": "Valid",
+          "invalid": "Invalid"
+        }
+      },
+      "login_expires": {
+        "name": "Login expires"
+      },
+      "memory": {
+        "name": "Folder {folder} memory"
+      },
+      "messages_left_unread": {
+        "name": "Messages left unread"
+      },
+      "nestbox_version": {
+        "name": "Nestbox version"
+      },
+      "pending_changes": {
+        "name": "Changes waiting for your answer"
+      },
+      "reset_other": {
+        "name": "Usage reset, {limit}"
+      },
+      "reset_session": {
+        "name": "Usage reset, session"
+      },
+      "reset_weekly_all": {
+        "name": "Usage reset, weekly, all models"
+      },
+      "reset_weekly_scoped": {
+        "name": "Usage reset, weekly, {scope}"
+      },
+      "run": {
+        "name": "Run",
+        "state": {
+          "idle": "Idle",
+          "running": "Running"
+        },
+        "state_attributes": {
+          "running": {
+            "name": "Running"
+          },
+          "queued": {
+            "name": "Queued"
+          }
+        }
+      },
+      "sessions": {
+        "name": "Sessions",
+        "state_attributes": {
+          "sessions": {
+            "name": "Sessions"
+          }
+        }
+      },
+      "sessions_waiting": {
+        "name": "Sessions waiting for you"
+      },
+      "sessions_working": {
+        "name": "Sessions working"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "online": "Online",
+          "starting": "Starting",
+          "down": "Down",
+          "missing": "Missing",
+          "needs_action": "Needs you",
+          "not_running": "Not running",
+          "not_set_up": "Not set up"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Reason"
+          },
+          "nestbox_version": {
+            "name": "Nestbox version"
+          },
+          "claude_code_version": {
+            "name": "Claude Code version"
+          },
+          "schema_supported": {
+            "name": "Data format supported"
+          }
+        }
+      },
+      "usage_other": {
+        "name": "Usage, {limit}",
+        "state_attributes": {
+          "resets_at": {
+            "name": "Resets at"
+          },
+          "severity": {
+            "name": "Severity",
+            "state": {
+              "normal": "Normal",
+              "warning": "Warning"
+            }
+          }
+        }
+      },
+      "usage_session": {
+        "name": "Usage, session",
+        "state_attributes": {
+          "resets_at": {
+            "name": "Resets at"
+          },
+          "severity": {
+            "name": "Severity",
+            "state": {
+              "normal": "Normal",
+              "warning": "Warning"
+            }
+          }
+        }
+      },
+      "usage_weekly_all": {
+        "name": "Usage, weekly, all models",
+        "state_attributes": {
+          "resets_at": {
+            "name": "Resets at"
+          },
+          "severity": {
+            "name": "Severity",
+            "state": {
+              "normal": "Normal",
+              "warning": "Warning"
+            }
+          }
+        }
+      },
+      "usage_weekly_scoped": {
+        "name": "Usage, weekly, {scope}",
+        "state_attributes": {
+          "resets_at": {
+            "name": "Resets at"
+          },
+          "severity": {
+            "name": "Severity",
+            "state": {
+              "normal": "Normal",
+              "warning": "Warning"
+            }
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "setup_unfinished": {
+      "title": "Finish setting up {app}",
+      "description": "Nestbox is not set up yet.\n\n1. Open the [Nestbox panel]({panel}), follow the steps there and sign in to Claude.\n2. Add your first folder: in the Claude app, under Code > Devices and your Home Assistant host, choose `nestbox-entry`, write \"add /config\" or another path, and approve it. Or click the line at the top of the panel, then **+ Add a folder**."
+    },
+    "no_folder": {
+      "title": "Add a folder to {app}",
+      "description": "Nestbox is set up, but the only folder on its list is `entry`, which is Nestbox's own. To add your first folder, choose `nestbox-entry` in the Claude app, under Code > Devices and your Home Assistant host, write \"add /config\" or another path, and approve it. Or click the line at the top of the [Nestbox panel]({panel}), then **+ Add a folder**.\n\nIf you need no other folder, ignore this repair."
+    },
+    "login_invalid": {
+      "title": "{app} is not signed in to Claude",
+      "description": "Nestbox reports that its sign-in to Claude has expired or is missing. Open the [Nestbox panel]({panel}) and start a new window there with **+**: it lets you sign in again."
+    },
+    "login_refused": {
+      "title": "Claude refuses Remote Control to {app}",
+      "description": "Nestbox is signed in to Claude, but the sign-in is refused for Remote Control, so your folders are not in the Claude app. This is about trusted devices or the rules of your organization.\n\n1. Open the [Nestbox panel]({panel}) and sign in again from a device you trust: a new window, with **+**, asks for it once. Later, select **$** there for a shell and run `nestbox login renew`.\n2. If it is refused again, ask the administrator of your organization.\n\nThis repair closes once Nestbox's own folder `entry` is online."
+    },
+    "app_outdated": {
+      "title": "{app} sends no data",
+      "description": "The app {app} runs, but Home Assistant gets no data from it that it can use. An older version of the app does not send any: update the app on [its page]({page}). If there is no update, the app's log on that page can say why."
+    },
+    "protocol_app": {
+      "title": "{app} is too old for its integration",
+      "description": "The app {app} sends its data in an older form than the integration Nestbox reads. Update the app on [its page]({page})."
+    },
+    "protocol_integration": {
+      "title": "The Nestbox integration is too old for {app}",
+      "description": "The app {app} sends its data in a newer form than the integration Nestbox reads. Update the integration, then restart Home Assistant. If the app installed it, it is updated already, and the restart is enough."
+    },
+    "app_stopped": {
+      "title": "{app} ended with an error",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Start {app}",
+            "description": "The app {app} ended with an error and does not run. **Submit** starts it again. If it ends again, its log on [its page]({page}) says why."
+          }
+        },
+        "progress": {
+          "start": "The app {app} is being started."
+        },
+        "create_entry": {
+          "started": "The app {app} was started and runs."
+        },
+        "abort": {
+          "start_failed": "The app {app} does not run. The reason:\n\n{reason}\n\nIts log is on [its page]({page}).",
+          "supervisor_silent": "The Supervisor did not answer. Try again in a moment."
+        }
+      }
+    },
+    "app_missing": {
+      "title": "{app} is not installed any more",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{app} is not installed",
+            "description": "The app of this entry is not installed any more.\n\n**How to install it again** shows the steps. The entry then works with the app again.\n\n**Remove the entry** is for when you do not want Nestbox here any more.",
+            "menu_options": {
+              "install": "How to install it again",
+              "remove": "Remove the entry"
+            }
+          },
+          "remove": {
+            "title": "Remove the entry of {app}",
+            "description": "The app {app} ({slug}) is not installed any more. **Submit** removes its entry with its device and entities; automations that use them stop working. If you want to keep the entry, close this and install the app {slug} again from the app store."
+          }
+        },
+        "create_entry": {
+          "removed": "The entry of {app} was removed with its device and entities."
+        },
+        "abort": {
+          "how_to_install": "1. [Open Nestbox in the app store]({url}): select **Open link** on the page that comes between, then confirm adding its repository if Home Assistant asks.\n2. Select **Install**, which takes several minutes, then **Start**.\n3. Open the [Nestbox panel]({panel}) and set Nestbox up there, as on a new system.\n\nThis repair closes by itself once the app is installed."
+        }
+      }
+    },
+    "other_app": {
+      "title": "Another Nestbox app runs without an entry",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Another Nestbox app: {slug}",
+            "description": "The Nestbox app {slug} runs on this Home Assistant too, but has no entry in the integration, so Home Assistant shows nothing of it.\n\n**Set it up** adds an entry for it. **Ignore** hides this repair.",
+            "menu_options": {
+              "confirm": "Set it up",
+              "ignore": "Ignore"
+            }
+          }
+        },
+        "create_entry": {
+          "set_up": "The app {slug} has an entry now. Its device and entities appear within a minute."
+        },
+        "abort": {
+          "not_set_up": "The app {slug} got no entry: it does not run, needs an update, is not installed any more, or the Supervisor did not answer. Update the app, or start it if it is stopped, then add the integration Nestbox for it under Settings > Devices & services.",
+          "ignored": "This repair is ignored. You can still set up the app {slug}: add the integration Nestbox under Settings > Devices & services."
+        }
+      }
+    },
+    "app_too_old": {
+      "title": "{app} needs an update",
+      "description": "The app {app} has version {version}; the integration Nestbox needs {needed} or later. Update the app on [its page]({page})."
+    },
+    "integration_too_old": {
+      "title": "The integration Nestbox needs an update",
+      "description": "The integration Nestbox has version {version}; the app {app} needs {needed} or later. Update it in the Marketplace if it came from there, then restart Home Assistant. If the app installed it, the app's log on [its page]({page}) says why it was not updated."
+    },
+    "restart_needed": {
+      "title": "Restart Home Assistant for the new Nestbox integration",
+      "description": "The app {app} has updated the integration Nestbox from version {version} to {placed}. Home Assistant goes on with the earlier one until it restarts: go to **Settings > System**, select the power button at the top right, then **Restart Home Assistant**."
+    }
+  },
+  "services": {
+    "run": {
+      "name": "Run a prompt",
+      "description": "Has Claude Code answer a prompt in one of Nestbox's folders and returns its answer. Each run uses your Claude usage. Claude Code cannot ask for your confirmation in a run: a tool that needs it is refused.",
+      "fields": {
+        "folder": {
+          "name": "Folder",
+          "description": "The folder's name in Nestbox."
+        },
+        "prompt": {
+          "name": "Prompt",
+          "description": "What Claude Code is asked."
+        },
+        "model": {
+          "name": "Model",
+          "description": "The model for this run, such as opus. Without it the folder's settings decide."
+        },
+        "timeout": {
+          "name": "Time limit",
+          "description": "Seconds until the run is stopped, waiting for its turn included."
+        },
+        "config_entry_id": {
+          "name": "Nestbox",
+          "description": "The Nestbox app this is for. Needed only when several are set up."
+        }
+      }
+    },
+    "get_sessions": {
+      "name": "Get sessions",
+      "description": "Returns the active sessions with title, address, folder, activity, model, percent of the context in use and start, as of the app's last data.",
+      "fields": {
+        "folder": {
+          "name": "Folder",
+          "description": "Only the sessions of this folder."
+        },
+        "activity": {
+          "name": "Activity",
+          "description": "Only the sessions that do one of these."
+        },
+        "config_entry_id": {
+          "name": "Nestbox",
+          "description": "The Nestbox app this is for. Needed only when several are set up."
+        }
+      }
+    },
+    "get_events": {
+      "name": "Get events that need you",
+      "description": "Returns Nestbox's open events that need you, with ID, code, folder, what happened, what to do and start, as of the app's last data.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Nestbox",
+          "description": "The Nestbox app this is for. Needed only when several are set up."
+        }
+      }
+    }
+  },
+  "selector": {
+    "activity": {
+      "options": {
+        "turn": "Working",
+        "background": "Working in the background",
+        "waiting": "Waiting for you",
+        "idle": "Idle"
+      }
+    }
+  },
+  "exceptions": {
+    "action_failed": {
+      "message": "{app} did not do it: {message}"
+    },
+    "app_not_running": {
+      "message": "The app {app} does not run. Start it under Settings > Apps."
+    },
+    "login_invalid": {
+      "message": "Nestbox is not signed in to Claude. Open the panel of {app} and start a new window there with +: it lets you sign in again."
+    },
+    "no_answer": {
+      "message": "{app} did not answer within {seconds} seconds. Its log may say why."
+    },
+    "no_data": {
+      "message": "Home Assistant has no current data of {app}. Check under Settings > Apps that the app runs and is up to date. After a start of the app or Home Assistant the data come within about a minute."
+    },
+    "no_prompt": {
+      "message": "The prompt is empty. Say in it what Claude Code is to do."
+    },
+    "not_listening": {
+      "message": "{app} does not hear requests from Home Assistant now. After a start of the app or Home Assistant it takes up to about a minute until it does. If it stays so, check under Settings > Apps that the app runs."
+    },
+    "not_read": {
+      "message": "Nestbox did not answer {app} when it last asked. Try again in a minute."
+    },
+    "not_set_up": {
+      "message": "Nestbox is not set up yet. Open the panel of {app} and follow the steps there."
+    },
+    "runs_off": {
+      "message": "Runs are turned off in {app}. Turn on the app's option ha_runs and restart the app."
+    },
+    "several_apps": {
+      "message": "Several Nestbox apps are set up. Choose the one this is for in the field Nestbox (config_entry_id)."
+    },
+    "unknown_folder": {
+      "message": "Nestbox has no folder named {folder}. Its folders are: {folders}"
+    },
+    "wait_ended": {
+      "message": "Home Assistant stopped waiting for the answer of {app}, because it stops or the integration was unloaded. The app may still do what it was asked."
+    }
+  }
+}
