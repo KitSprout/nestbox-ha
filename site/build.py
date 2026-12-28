@@ -83,6 +83,17 @@ def option_rows(config: str, texts: str) -> str:
     )
 
 
+def copy_assets(output: Path) -> None:
+    """Copy the page's own files, the panel's font and the logos."""
+    shutil.copytree(SOURCE / "assets", output / "assets")
+    # The symbols of Claude Code that phones lack, in the panel's own font.
+    symbols = ROOT / "nestbox" / "rootfs" / "opt" / "nestbox" / "web"
+    for font in ("nestbox-symbols.woff2", "nestbox-symbols.OFL.txt"):
+        shutil.copy(symbols / font, output / "assets" / "fonts" / font)
+    for logo in ("nestbox-logo-light.svg", "nestbox-logo-dark.svg"):
+        shutil.copy(ROOT / "brand" / logo, output / "assets" / logo)
+
+
 def main() -> None:
     """Write the pages, or say what is wrong with their texts."""
     arguments = argparse.ArgumentParser(description="Build the demo's site.")
@@ -133,13 +144,7 @@ def main() -> None:
         (output / folder).mkdir(parents=True, exist_ok=True)
         (output / folder / "index.html").write_text(page, "utf-8")
 
-    shutil.copytree(SOURCE / "assets", output / "assets")
-    # The symbols of Claude Code that phones lack, in the panel's own font.
-    symbols = ROOT / "nestbox" / "rootfs" / "opt" / "nestbox" / "web"
-    for font in ("nestbox-symbols.woff2", "nestbox-symbols.OFL.txt"):
-        shutil.copy(symbols / font, output / "assets" / "fonts" / font)
-    for logo in ("nestbox-logo-light.svg", "nestbox-logo-dark.svg"):
-        shutil.copy(ROOT / "brand" / logo, output / "assets" / logo)
+    copy_assets(output)
     print(f"built {output}: {len(PAGES)} pages, version {version[1]}")
 
 
