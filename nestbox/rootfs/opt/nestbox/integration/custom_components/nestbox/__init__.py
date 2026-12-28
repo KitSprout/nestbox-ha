@@ -8,7 +8,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .accounts import async_watch
-from .const import DOMAIN
+from .const import DOMAIN, EVENT_POKE
 from .http import NestboxStateView
 from .hub import NestboxConfigEntry, NestboxHub, known_store
 from .services import async_offer_folders, async_setup_services
@@ -35,6 +35,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: NestboxConfigEntry) -> b
     entry.async_on_unload(hub.async_add_listener(partial(async_offer_folders, hass)))
     async_name_panel(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # The app sends every 30 seconds; after a reload, as when an option is saved, the
+    # entities would be unavailable for as long.
+    hass.bus.async_fire(EVENT_POKE, {"app": hub.slug})
     return True
 
 
