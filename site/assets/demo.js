@@ -339,7 +339,9 @@ function overview() {
   var h = row('<img src="' + MARK + '" alt=""> <b>Nestbox ' + VERSION + " on homeassistant</b>") + head("Folders") + S.folders.map(function (f) {
     var n = S.chats.filter(function (c) { return c.f === f.n && listed(c); }).length;
     return row("  " + (f.on ? '<span class="g">\u25cf</span>' : dim("\u25cb")) + " " + esc(f.n.slice(0, 24).padEnd(wide)) + "  " + (f.on ? "online" : "disabled") + (n ? ", " + n + (n > 1 ? " sessions" : " session") : "") + dim(" \u203a"), "one:" + f.n);
-  }).join("") + row(dim("  + Add a folder"), "adding", hint() === "add" && !away() ? "hot" : "");
+  }).join("") + row(dim("  + Add a folder"), "adding", hint() === "add" && !away() ? "hot" : "") +
+    head("Accounts") + row("  " + '<span class="g">\u25cf</span>' + " " + "Nestbox".padEnd(18) + " this app, " + VERSION) +
+    row(dim("  More accounts need the integration (below)."));
   var order = { waiting: 0, turn: 1, idle: 2 };
   var c = S.chats.filter(listed).sort(function (a, b) { return order[activity(a)] - order[activity(b)]; });
   if (c.length) h += head("Sessions") + c.slice(0, 8).map(function (x) {

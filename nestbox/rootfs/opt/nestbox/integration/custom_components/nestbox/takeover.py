@@ -22,31 +22,25 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import entity_sources
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, LOGGER, SILENCE_LIMIT
+from .app import account_title
+from .const import DOMAIN, ID_PREFIX, LOGGER, SILENCE_LIMIT
 from .entity import NestboxEntity
 
 # Seconds the app waits at most for its entities; its request ends after 15.
 HAND_OVER_LIMIT = 10
 
 
-# How the app writes its states itself: the start of the id, the start of the name and
-# the icon.
+# How the app writes its states itself: the start of the id after its own start, the
+# start of the name after the app's name and the icon. An app of a further account has its
+# account in both: sensor.nestbox_user_status, "Nestbox (user) status".
 WRITTEN_BY_THE_APP = (
-    ("sensor.nestbox_status", "Nestbox status", "mdi:feather"),
-    ("sensor.nestbox_login", "Nestbox login", "mdi:account-key"),
-    (
-        "sensor.nestbox_events_open",
-        "Nestbox events that need you",
-        "mdi:bell-outline",
-    ),
-    (
-        "sensor.nestbox_sessions_waiting",
-        "Nestbox sessions waiting for you",
-        "mdi:account-clock",
-    ),
-    ("sensor.nestbox_folder_", "Nestbox folder ", "mdi:folder-outline"),
-    ("sensor.nestbox_usage_", "Nestbox usage ", "mdi:gauge"),
-    ("sensor.nestbox_run", "Nestbox run", "mdi:play-circle-outline"),
+    ("status", "status", "mdi:feather"),
+    ("login", "login", "mdi:account-key"),
+    ("events_open", "events that need you", "mdi:bell-outline"),
+    ("sessions_waiting", "sessions waiting for you", "mdi:account-clock"),
+    ("folder_", "folder ", "mdi:folder-outline"),
+    ("usage_", "usage ", "mdi:gauge"),
+    ("run", "run", "mdi:play-circle-outline"),
 )
 
 
@@ -111,11 +105,20 @@ def async_clear_left_states(hass: HomeAssistant) -> None:
 def _is_written_by_the_app(state: State) -> bool:
     name = state.attributes.get(ATTR_FRIENDLY_NAME)
     icon = state.attributes.get(ATTR_ICON)
-    return isinstance(name, str) and any(
-        state.entity_id.startswith(id_start)
-        and name.startswith(name_start)
+    if not isinstance(name, str):
+        return False
+    object_id = split_entity_id(state.entity_id)[1]
+    # The first app's form, and that of an account's app, whose name is the id's next part.
+    forms = [(ID_PREFIX, f"{account_title('')} ")]
+    if (rest := object_id.removeprefix(ID_PREFIX)) != object_id and "_" in rest:
+        account = rest.split("_", 1)[0]
+        forms.append((f"{ID_PREFIX}{account}_", f"{account_title(account)} "))
+    return any(
+        object_id.startswith(id_start + id_end)
+        and name.startswith(name_start + name_end)
         and icon == app_icon
-        for id_start, name_start, app_icon in WRITTEN_BY_THE_APP
+        for id_start, name_start in forms
+        for id_end, name_end, app_icon in WRITTEN_BY_THE_APP
     )
 
 

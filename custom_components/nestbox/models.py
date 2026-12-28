@@ -43,6 +43,39 @@ class AppInfo:
 
     slug: str
     version: str
+    # The account the first app made this app for; "" for a first app.
+    account: str = ""
+
+
+@dataclass(frozen=True)
+class Copy:
+    """The files of a further account's app, as the first app placed them."""
+
+    name: str
+    # The app's id at the Supervisor: local_ and the slug in its files.
+    slug: str
+    # unchanged, or changed by hand (then it is not renewed).
+    files: str
+    version: str
+
+
+@dataclass(frozen=True)
+class Accounts:
+    """Further accounts: whether this app adds them, and the files of their apps."""
+
+    can_add: bool
+    copies: tuple[Copy, ...]
+
+
+@dataclass(frozen=True)
+class RequestDone:
+    """The app's result of one of the integration's requests."""
+
+    id: str
+    status: str
+    message: str
+    # The slug of the app whose files were placed.
+    slug: str | None
 
 
 @dataclass(frozen=True)
@@ -180,6 +213,8 @@ class Payload:
     runs: Runs
     actions: frozenset[str]
     entities: tuple[EntityRef, ...]
+    accounts: Accounts = Accounts(can_add=False, copies=())
+    requests_done: tuple[RequestDone, ...] = ()
 
     def without_titles(self) -> Payload:
         """Return the data without the titles of the sessions."""
@@ -224,7 +259,9 @@ def parse_payload(raw: dict[str, Any]) -> Payload:
         raise PayloadError("installed: true or false is needed")
     actions = raw.get("actions")
     return Payload(
-        app=AppInfo(slug, _string(app.get("version")) or ""),
+        app=AppInfo(
+            slug, _string(app.get("version")) or "", _string(app.get("account")) or ""
+        ),
         min_integration=_string(raw.get("min_integration")),
         placed_integration=_string(raw.get("placed_integration")),
         installed=installed,
@@ -240,6 +277,37 @@ def parse_payload(raw: dict[str, Any]) -> Payload:
             if isinstance(action, str)
         ),
         entities=_entities(raw.get("entities")),
+        accounts=_accounts(raw.get("accounts")),
+        requests_done=_rows(raw.get("requests_done"), _request_done) or (),
+    )
+
+
+def _accounts(value: Any) -> Accounts:
+    row = _object(value)
+    return Accounts(
+        can_add=_boolean(row.get("can_add")) or False,
+        copies=_rows(row.get("copies"), _copy) or (),
+    )
+
+
+def _copy(row: dict[str, Any]) -> Copy | None:
+    name, slug = _string(row.get("name")), _string(row.get("slug"))
+    if not name or not slug:
+        return None
+    return Copy(
+        name,
+        f"local_{slug}",
+        _string(row.get("files")) or "changed",
+        _string(row.get("version")) or "",
+    )
+
+
+def _request_done(row: dict[str, Any]) -> RequestDone | None:
+    request_id, status = _string(row.get("id")), _string(row.get("status"))
+    if not request_id or not status:
+        return None
+    return RequestDone(
+        request_id, status, _string(row.get("message")) or "", _string(row.get("slug"))
     )
 
 

@@ -16,9 +16,11 @@ from homeassistant.loader import async_get_loaded_integration
 from .app import (
     STATE_ERROR,
     STATE_STARTED,
+    account_of,
     async_get_work,
     find_apps,
     has_boot_issue,
+    is_first,
 )
 from .const import APP_LIMIT, CONF_SLUG, DOMAIN, LOOK_EVERY, MIN_APP, PROTOCOL
 from .models import Payload, Status, is_older
@@ -121,30 +123,44 @@ class NestboxIssues:
         self._async_judge_refusal(status)
 
     @callback
+    def _async_first_tells(self) -> bool:
+        """Return whether the first app's repairs tell of the versions for this app too.
+
+        There is one integration for all apps, and an account's app follows the first
+        one's version: one repair is enough, not one for each account.
+        """
+        return account_of(self.slug) != "" and any(
+            is_first(entry.data[CONF_SLUG])
+            for entry in self.hass.config_entries.async_loaded_entries(DOMAIN)
+        )
+
+    @callback
     def _async_judge_versions(self, payload: Payload) -> None:
         """Judge whether each side is new enough for the other; both go on working."""
         self._async_set_app_age(payload.app.version)
         version = async_get_loaded_integration(self.hass, DOMAIN).version
         # The app has updated the files; what runs here is what they were at the start.
         updated = is_older(version, payload.placed_integration)
+        told = self._async_first_tells()
         self._async_set(
             RESTART_NEEDED,
-            updated,
+            updated and not told,
             version=str(version),
             placed=payload.placed_integration or "",
         )
         self._async_set(
             INTEGRATION_TOO_OLD,
-            is_older(version, payload.min_integration) and not updated,
+            is_older(version, payload.min_integration) and not updated and not told,
             version=str(version),
             needed=payload.min_integration or "",
         )
 
     @callback
     def _async_set_app_age(self, version: str) -> bool:
-        """Open or close the repair of an app that is too old; return which."""
+        """Open or close the repair of an app that is too old; return whether it is."""
         old = is_older(version, MIN_APP)
-        self._async_set(APP_TOO_OLD, old, version=version, needed=MIN_APP)
+        there = old and not self._async_first_tells()
+        self._async_set(APP_TOO_OLD, there, version=version, needed=MIN_APP)
         return old
 
     @callback
@@ -177,7 +193,8 @@ class NestboxIssues:
         """Say which side is older: the app's data came in another form."""
         self._async_note_sign()
         side = "app" if protocol < PROTOCOL else "integration"
-        self._async_set(PROTOCOL_DIFFERS, True, f"{PROTOCOL_DIFFERS}_{side}")
+        there = not self._async_first_tells()
+        self._async_set(PROTOCOL_DIFFERS, there, f"{PROTOCOL_DIFFERS}_{side}")
 
     @callback
     def _async_note_sign(self) -> None:

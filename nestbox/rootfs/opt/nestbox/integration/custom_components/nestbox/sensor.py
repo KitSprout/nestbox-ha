@@ -23,8 +23,6 @@ from .models import EntityRef, Folder, Payload, Quota, Status, time_text
 
 PARALLEL_UPDATES = 0
 
-ID_START = "sensor.nestbox_"
-
 # The most bytes the open events' texts take as JSON: Home Assistant's history keeps
 # attributes up to 16 KB.
 BRIEFS_SIZE = 12000
@@ -272,7 +270,8 @@ def _wanted(
     hub: NestboxHub, payload: Payload
 ) -> Iterator[tuple[str, Callable[[], NestboxEntity]]]:
     """Name the sensors the app's data ask for."""
-    written = {ID_START + sensor.key: sensor for sensor in WRITTEN_BY_THE_APP}
+    start = f"sensor.{hub.id_start}"
+    written = {start + sensor.key: sensor for sensor in WRITTEN_BY_THE_APP}
     for ref in payload.entities:
         if ref.folder is not None:
             for folder_sensor in (FOLDER, MEMORY):
@@ -283,7 +282,7 @@ def _wanted(
                         hub,
                         folder_sensor,
                         ref.folder,
-                        _sibling(ref, FOLDER.key, folder_sensor.key),
+                        _sibling(ref, start, FOLDER.key, folder_sensor.key),
                     ),
                 )
         elif ref.kind is not None:
@@ -295,7 +294,7 @@ def _wanted(
                         hub,
                         usage_sensor,
                         ref,
-                        _sibling(ref, USAGE.key, usage_sensor.key),
+                        _sibling(ref, start, USAGE.key, usage_sensor.key),
                     ),
                 )
         elif sensor := written.get(ref.entity_id):
@@ -307,14 +306,14 @@ def _wanted(
         for sensor in MORE:
             yield (
                 unique_id(hub.slug, sensor.key),
-                partial(NestboxHostSensor, hub, sensor, ID_START + sensor.key),
+                partial(NestboxHostSensor, hub, sensor, start + sensor.key),
             )
 
 
-def _sibling(ref: EntityRef, key: str, sibling: str) -> str:
+def _sibling(ref: EntityRef, start: str, key: str, sibling: str) -> str:
     """Return the id the app uses, with another sensor's key in the place of its own."""
-    end = ref.entity_id.removeprefix(ID_START).removeprefix(f"{key}_")
-    return ref.entity_id if key == sibling else f"{ID_START}{sibling}_{end}"
+    end = ref.entity_id.removeprefix(start).removeprefix(f"{key}_")
+    return ref.entity_id if key == sibling else f"{start}{sibling}_{end}"
 
 
 def _usage_key(sensor: NestboxSensorDescription[Quota], ref: EntityRef) -> str:

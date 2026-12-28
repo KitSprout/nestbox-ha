@@ -2,17 +2,22 @@
 # name: test_diagnostics
   dict({
     'app': dict({
+      'account': '',
       'slug': '44225ccf_nestbox',
-      'version': '0.4.1',
     }),
     'available': True,
     'data': dict({
+      'accounts': dict({
+        'can_add': False,
+        'copies': list([
+        ]),
+      }),
       'actions': list([
         'restart_folder',
       ]),
       'app': dict({
+        'account': '',
         'slug': '44225ccf_nestbox',
-        'version': '0.4.1',
       }),
       'backup': dict({
         'last_at': '2026-12-24T03:30:00+00:00',
@@ -87,8 +92,9 @@
         }),
       ]),
       'installed': True,
-      'min_integration': '0.4.1',
       'placed_integration': None,
+      'requests_done': list([
+      ]),
       'runs': dict({
         'enabled': True,
         'queued': 2,
@@ -400,7 +406,6 @@
         'state': 'unknown',
       }),
     ]),
-    'integration_version': '0.4.1',
     'options': dict({
     }),
     'protocol': 1,

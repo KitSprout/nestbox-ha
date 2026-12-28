@@ -13,6 +13,11 @@ NB_DATA=/data/nestbox
 NB_IMAGE_VERSION=$(cat /opt/nestbox/VERSION)
 NB_OPTIONS=/data/options.json
 NB_DEFAULT_FOLDER=/share/nestbox/terminal
+# The account of an app that the first Nestbox app made (an app of its own per Claude account): its name, written into
+# the copy's image (copies.sh); empty in the first app. Its entity ids carry it (ha-entities.jq).
+NB_ACCOUNT=$(grep -xE '[a-z0-9]{1,16}' /opt/nestbox/ACCOUNT 2>/dev/null || true)
+# Its shared folder is its own, beside the first app's: that one's name, "-" and the account.
+[ -z "$NB_ACCOUNT" ] || NB_DEFAULT_FOLDER=${NB_DEFAULT_FOLDER%/terminal}-$NB_ACCOUNT/terminal
 NB_ADDON_STATE=/data/addon
 # There from the begin of an update's install (update.sh) until one ended well; the link to the installed version moves
 # at the begin, so it tells nothing of the end.

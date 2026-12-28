@@ -19,7 +19,11 @@ payload() {
   jq -n -a --slurpfile st "$1" --slurpfile se "$d/sessions.json" \
     --slurpfile ba "$d/backup.json" --slurpfile us "$d/usage.json" --slurpfile want "$2" \
     --argjson ctx "{\"slug\":\"44225ccf_nestbox\",\"version\":\"0.4.1\",\"interval\":30,\"installed\":$3,\"placed\":null,
-      \"stopping\":$4,\"runs\":{\"enabled\":true,\"running\":1,\"queued\":0},\"actions\":[]}" -f "$app/ha-payload.jq"
+      \"stopping\":$4,\"runs\":{\"enabled\":true,\"running\":1,\"queued\":0},\"actions\":[],\"account\":\"\",
+      \"accounts\":{\"can_add\":true,\"copies\":[{\"name\":\"user\",\"slug\":\"nestbox-user\",
+      \"folder\":\"/addons/nestbox-user\",\"files\":\"unchanged\",\"version\":\"0.4.1\"}]},
+      \"requests_done\":[{\"id\":\"r1\",\"status\":\"ok\",\"message\":\"placed\",\"slug\":\"nestbox-user\"}]}" \
+    -f "$app/ha-payload.jq"
 }
 want "$d/status.json" "$d/usage.json" true > "$t/want.json"
 if [ "${1:-}" = --write ]; then

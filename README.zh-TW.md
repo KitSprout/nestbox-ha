@@ -65,7 +65,7 @@
 - 說明問題與處理方式的修復提示；
 - 更多感測器，並集中在一個裝置，可以重新命名實體與指定區域。
 
-需要 Home Assistant 2026.12.0 以上，以及 app 0.4.1 以上。
+需要 Home Assistant 2026.12.0 以上，以及 app 0.4.1.2 以上。
 
 **從面板安裝**（app 內含這個整合）：
 
@@ -94,6 +94,22 @@
 
 </details>
 
+## 多個帳戶
+
+每個 Claude 帳戶在各自的 Nestbox app 中執行：有自己的容器、登入、資料夾與 session。第一個帳戶就是你安裝的 app；其他帳戶都從整合新增，所以需要 app 和整合兩者。
+
+1. 設定好整合（見[安裝](#安裝)）。
+2. 到「設定 → 裝置與服務 → Nestbox → 增加服務 → Add an account」。
+3. 為帳戶取名：小寫英文字母與數字，最多 16 個字元。這個名稱會用於 app「Nestbox (user)」、它的資料夾 `/share/nestbox-user`，以及它的實體，例如 `sensor.nestbox_user_status`。閱讀說明、勾選「I understand」，等待 app 在你的主機上建置完成，約需幾分鐘。
+4. 從最後一頁的連結開啟新 app 的面板，用那個帳戶登入。想放在側邊欄的話，到「設定 → 應用程式 → Nestbox (user)」開啟「於側邊欄顯示」。側邊欄的名稱和第一個 app 一樣是「Nestbox」；想顯示為「Nestbox (user)」，到「設定 → 裝置與服務 → Nestbox」，在這個帳戶的項目按「設定」，開啟 **Show the account in the sidebar**。
+
+每個帳戶都可以同時使用相同的資料夾，包括 `/config`；每個帳戶的 Claude app 只會列出自己的 session。
+
+- **更新**：帳戶跟著第一個 app。第一個 app 更新後，整合會把每個帳戶更新到相同版本。整合沒有載入時，帳戶會停在原本的版本。
+- **移除**：在「設定 → 應用程式」移除帳戶，它的登入、session 與資料會一起刪除，備份也不保留登入。有兩個資料夾會留下：`/addons/nestbox-user`，要刪除時在第一個 app 的面板執行 `rm -r /addons/nestbox-user`；以及放著你的檔案的 `/share/nestbox-user`，移走之前這個名稱不能再用。第一個 app 被移除時，「設定 → 系統 → 修復」會詢問一次是否一併移除其他帳戶；回答之前，它們會繼續執行但不再更新。如果只是重新安裝，請選擇「Keep」。
+- **隔離**：帳戶之間不會保護彼此的登入。每個帳戶都能修改 `/config` 和其他 app，因此某個帳戶的 session，尤其是第一個帳戶，可以刻意取得其他帳戶的登入。只加入彼此信任的人的帳戶。
+- **不是 Home Assistant 官方的方式**：Home Assistant 無法讓同一個 app 執行多份；這些帳戶是放在本機 app 資料夾中的 app，在商店中顯示為本機 app。如果這種方式日後失效，帳戶需要在新的 app 重新登入；共用資料夾中的檔案不受影響。
+
 ## App 的選項
 
 位於「設定 → 應用程式 → Nestbox → 設定」。開始使用時不必變更任何選項。變更後請重新啟動 app；部分選項會在下次開啟面板時套用。詳細說明見 [Configuration（英文）](nestbox/DOCS.md#configuration)。
@@ -116,7 +132,7 @@
 
 這一節與接下來兩節說明整合提供的內容；沒有整合時 app 提供的內容，見 [Nestbox in Home Assistant（英文）](nestbox/DOCS.md#nestbox-in-home-assistant)。
 
-整合為每個 app 建立一個裝置。`<name>` 是資料夾的短名稱，改為小寫，其他字元以 `_` 代替；`<kind>` 是用量上限的種類，例如 `weekly_all`。顯示名稱依系統語言而定，entity ID 不變。
+整合為每個 app 建立一個裝置。`<name>` 是資料夾的短名稱，改為小寫，其他字元以 `_` 代替；`<kind>` 是用量上限的種類，例如 `weekly_all`。不論 Home Assistant 設定成哪種語言，顯示名稱都是英文。其他帳戶的 app 有同樣的實體，在 `nestbox_` 後面加上帳戶名稱，例如 `sensor.nestbox_user_status`（見[多個帳戶](#多個帳戶)）。
 
 | 實體 | 內容 |
 | --- | --- |
@@ -134,7 +150,7 @@
 | `event.nestbox_session` | `waiting`：session 等你回覆；`finished`：Claude 已回答，或背景工作已結束，因此經常發生 | `folder`、`title`、`address` |
 | `event.nestbox_run_finished` | 自動化要求的執行如何結束：`ok`、`error`、`timeout`、`busy`、`disabled`、`not_ready` 或 `interrupted` | `folder`、`duration_s` |
 
-**選項。** 在「設定 → 裝置與服務 → Nestbox」按「設定」，可以變更「顯示 session 標題」，預設開啟。你的 Home Assistant 的每位使用者都能讀取實體的狀態，也就看得到標題；不想顯示時請關閉。
+**選項。** 在「設定 → 裝置與服務 → Nestbox」按「設定」，可以變更 **Show the titles of sessions**（顯示 session 標題），預設開啟。你的 Home Assistant 的每位使用者都能讀取實體的狀態，也就看得到標題；不想顯示時請關閉。
 
 ## 操作
 
@@ -194,7 +210,7 @@ App 每 30 秒查詢一次 Nestbox，並在主機內將結果送給整合；整�
 
 ## 疑難排解
 
-可以由你解決的問題會列在「設定 → 系統 → 修復」，解決後自動消失：
+可以由你解決的問題會列在「設定 → 系統 → 修復」，以英文顯示，解決後自動消失：
 
 | 修復提示 | 處理方式 |
 | --- | --- |
@@ -207,6 +223,8 @@ App 每 30 秒查詢一次 Nestbox，並在主機內將結果送給整合；整�
 | 重新啟動 Home Assistant 以使用新版的 Nestbox 整合 | 在方便的時候重新啟動；在那之前會繼續使用先前的版本 |
 | Nestbox 已不在這個系統上 | 依修復提示列出的步驟重新安裝 app，或移除整合設定 |
 | 另一個 Nestbox app 正在執行，但尚未設定整合 | 從修復提示設定，或忽略 |
+| 某個帳戶的 app 沒有更新 | 修復提示會說明原因與處理方式 |
+| Nestbox 已移除，其他帳戶仍在 | 選擇是否一併移除這些帳戶，或選「Keep」保留，但不再更新 |
 
 - **操作失敗**：錯誤訊息會說明該怎麼做。
 - **設定時找不到 app**：建置期間 app 還沒有安裝完成。請等到 app 的頁面出現「啟動」，啟動後再按一次「傳送」。
@@ -218,8 +236,11 @@ App 與從 Marketplace 安裝的整合，都會出現在「設定 → 系統 →
 
 - **App** 更新時會重新啟動，所有 session 也會跟著重新啟動。新的 Nestbox 隨 app 更新提供；Nestbox 在這裡不會自行更新。
 - **整合**更新後需要重新啟動 Home Assistant。從面板安裝的整合會隨 app 更新，並由修復提示請你重新啟動；其他情況由 Marketplace 更新，自行複製的整合則需要自行替換。
+- **你新增的帳戶**跟著 app：app 更新後，整合會接著更新它們（見[多個帳戶](#多個帳戶)）。
 
 ## 移除
+
+**你新增的帳戶**：先在「設定 → 應用程式」移除它們，或在 app 移除後回答出現的修復。
 
 1. **整合**：在「設定 → 裝置與服務 → Nestbox」選擇「⋮ → 刪除」，會移除裝置與它的實體。接著，從 Marketplace 安裝的整合在 Marketplace 移除；其他情況請刪除 Home Assistant 設定資料夾中的 `custom_components/nestbox`，例如在面板的命令列執行 `rm -r /config/custom_components/nestbox`。最後重新啟動 Home Assistant。如果 app 仍然安裝著，它會繼續執行，並重新寫入自己的實體（選項 `ha_entities`）；你改過的 entity ID 會變回原本的。只有整合提供的內容會消失，例如 `sensor.nestbox_login_expires` 與事件。
 2. **App**：見 [Removing the app（英文）](nestbox/DOCS.md#removing-the-app)，其中也說明會留下什麼。
@@ -227,7 +248,7 @@ App 與從 Marketplace 安裝的整合，都會出現在「設定 → 系統 →
 
 ## 安全
 
-Nestbox 和它的 session 在 app 的容器裡以 root 執行，Claude Code 的沙箱在那裡不會啟動：session 執行的指令可以改動 app 以可寫方式掛載的任何內容，包括 Home Assistant 的設定，把關的是你在 Claude Code 裡的確認。選項 `supervisor_api` 預設開啟，session 因此也能管理 app 並使用 Home Assistant 的 API。自動化要求的執行沒有人確認，由該資料夾的 Claude Code 設定決定。面板只給管理員使用。見[安全（英文）](nestbox/DOCS.md#security)和 [SECURITY.md（英文）](SECURITY.md)。
+Nestbox 和它的 session 在 app 的容器裡以 root 執行，Claude Code 的沙箱在那裡不會啟動：session 執行的指令可以改動 app 以可寫方式掛載的任何內容，包括 Home Assistant 的設定，把關的是你在 Claude Code 裡的確認。選項 `supervisor_api` 預設開啟，session 因此也能管理 app 並使用 Home Assistant 的 API。其他 app 中的帳戶與這些 session 之間沒有隔離（見[多個帳戶](#多個帳戶)）。自動化要求的執行沒有人確認，由該資料夾的 Claude Code 設定決定。面板只給管理員使用。見[安全（英文）](nestbox/DOCS.md#security)和 [SECURITY.md（英文）](SECURITY.md)。
 
 ## 文件
 

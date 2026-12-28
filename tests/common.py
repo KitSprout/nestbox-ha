@@ -21,7 +21,14 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.typing import ClientSessionGenerator
 
-from custom_components.nestbox.const import CONF_SLUG, DOMAIN, MIN_APP
+from custom_components.nestbox.app import account_title
+from custom_components.nestbox.const import (
+    CONF_SLUG,
+    COPY_START,
+    DOMAIN,
+    ID_PREFIX,
+    MIN_APP,
+)
 
 SLUG = "44225ccf_nestbox"
 URL = "/api/nestbox/state"
@@ -29,6 +36,15 @@ FIXTURES = Path(__file__).parent / "fixtures"
 TRANSLATIONS = (
     Path(__file__).parent.parent / "custom_components" / "nestbox" / "translations"
 )
+# The versions of now, from their one place: no test names a current version itself, so
+# that raising one changes no test. The app's is the oldest the integration needs.
+APP_VERSION = MIN_APP
+INTEGRATION_VERSION: str = json.loads(
+    (TRANSLATIONS.parent / "manifest.json").read_text("utf-8")
+)["version"]
+# A version above any there is, and one below the oldest that is needed.
+NEWER = "99.0.0"
+OLDER = "0.2.3.1"
 
 
 class FakeSupervisor:
@@ -50,11 +66,24 @@ class FakeSupervisor:
         self.may_start = asyncio.Event()
         self.may_start.set()
         self.start = AsyncMock(side_effect=self._start)
+        # The local apps the store has after a reload: slug, name, version.
+        self.local: dict[str, tuple[str, str]] = {}
+        # The jobs that run: references of the apps they are for.
+        self.jobs: list[str] = []
+        self.reload = AsyncMock()
+        self.install = AsyncMock(side_effect=self._install)
+        self.update = AsyncMock(side_effect=self._update)
+        self.uninstall = AsyncMock(side_effect=self._uninstall)
         self.client = SimpleNamespace(
             addons=SimpleNamespace(
                 list=AsyncMock(side_effect=error or self._list),
                 start_addon=self.start,
+                uninstall_addon=self.uninstall,
             ),
+            store=SimpleNamespace(
+                reload=self.reload, install_addon=self.install, update_addon=self.update
+            ),
+            jobs=SimpleNamespace(info=AsyncMock(side_effect=self._jobs)),
             resolution=SimpleNamespace(info=AsyncMock(side_effect=self._resolution)),
         )
 
@@ -74,6 +103,25 @@ class FakeSupervisor:
             issues=[
                 SimpleNamespace(type=kind, context=ContextType.ADDON, reference=slug)
                 for slug, kind in self.issues
+            ]
+        )
+
+    async def _install(self, slug: str) -> None:
+        name, version = self.local[slug]
+        self.apps[slug] = [name, "stopped"]
+        self.versions[slug] = version
+
+    async def _update(self, slug: str, _options: Any = None) -> None:
+        self.versions[slug] = self.local[slug][1]
+
+    async def _uninstall(self, slug: str) -> None:
+        del self.apps[slug]
+
+    async def _jobs(self) -> SimpleNamespace:
+        return SimpleNamespace(
+            jobs=[
+                SimpleNamespace(reference=slug, done=False, child_jobs=[])
+                for slug in self.jobs
             ]
         )
 
@@ -128,9 +176,37 @@ def text(
 
 
 def load_payload(name: str = "payload") -> dict[str, Any]:
-    """Return data as the app sends them."""
+    """Return data as an app of the current version sends them."""
     payload: dict[str, Any] = json.loads((FIXTURES / f"{name}.json").read_text("utf-8"))
+    payload["app"]["version"] = APP_VERSION
+    payload["min_integration"] = INTEGRATION_VERSION
     return payload
+
+
+def app_of(slug: str, **more: str) -> dict[str, str]:
+    """Return the data's part that names an app of the current version."""
+    return {"slug": slug, "version": APP_VERSION, **more}
+
+
+def account_slug(account: str) -> str:
+    """Return the slug of a further account's app."""
+    return f"{COPY_START}{account}"
+
+
+def of_account(payload: dict[str, Any], account: str) -> dict[str, Any]:
+    """Return the data as the app of a further account sends them, its ids its own."""
+    payload = payload | {"app": app_of(account_slug(account), account=account)}
+    start = f"sensor.{ID_PREFIX}"
+    payload["entities"] = [
+        ref | {"entity_id": ref["entity_id"].replace(start, f"{start}{account}_", 1)}
+        for ref in payload["entities"]
+    ]
+    return payload
+
+
+def account_entry(account: str) -> MockConfigEntry:
+    """Return the entry of a further account's app."""
+    return make_entry(account_slug(account), account_title(account))
 
 
 def make_entry(

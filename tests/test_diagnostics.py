@@ -13,7 +13,14 @@ from pytest_homeassistant.components.diagnostics import (
 from pytest_homeassistant.typing import ClientSessionGenerator
 from syrupy.assertion import SnapshotAssertion
 
-from .common import load_payload, post, start
+from .common import (
+    APP_VERSION,
+    INTEGRATION_VERSION,
+    SLUG,
+    load_payload,
+    post,
+    start,
+)
 
 SENT = Path(__file__).parents[1] / "tools" / "ha-payload" / "expected.json"
 
@@ -33,11 +40,17 @@ async def test_diagnostics(
     client = await start(hass, hass_client, config_entry)
     assert await async_setup_component(hass, "diagnostics", {})
     empty = await get_diagnostics_for_config_entry(hass, hass_client, config_entry)
-    assert empty["app"] == {"slug": "44225ccf_nestbox"}
+    assert empty["app"] == {"slug": SLUG}
     assert empty["data"] is None
 
     assert await post(client, load_payload()) == 200
     given = await get_diagnostics_for_config_entry(hass, hass_client, config_entry)
+    # The versions of now are checked here and the snapshot keeps the rest, so that
+    # raising a version changes no snapshot.
+    assert given["app"].pop("version") == APP_VERSION
+    assert given["data"]["app"].pop("version") == APP_VERSION
+    assert given["data"].pop("min_integration") == INTEGRATION_VERSION
+    assert given.pop("integration_version") == INTEGRATION_VERSION
     assert given == snapshot
 
 

@@ -25,7 +25,15 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.nestbox.const import DOMAIN
 
-from .common import SLUG, make_entry, read_texts, supervisor, text
+from .common import (
+    APP_VERSION,
+    OLDER,
+    SLUG,
+    make_entry,
+    read_texts,
+    supervisor,
+    text,
+)
 
 RUNNING = (SLUG, "Nestbox", "started")
 UUID = "0b6f6c1e00004000800000000000000a"
@@ -60,7 +68,7 @@ def _assert_entry(result: ConfigFlowResult, slug: str = SLUG) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {"slug": slug}
     assert result["result"].unique_id == slug
-    for language in ("en", "zh-Hant"):
+    for language in ("en",):
         assert f"](/app/{slug})" in text(result, language)
 
 
@@ -77,7 +85,7 @@ async def test_stopped_app_is_started(hass: HomeAssistant) -> None:
     """An installed app that does not run is started once the user agrees."""
     with supervisor(STOPPED) as fake:
         result = await _start(hass)
-        for language in ("en", "zh-Hant"):
+        for language in ("en",):
             assert "Nestbox" in text(result, language)
         # The page can be loaded again.
         result = await hass.config_entries.flow.async_configure(result["flow_id"])
@@ -113,14 +121,14 @@ async def test_app_has_an_entry(hass: HomeAssistant) -> None:
 async def test_app_is_too_old(hass: HomeAssistant, app: tuple[str, str, str]) -> None:
     """An app that has to be updated first gets no entry, and is not started."""
     with supervisor(app) as fake:
-        fake.versions[SLUG] = "0.2.3.1"
+        fake.versions[SLUG] = OLDER
         result = await _start(hass)
         assert result["type"] is FlowResultType.ABORT
         assert result["reason"] == "app_too_old"
-        for language in ("en", "zh-Hant"):
+        for language in ("en",):
             shown = text(result, language)
-            assert "0.2.3.1" in shown
-            assert "0.4.1" in shown
+            assert OLDER in shown
+            assert APP_VERSION in shown
             assert f"](/config/app/{SLUG}/info)" in shown
         fake.start.assert_not_called()
         fake.versions.clear()
@@ -194,7 +202,7 @@ def _assert_steps(result: ConfigFlowResult, step_id: str) -> None:
     assert result["step_id"] == step_id
     assert not result["data_schema"]
     assert not result["errors"]
-    for language in ("en", "zh-Hant"):
+    for language in ("en",):
         assert (
             "](https://my.home-assistant.io/redirect/supervisor_addon/"
             f"?addon={SLUG}&repository_url="
@@ -269,7 +277,7 @@ async def test_app_does_not_start(
         result = await _end(hass, result)
         assert result["type"] is FlowResultType.ABORT
         assert result["reason"] == "start_failed"
-        for language in ("en", "zh-Hant"):
+        for language in ("en",):
             assert "A port is in use" in text(result, language)
             assert f"](/config/app/{SLUG}/info)" in text(result, language)
         assert "A port is in use" in caplog.text
@@ -626,8 +634,7 @@ async def test_options(hass: HomeAssistant, config_entry: MockConfigEntry) -> No
         # The entry is loaded again with them.
         await hass.async_block_till_done()
     assert config_entry.options == {"session_titles": False}
-    for language in ("en", "zh-Hant"):
+    for language in ("en",):
         texts = read_texts(language)["options"]["step"]["init"]
-        assert (
-            set(texts["data"]) == set(texts["data_description"]) == {"session_titles"}
-        )
+        assert "session_titles" in texts["data"]
+        assert set(texts["data"]) == set(texts["data_description"])

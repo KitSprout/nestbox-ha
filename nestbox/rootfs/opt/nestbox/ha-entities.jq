@@ -1,6 +1,7 @@
 # Nestbox's answers -> Home Assistant states (ha-bridge.sh): a list of {entity_id, state, attributes}.
 # Inputs (jq --argjson): $st `nestbox status --json` or null, $us `nestbox usage history --json --limit 1` or null,
-# $ctx {installed, runs, running, queued}. No attribute changes on every poll: an unchanged state and
+# $ctx {installed, runs, running, queued, account}: account is the name of an app the first one made, or "" (env.sh),
+# and comes into every entity id and friendly name. No attribute changes on every poll: an unchanged state and
 # attributes add no history row. Home Assistant keeps a state up to 255 characters and attributes up to 16 KB.
 # A usage entity also names the limit it shows (kind, scope), for ha-payload.jq.
 
@@ -9,7 +10,14 @@ def slug: ascii_downcase | gsub("[^a-z0-9]+"; "_") | gsub("^_+|_+$"; "") | if . 
 # Texts kept while their JSON fits in n bytes.
 def fit($n): reduce .[] as $b ({out: [], size: 2};
   ($b | tojson | utf8bytelength + 1) as $l | if .size + $l <= $n then .out += [$b] | .size += $l else . end) | .out;
-def ent($id; $state; $attrs): {entity_id: ("sensor.nestbox_" + $id), state: ($state | tostring), attributes: $attrs};
+($ctx.account // "") as $account
+| (if $account == "" then "" else $account + "_" end) as $prefix
+# The name of the app's entities: "Nestbox", "Nestbox (user)"; of a trial copy "Nestbox (dev)", "Nestbox (dev, user)".
+| "Nestbox" as $base
+| (if $account == "" then $base elif ($base | endswith(")")) then "\($base[:-1]), \($account))"
+   else "\($base) (\($account))" end) as $nestbox
+| def ent($id; $state; $attrs): {entity_id: ("sensor.nestbox_" + $prefix + $id), state: ($state | tostring),
+    attributes: ($attrs | if .friendly_name then .friendly_name |= sub("^Nestbox"; $nestbox) else . end)};
 
 def status_entity:
   if ($ctx.installed | not) then ent("status"; "not_set_up"; {reason: "Nestbox is not set up: open its panel"})
@@ -18,7 +26,7 @@ def status_entity:
     {reason: ($st.host.claude_code.reason // ""), nestbox_version: $st.host.nestbox_version,
      claude_code_version: $st.host.claude_code.version, schema_supported: ($st.schema == 1)})
   end
-  | .attributes += {friendly_name: "Nestbox status", icon: "mdi:feather"};
+  | .attributes += {friendly_name: "\($nestbox) status", icon: "mdi:feather"};
 
 def folder_entities:
   # Two folders whose short names give the same slug: the later ones get _2, _3, ..., skipping any id already taken

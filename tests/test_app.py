@@ -12,13 +12,15 @@ from custom_components.nestbox.app import (
     FoundApp,
     StartFailedError,
     SupervisorSilentError,
+    account_of,
     async_start,
     find_apps,
+    is_nestbox,
 )
 
-from .common import supervisor
+from .common import APP_VERSION, supervisor
 
-READY = FoundApp(STORE_SLUG, "Nestbox", "started", "0.4.1")
+READY = FoundApp(STORE_SLUG, "Nestbox", "started", APP_VERSION)
 
 
 def test_store_slug_comes_from_the_repository() -> None:
@@ -38,9 +40,9 @@ async def test_finds_every_nestbox_app(hass: HomeAssistant) -> None:
     ) as fake:
         fake.versions["32eb3618_nestbox"] = None
         assert await find_apps(hass) == [
-            FoundApp("44225ccf_nestbox", "Nestbox", "started", "0.4.1"),
+            FoundApp("44225ccf_nestbox", "Nestbox", "started", APP_VERSION),
             FoundApp("32eb3618_nestbox", "Nestbox", "stopped", ""),
-            FoundApp("local_nestbox", "Nestbox (dev)", "error", "0.4.1"),
+            FoundApp("local_nestbox", "Nestbox (dev)", "error", APP_VERSION),
         ]
 
 
@@ -72,3 +74,25 @@ async def test_start_takes_longer_than_the_request(hass: HomeAssistant) -> None:
 
         fake.start.side_effect = slow
         assert await async_start(hass, STORE_SLUG) == READY
+
+
+@pytest.mark.parametrize(
+    ("slug", "account"),
+    [
+        ("44225ccf_nestbox", ""),
+        ("local_nestbox", ""),
+        ("local_nestbox-user", "user"),
+        ("local_nestbox-a1", "a1"),
+        ("local_nestbox_dev", ""),
+        ("local_nestbox-dev", ""),
+        ("local_nestbox_user", ""),
+        ("local_nestbox-terminal", ""),
+        ("local_nestbox-a_b", ""),
+        ("local_nestbox-" + "x" * 17, ""),
+        ("other_app", ""),
+    ],
+)
+def test_account_of(slug: str, account: str) -> None:
+    """Only a local app of the form of a further account has one; a trial copy has none."""
+    assert account_of(slug) == account
+    assert is_nestbox(slug) == (slug.endswith("_nestbox") or account != "")

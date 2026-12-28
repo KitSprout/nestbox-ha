@@ -17,18 +17,18 @@ from custom_components.nestbox.models import (
     parse_payload,
 )
 
-from .common import load_payload
+from .common import APP_VERSION, INTEGRATION_VERSION, load_payload
 
 
 def test_full_payload() -> None:
     """Every part of the app's data is read."""
     payload = parse_payload(load_payload())
-    assert payload.app == AppInfo("44225ccf_nestbox", "0.4.1")
+    assert payload.app == AppInfo("44225ccf_nestbox", APP_VERSION)
     assert payload.installed
     assert not payload.stopping
     assert payload.runs == Runs(enabled=True, running=1, queued=2)
     assert payload.actions == {"restart_folder"}
-    assert payload.min_integration == "0.4.1"
+    assert payload.min_integration == INTEGRATION_VERSION
     assert payload.placed_integration is None
     assert payload.backup == Backup(datetime(2026, 12, 24, 3, 30, tzinfo=UTC), "ok")
 

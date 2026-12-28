@@ -1,9 +1,7 @@
 # path-glob rule reason (see tools/check-public.sh). Rule "*" covers every rule.
 README.zh-TW.md cjk the Chinese README
 README.md cjk the language switch names the Chinese README
-custom_components/nestbox/translations/zh-Hant.json cjk the integration's Chinese texts
-nestbox/rootfs/opt/nestbox/integration/custom_components/nestbox/translations/zh-Hant.json cjk the app's copy of the same
-nestbox/translations/zh-Hant.yaml cjk the options' Chinese texts
+site/options.zh-TW.yaml cjk the demo's Chinese texts of the options
 site/zh-TW.json cjk the demo's Chinese texts
 site/assets/demo.js code SVG path commands
 **/*.svg code SVG path commands

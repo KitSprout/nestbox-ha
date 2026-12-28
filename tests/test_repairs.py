@@ -21,7 +21,12 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 from custom_components.nestbox.const import CONF_SLUG, DOMAIN
 
 from .common import (
+    APP_VERSION,
+    INTEGRATION_VERSION,
+    NEWER,
+    OLDER,
     SLUG,
+    app_of,
     folders,
     load_payload,
     make_entry,
@@ -267,15 +272,15 @@ async def test_app_is_too_old(
 ) -> None:
     """An app too old to send data is named with the version it needs, and soon."""
     with supervisor((SLUG, "Nestbox", "started")) as fake:
-        fake.versions[SLUG] = "0.2.3.1"
+        fake.versions[SLUG] = OLDER
         client = await start(hass, hass_client, config_entry)
         await silent_for(hass, freezer, 1)
         assert repairs(hass) == {"app_too_old": "app_too_old"}
         names = ir.async_get(hass).async_get_issue(DOMAIN, issue_id(hass))
         assert names
         assert names.translation_placeholders
-        assert names.translation_placeholders["version"] == "0.2.3.1"
-        assert names.translation_placeholders["needed"] == "0.4.1"
+        assert names.translation_placeholders["version"] == OLDER
+        assert names.translation_placeholders["needed"] == APP_VERSION
         # It is the one repair, however long that lasts.
         await silent_for(hass, freezer, 12)
         assert repairs(hass) == {"app_too_old": "app_too_old"}
@@ -314,19 +319,19 @@ async def test_files_updated_by_the_app(
 ) -> None:
     """A restart is asked for while newer files wait for it, and no update."""
     client = await start(hass, hass_client, config_entry)
-    for placed in ("0.4.1", "0.4.0", None):
+    for placed in (INTEGRATION_VERSION, OLDER, None):
         assert await post(client, of(SLUG, placed_integration=placed)) == 200
         assert repairs(hass) == {}
-    newer = {"placed_integration": "0.4.1.1", "min_integration": "0.4.1.1"}
+    newer = {"placed_integration": NEWER, "min_integration": NEWER}
     assert await post(client, of(SLUG, **newer)) == 200
     assert repairs(hass) == {"restart_needed": "restart_needed"}
     names = ir.async_get(hass).async_get_issue(DOMAIN, issue_id(hass))
     assert names
     assert names.translation_placeholders
-    assert names.translation_placeholders["version"] == "0.4.1"
-    assert names.translation_placeholders["placed"] == "0.4.1.1"
+    assert names.translation_placeholders["version"] == INTEGRATION_VERSION
+    assert names.translation_placeholders["placed"] == NEWER
     # The files are gone: the one that runs is too old again.
-    assert await post(client, of(SLUG, min_integration="0.4.1.1")) == 200
+    assert await post(client, of(SLUG, min_integration=NEWER)) == 200
     assert set(repairs(hass)) == {"integration_too_old"}
 
 
@@ -419,7 +424,7 @@ async def test_unloaded(
 
 def of(slug: str, **fields: Any) -> dict[str, Any]:
     """Return the data of this app."""
-    return load_payload() | {"app": {"slug": slug, "version": "0.4.1"}} | fields
+    return load_payload() | {"app": app_of(slug)} | fields
 
 
 async def test_other_app(
@@ -591,7 +596,7 @@ async def test_how_to_install_the_app_again(
         choice = {"next_step_id": "install"}
         flow = await process_repair_fix_flow(client, flow["flow_id"], choice)
         assert flow["type"] == "abort"
-        for language in ("en", "zh-Hant"):
+        for language in ("en",):
             shown = text(flow, language, repair="app_missing")
             assert "](https://my.home-assistant.io/redirect/supervisor_addon/" in shown
             assert f"](/app/{SLUG})" in shown
@@ -758,9 +763,10 @@ async def test_texts(
     with supervisor():
         await silent_for(hass, freezer, 1)
     note()
-    for language in ("en", "zh-Hant"):
+    for language in ("en",):
         texts = read_texts(language)["issues"]
-        assert set(texts) == set(seen)
+        # The repairs of further accounts are seen in test_accounts.py.
+        assert set(texts) == set(seen) | {"account_not_updated", "accounts_left"}
         for key, issue in seen.items():
             names = issue.translation_placeholders or {}
             assert texts[key]["title"].format(**names)

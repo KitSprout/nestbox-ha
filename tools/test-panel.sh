@@ -168,6 +168,10 @@ check "folders left on the old settings" called "install nestbox restart a b --n
 check "folders left on the old settings" says "entry restarted with the new version's settings"
 begin 1.0.0; left_behind entry; touch "$t/say/stuck"; update
 check "a folder that is not restarted" says "run 'nestbox restart entry' in the panel"
+begin 1.0.0; left_behind entry; left_behind off
+jq '.folders += [.folders[0] | .short = "off" | .state = "disabled"]' "$answers/status.json" > "$t/say/status"; update
+check "a disabled folder is left alone" called "install nestbox restart entry --now"
+check "a disabled folder is left alone" [ -e "$t/data/nestbox/run/nests/off/settings.next.json" ]
 
 begin 1.0.0; left_behind entry; echo 1 > "$t/say/install"; update; echo 0 > "$t/say/install"; window
 i=0; while [ -e "$t/data/nestbox/run/nests/entry/settings.next.json" ] && [ $i -lt 50 ]; do i=$((i + 1)); sleep 0.1; done
@@ -224,6 +228,16 @@ check "the update fails again" waiting
 begin "$new"; mkdir -p "$state"; touch "$state/update-unfinished" "$t/run/nestbox/updating"; window
 check "the update goes on" called "claude shell"
 check "the update goes on" waiting
+
+# --- where the panel starts
+begin "$new"; window
+check "the first app's folder" [ -d "$t/share/nestbox/terminal" ]
+begin "$new"; echo user > "$app/ACCOUNT"
+jq -n --arg f "$t/share/nestbox-user/terminal" '{terminal_folder: $f}' > "$t/data/options.json"; window
+check "an account's own folder" [ -d "$t/share/nestbox-user/terminal" ]
+check "an account's own folder" [ ! -e "$t/share/nestbox" ]
+check "an account's own folder" silent_on "does not exist"
+rm "$app/ACCOUNT"
 
 # --- Claude refuses Remote Control to a sign-in that is valid
 begin "$new"; refused 40 > "$t/say/status"; window s
@@ -304,7 +318,7 @@ Nestbox does not answer"
 # overview STATUS USAGE WIDTH: the page without colours, at the same time.
 overview() {
   out=$(TZ=UTC jq -rn --argjson st "$1" --argjson us "$2" --argjson now 1797759000 --argjson width "$3" \
-    --argjson se "${se:-null}" --argjson ch "${ch:-null}" --arg ha "${ha:-there}" \
+    --argjson se "${se:-null}" --argjson ch "${ch:-null}" --arg ha "${ha:-there}" --argjson acc "${acc:-[]}" \
     -f "$src/panel-overview.jq" | sed 's/\x1b\[[0-9;]*m//g')
   clicks=$(echo "$out" | sed -n 's/.*\x1f//p' | tr '\n' ',') out=$(echo "$out" | sed 's/\x1f.*//')
 }
@@ -319,6 +333,36 @@ check "without the integration" [ "${clicks%,integration,}" != "$clicks" ]
 ha=restart; overview "$well" "$us" 39
 check "Home Assistant has not loaded the integration" says "⚠ restart it to load the integration"
 ha=
+# Further accounts: in the first app, each with its state, and the way to add one; in an account's app, the first one.
+app() { jq -n -c --arg n "$1" --arg st "${2:-started}" --argjson this "${3:-false}" --argjson up "${4:-false}" \
+  '{name: $n, slug: (if $n == "" then "44225ccf_nestbox" else "local_nestbox-\($n)" end), version: "1.2.3",
+    state: $st, update: $up, this: $this, removed: ($st == "removed"), files: "unchanged"}'; }
+acc=$(jq -n -c --argjson a "$(app "" started true)" --argjson b "$(app user)" --argjson c "$(app home started false true)" \
+  --argjson d "$(app lab removed)" '[$a, $b, $c, $d]')
+overview "$well" "$us" 76
+check "accounts" headings "Folders,Accounts,Usage  max,Sign-in,"
+check "accounts" says "● Nestbox            this app, 1.2.3"
+check "accounts" says "⚠ Nestbox (home)     1.2.3, update waits"
+check "accounts" says "○ Nestbox (lab)      removed, files kept: rm -r /addons/nestbox-lab"
+check "accounts" says "+ Add an account: Settings → Devices & services → Nestbox → Add service"
+ha=none; overview "$well" "$us" 76
+check "accounts without the integration" says "More accounts need the integration (below)."
+ha=
+acc=$(jq -n -c --argjson a "$(app "")" --argjson b "$(app user started true)" '[$a, $b]')
+overview "$well" "$us" 76
+check "in an account's app" says "● Nestbox            1.2.3, updates this account"
+check "in an account's app" silent_on "+ Add an account"
+acc=$(jq -n -c --argjson b "$(app user started true)" '[$b]')
+overview "$well" "$us" 76
+check "in an account's app, the first app removed" says "⚠ Nestbox removed: no updates; see Settings → System → Repairs"
+acc=$(jq -n -c --argjson a "$(app "" started true)" '[$a]')
+ha=none; overview "$well" "$us" 76
+check "one account, no integration" says "More accounts need the integration (below)."
+ha=
+acc=$(jq -n -c --argjson b "$(app user started true)" --argjson c "$(app home)" '[$b, $c]')
+overview "$well" "$us" 76
+check "the first app removed" says "⚠ Nestbox removed: no updates; see Settings → System → Repairs"
+acc=
 se=$(cat "$answers/sessions.json") ch='{"changes":[{"state":"pending"},{"state":"applied"}]}'
 overview "$st" "$us" 76
 check "an overview, much to say" headings "Folders,Sessions,Open,Usage  max,Sign-in,"

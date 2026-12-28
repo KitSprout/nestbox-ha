@@ -13,12 +13,23 @@ from homeassistant.config_entries import (
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.nestbox.entity import NestboxEntity
 
-from .common import URL, app_writes, load_payload, make_entry, post, shown, start
+from .common import (
+    INTEGRATION_VERSION,
+    NEWER,
+    URL,
+    app_of,
+    app_writes,
+    load_payload,
+    make_entry,
+    post,
+    shown,
+    start,
+)
 
 OTHER = "local_nestbox"
 
@@ -33,12 +44,13 @@ async def test_all_in_place(
     response = await client.post(URL, json=load_payload())
     assert response.status == 200
     assert await response.json() == {
-        "version": "0.4.1",
+        "version": INTEGRATION_VERSION,
         "protocol": 1,
         "too_old": False,
+        "requests": [],
     }
     # The entities are taken all the same.
-    newer = load_payload() | {"min_integration": "0.4.1.1"}
+    newer = load_payload() | {"min_integration": NEWER}
     response = await client.post(URL, json=newer)
     assert response.status == 200
     assert (await response.json())["too_old"] is True
@@ -137,7 +149,7 @@ async def test_entry_of_another_app(
     """Another app's old states go; those an entity shows stay."""
     client = await start(hass, hass_client, config_entry)
     assert await post(client, load_payload("payload_not_set_up")) == 200
-    payload = load_payload() | {"app": {"slug": OTHER, "version": "0.4.1"}}
+    payload = load_payload() | {"app": app_of(OTHER)}
     await app_writes(client, load_payload("payload_no_status"))
     assert shown(hass)["sensor.nestbox_run"] == "from_app"
     assert await post(client, payload) == 409
@@ -211,3 +223,53 @@ async def test_waits_for_every_entity(
         ready.set()
         assert await request == 200
     assert shown(hass)["sensor.nestbox_status"] == "needs_action"
+
+
+async def test_a_request_goes_in_the_answer(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+) -> None:
+    """The app is asked in the answer to its data, told by an event, and answers in its data."""
+    client = await start(hass, hass_client, config_entry)
+    assert (await client.post(URL, json=load_payload())).status == 200
+    pokes = async_capture_events(hass, "nestbox_poke")
+    hub = config_entry.runtime_data
+    # Not a task Home Assistant waits for: it waits for the app's answer below.
+    asking = asyncio.ensure_future(
+        hub.async_ask("add_account", {"account": "user"}, 30)
+    )
+    await asyncio.sleep(0)
+    assert [event.data for event in pokes] == [{"app": "44225ccf_nestbox"}]
+    response = await client.post(URL, json=load_payload())
+    (request,) = (await response.json())["requests"]
+    assert request["op"] == "add_account"
+    assert request["account"] == "user"
+    done = {
+        "id": request["id"],
+        "status": "ok",
+        "message": "placed",
+        "slug": "nestbox-user",
+    }
+    assert not asking.done()
+    response = await client.post(URL, json=load_payload() | {"requests_done": [done]})
+    result = await asking
+    assert result is not None
+    assert (result.status, result.slug) == ("ok", "nestbox-user")
+    # Once it has its result the app is no longer asked.
+    response = await client.post(URL, json=load_payload() | {"requests_done": [done]})
+    assert (await response.json())["requests"] == []
+
+
+async def test_a_request_without_a_result_in_time(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+) -> None:
+    """An app that does not answer in time gives None, and is asked no more."""
+    client = await start(hass, hass_client, config_entry)
+    assert (await client.post(URL, json=load_payload())).status == 200
+    hub = config_entry.runtime_data
+    assert await hub.async_ask("add_account", {"account": "user"}, 0.01) is None
+    response = await client.post(URL, json=load_payload())
+    assert (await response.json())["requests"] == []

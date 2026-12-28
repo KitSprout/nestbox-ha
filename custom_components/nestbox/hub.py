@@ -16,18 +16,22 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util.ulid import ulid_now
 
+from .accounts import AccountUpdates
+from .app import account_of
 from .const import (
     CONF_SESSION_TITLES,
     CONF_SLUG,
     DOMAIN,
+    EVENT_POKE,
     EVENT_RUN_DONE,
+    ID_PREFIX,
     LOGGER,
     SILENCE_LIMIT,
 )
 from .differ import Known, Occurrence, diff, run_finished
 from .entity import FOLDER_KEYS, LIMIT_KEYS, NestboxEntity, limit_name, unique_id
 from .issues import NestboxIssues
-from .models import Payload
+from .models import Payload, RequestDone
 from .takeover import (
     HandOver,
     async_clear_foreign_state,
@@ -57,6 +61,11 @@ class NestboxHub:
         self.hass = hass
         self.entry = entry
         self.slug: str = entry.data[CONF_SLUG]
+        # The account of an app that a first app made, "" for a first app; it is in the ids.
+        self.account = account_of(self.slug)
+        self.id_start = ID_PREFIX + (f"{self.account}_" if self.account else "")
+        # A first app makes the apps of further accounts; this updates them after it.
+        self.accounts = None if self.account else AccountUpdates(hass, entry)
         self.shows_titles: bool = entry.options.get(CONF_SESSION_TITLES, True)
         self.issues = NestboxIssues(hass, entry)
         self.data: Payload | None = None
@@ -77,6 +86,9 @@ class NestboxHub:
         self._reports: dict[str, Callable[[Occurrence], None]] = {}
         # Those that wait for the app's answer to a request.
         self._waiting: set[asyncio.Future[Mapping[str, Any]]] = set()
+        # What the app is asked in the answer to its data, and who waits for each result.
+        self._asked: dict[str, dict[str, Any]] = {}
+        self._results: dict[str, asyncio.Future[RequestDone]] = {}
 
     async def async_open(self) -> None:
         """Take up what was known, and listen for the ends of runs."""
@@ -168,12 +180,50 @@ class NestboxHub:
             end()
             self._waiting.discard(waiting)
 
+    @property
+    def asked(self) -> list[dict[str, Any]]:
+        """Return what the app is asked in the answer to its data."""
+        return list(self._asked.values())
+
+    async def async_ask(
+        self, op: str, data: Mapping[str, Any], limit: float
+    ) -> RequestDone | None:
+        """Ask the app in the answer to its data; return its result, or None in time.
+
+        Only the integration answers the app's data, so nothing else can ask this way.
+        The app is told by an event to send its data at once.
+        """
+        request_id = ulid_now()
+        result: asyncio.Future[RequestDone] = self.hass.loop.create_future()
+        self._asked[request_id] = {"id": request_id, "op": op, **data}
+        self._results[request_id] = result
+        try:
+            self.hass.bus.async_fire(EVENT_POKE, {"app": self.slug})
+            async with asyncio.timeout(limit):
+                return await result
+        except TimeoutError:
+            return None
+        finally:
+            del self._asked[request_id], self._results[request_id]
+
+    @callback
+    def _async_take_results(self, payload: Payload) -> None:
+        """Hand the app's results to those who wait for them; follow its accounts."""
+        if self.accounts is not None and payload.installed:
+            self.accounts.async_take(payload)
+        for done in payload.requests_done:
+            if (result := self._results.get(done.id)) and not result.done():
+                result.set_result(done)
+
     @callback
     def _async_end_requests(self, _stop: Event | None = None) -> None:
         """Let nobody wait for an answer that will not be heard any more."""
         for waiting in self._waiting:
             if not waiting.done():
                 waiting.set_exception(self.error("wait_ended"))
+        for result in self._results.values():
+            if not result.done():
+                result.set_exception(self.error("wait_ended"))
 
     @callback
     def async_report_to(
@@ -290,6 +340,7 @@ class NestboxHub:
         if not self.shows_titles:
             payload = payload.without_titles()
         self._async_take(payload)
+        self._async_take_results(payload)
         self.issues.async_take(payload)
         before = self._known
         self._known, occurrences = diff(before, payload)

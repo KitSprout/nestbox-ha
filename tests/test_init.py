@@ -1,6 +1,5 @@
 """Tests of loading, unloading and the files that describe the integration."""
 
-import json
 from pathlib import Path
 from typing import Any
 
@@ -35,13 +34,9 @@ def _shape(texts: Any) -> Any:
     return sorted(part.partition("}")[0] for part in texts.split("{")[1:])
 
 
-def test_translations_have_the_same_texts() -> None:
-    """Both languages have every text, with the same placeholders."""
-    english, chinese = (
-        json.loads((FOLDER / "translations" / f"{name}.json").read_text("utf-8"))
-        for name in ("en", "zh-Hant")
-    )
-    assert _shape(english) == _shape(chinese)
+def test_texts_are_english_only() -> None:
+    """Home Assistant shows the integration in English only."""
+    assert [path.name for path in (FOLDER / "translations").iterdir()] == ["en.json"]
 
 
 @pytest.mark.parametrize("name", ["config.yaml", "config.yml", "config.json"])

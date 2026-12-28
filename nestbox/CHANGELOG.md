@@ -2,6 +2,32 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
+## 0.4.1.2
+
+Nestbox 0.4.1, as before. It needs the integration `nestbox` 0.4.1.2 or later for what is new here, and the integration
+needs this app.
+
+### Added
+
+- **Several Claude accounts**, each in an app of its own: its own container, sign-in, folders and sessions. Add one in
+  Home Assistant under **Settings → Devices & services → Nestbox → Add service → Add an account**. This app places the new
+  app's files in the local apps folder, `/addons/nestbox-<name>`, and the integration installs and starts it. The
+  accounts follow this app's updates and can use the same folders, `/config` too, at the same time. They are not kept
+  apart from each other. See [Several accounts](https://github.com/KitSprout/nestbox-ha#several-accounts).
+- The panel's overview lists the accounts under **Accounts**, with their versions and how to add one.
+
+### Changed
+
+- The options are in English only in Home Assistant; the Chinese texts are on the demo page.
+- The entities an account's app writes have its name in their ids and names: `sensor.nestbox_user_status`,
+  "Nestbox (user) status". This app keeps its ids.
+- This app removes only states of its own entity ids; before, it removed every `sensor.nestbox_*` it did not write.
+
+### Fixed
+
+- An update no longer starts a folder that is disabled.
+- An update that is finished in the panel restarts the folders left on the old settings also when its window is closed.
+
 ## 0.4.1
 
 **After the update, open the Nestbox panel once,** about two minutes after the app has started; reload a page that

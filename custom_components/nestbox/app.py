@@ -1,12 +1,14 @@
 """The Nestbox app, as the Supervisor knows it.
 
-The only module that uses the Supervisor's integration, and only inside its
-functions: where there is no Supervisor, the library it needs may be missing.
+With accounts.py the only module that uses the Supervisor's integration, and only
+inside its functions: where there is no Supervisor, the library it needs may be missing.
 """
 
 import asyncio
 from contextlib import suppress
 from dataclasses import dataclass
+import re
+from typing import Any
 from urllib.parse import quote
 
 from homeassistant.core import HomeAssistant, callback
@@ -14,7 +16,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.hassio import is_hassio
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, LOGGER
+from .const import ACCOUNT_NAME, COPY_START, DOMAIN, LOGGER, NAME, RESERVED_NAMES
 
 REPOSITORY = "https://github.com/KitSprout/nestbox-ha"
 # The slug of the app from the repository above. The same repository written in another
@@ -27,6 +29,35 @@ STORE_URL = (
 )
 
 SLUG_ENDING = "_nestbox"
+
+
+def account_of(slug: str) -> str:
+    """Return the account of an app that a first app made for it, or "" for a first app."""
+    if slug.startswith(COPY_START):
+        name = slug.removeprefix(COPY_START)
+        if re.fullmatch(ACCOUNT_NAME, name) and name not in RESERVED_NAMES:
+            return name
+    return ""
+
+
+def account_title(account: str) -> str:
+    """Return the name of an account's app and the start of its entities' names."""
+    if not account:
+        return NAME
+    if NAME.endswith(")"):
+        return f"{NAME[:-1]}, {account})"
+    return f"{NAME} ({account})"
+
+
+def is_first(slug: str) -> bool:
+    """Return whether a slug is a first app's, which the user installed from a store."""
+    return slug.endswith(SLUG_ENDING)
+
+
+def is_nestbox(slug: str) -> bool:
+    """Return whether a slug is a Nestbox app's: a first app, or one of a further account."""
+    return slug.endswith(SLUG_ENDING) or account_of(slug) != ""
+
 
 STATE_STARTED = "started"
 STATE_ERROR = "error"
@@ -76,7 +107,7 @@ async def find_apps(hass: HomeAssistant) -> list[FoundApp]:
     return [
         FoundApp(app.slug, app.name, str(app.state), app.version or "")
         for app in apps
-        if app.slug.endswith(SLUG_ENDING)
+        if is_nestbox(app.slug)
     ]
 
 
@@ -127,7 +158,7 @@ def async_start(hass: HomeAssistant, slug: str) -> asyncio.Task[FoundApp]:
     return task
 
 
-async def async_wait_for(work: asyncio.Task[FoundApp]) -> None:
+async def async_wait_for(work: asyncio.Task[Any]) -> None:
     """Wait for the end of the work, which goes on when this wait is cancelled.
 
     A failure is left in the work, for who reads its result.

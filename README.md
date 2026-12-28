@@ -81,7 +81,7 @@ With the integration you also get:
 - repairs that say what is wrong and what to do;
 - more sensors, and one device whose entities you can rename and give an area.
 
-It needs Home Assistant 2026.12.0 or later and the app 0.4.1 or later.
+It needs Home Assistant 2026.12.0 or later and the app 0.4.1.2 or later.
 
 **From the panel**, which brings it:
 
@@ -121,6 +121,38 @@ when one is too old for the other. The app does not change a copy that it has no
 
 </details>
 
+## Several accounts
+
+Each Claude account runs in a Nestbox app of its own: its own container, sign-in, folders and sessions. The first one is
+the app you installed; every further one is added from the integration, so it needs both.
+
+1. Set up the integration (see [Install](#install)).
+2. Go to **Settings → Devices & services → Nestbox → Add service → Add an account**.
+3. Give the account a name: lowercase letters and digits, at most 16. It names the app, `Nestbox (user)`, its folder
+   `/share/nestbox-user`, and its entities, `sensor.nestbox_user_status` and so on. Read the notes, tick **I understand**,
+   and wait while the app is built on your host, which takes a few minutes.
+4. Open the new app's panel from the last page and sign in with that account. If you want it in the sidebar, turn on
+   **Show in sidebar** under **Settings → Apps → Nestbox (user)**. It is called `Nestbox` there, as the first app; for
+   `Nestbox (user)`, turn on **Show the account in the sidebar** with **Configure** of its entry under **Settings →
+   Devices & services → Nestbox**.
+
+Each account can use the same folders, `/config` too, at the same time; the Claude app of each account lists only its
+own sessions.
+
+- **Updates:** the accounts follow the first app: after it is updated, the integration updates each account to the same
+  version. Without a loaded integration they stay on their version.
+- **Removal:** remove an account under **Settings → Apps**; its sign-in, sessions and data go with it, and a backup does
+  not keep the sign-in. Two folders stay: `/addons/nestbox-user`, which you delete in the first app's panel with
+  `rm -r /addons/nestbox-user`, and `/share/nestbox-user` with your files, which keeps the name taken until you move it. When
+  the first app is removed, **Settings → System → Repairs** asks once whether to remove the accounts too; until then
+  they keep running without updates. Choose **Keep** when you only reinstall it.
+- **Separation:** the accounts do not protect their sign-ins from each other. Every account can change `/config` and the
+  other apps, so a session of one, the first above all, can reach another's sign-in on purpose. Add only accounts of
+  people who trust each other.
+- **Not Home Assistant's own way:** Home Assistant cannot run one app several times; the accounts are apps in the local
+  apps folder, listed as local apps in the store. If that stops working, an account signs in again in a new app; files
+  in shared folders stay.
+
 ## Options of the app
 
 Under **Settings → Apps → Nestbox → Configuration**. None has to be changed to begin. After a change, restart the app; some
@@ -147,8 +179,9 @@ This section and the next two are about the integration; what the app gives with
 [Nestbox in Home Assistant](nestbox/DOCS.md#nestbox-in-home-assistant).
 
 The integration makes one device for each app. `<name>` is the folder's short name in lowercase, with other characters
-as `_`, and `<kind>` a usage limit such as `weekly_all`. The names shown follow the system's language; the entity ids do
-not change.
+as `_`, and `<kind>` a usage limit such as `weekly_all`. Home Assistant shows the names in English, whatever its language.
+The app of a further account has the same entities with its name after `nestbox_`: `sensor.nestbox_user_status` (see
+[Several accounts](#several-accounts)).
 
 | Entity | Shows |
 | --- | --- |
@@ -248,6 +281,8 @@ Problems you can solve are in **Settings → System → Repairs**, and close by 
 | Restart Home Assistant for the new Nestbox integration | restart it when it suits you; until then the earlier one goes on |
 | Nestbox is not installed any more | install the app again with the steps the repair shows, or remove the entry |
 | Another Nestbox app runs without an entry | set it up from the repair, or ignore it |
+| An account's app was not updated | the repair gives the reason, and what helps |
+| Nestbox was removed; other accounts remain | choose whether to remove the accounts too, or **Keep** them, without updates |
 
 - **An action fails:** its error says what to do.
 - **The setup does not find the app:** while the app is being built it is not installed yet. Wait until its page shows
@@ -264,8 +299,13 @@ The app, and an integration from the Marketplace, appear under **Settings → Sy
   itself here.
 - **The integration** needs a restart of Home Assistant after an update. Installed from the panel, it is updated with the
   app, and a repair asks for the restart. Otherwise the Marketplace updates it, or you replace the copy you have made.
+- **The accounts** you added follow the app: the integration updates them after it (see
+  [Several accounts](#several-accounts)).
 
 ## Remove
+
+**Accounts you added:** remove them first under **Settings → Apps**, or answer the repair that comes after the app is
+removed.
 
 1. **The integration:** in **Settings → Devices & services → Nestbox**, select **⋮ → Delete**, which removes the device
    and its entities. Then uninstall the integration in the Marketplace if it came from there; else delete the folder
@@ -281,7 +321,8 @@ The app, and an integration from the Marketplace, appear under **Settings → Sy
 Nestbox and its sessions run as root in the app's container, where Claude Code's sandbox does not start: a session's
 commands can change anything the app maps writable, Home Assistant's configuration included, and your confirmations
 in Claude Code are the guard. With the option `supervisor_api`, on by default, they can also manage apps and use Home
-Assistant's API. In a run from an automation nobody confirms: the folder's Claude Code settings decide. The panel is for
+Assistant's API. Accounts in other apps are not kept apart from these sessions (see
+[Several accounts](#several-accounts)). In a run from an automation nobody confirms: the folder's Claude Code settings decide. The panel is for
 administrators only. See [Security](nestbox/DOCS.md#security) and [SECURITY.md](SECURITY.md).
 
 ## Documentation

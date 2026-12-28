@@ -1,7 +1,7 @@
 # Nestbox's state on one page, for the window over the panel (panel-show.bash): a line each, with a terminal's colours.
 # Inputs (jq --argjson), each an answer of nestbox or null: $st `status --json`, $se `sessions --json`, $ch `changes --json`,
 # $us `usage history --json --limit 1`; $now in seconds, $width the columns a line may take, $ha the state of
-# Home Assistant's integration (ha-integration.sh). A line that can be clicked has, after a unit separator, what for: add,
+# Home Assistant's integration (ha-integration.sh), $acc the Nestbox apps of this Home Assistant (copies.sh overview). A line that can be clicked has, after a unit separator, what for: add,
 # integration, or folder and the name as base64.
 
 def paint($code): "\u001b[\($code)m\(.)\u001b[0m";
@@ -37,6 +37,32 @@ else
         + (if $n == 1 then ", 1 session" elif $n > 1 then ", \($n) sessions" else "" end) | cut($width - $name - 8))
      + (" ›" | dim) + "\u001ffolder \(.short | @base64)"),
   ("  + Add a folder" | dim) + "\u001fadd",
+
+  # The apps of this and further Claude accounts, while there are several, or the integration can add one.
+  (($acc // [] | select(type == "array" and length > 0)) as $apps
+  | ([$apps[] | select(.this)][0] // {}) as $me
+  | (($me.name // "x") == "") as $first
+  | any($apps[]; .name == "" and (.removed | not)) as $has_first
+  | $apps | select(length > 1 or $first or ($has_first | not))
+  | section("Accounts"),
+    ($apps[]
+     | (if .name == "" then "Nestbox" else "Nestbox (\(.name | plain))" end) as $label
+     | (if .removed then ("○" | dim) elif .files == "changed" or .update then ("⚠" | yellow)
+        elif .state == "started" then ("●" | green) else ("✖" | red) end) as $dot
+     | (if .removed then "removed, files kept: rm -r /addons/\(.slug | ltrimstr("local_"))"
+        elif .this then "this app, \(.version)"
+        elif .files == "changed" then "\(.version), files changed by hand: not updated"
+        elif .update then "\(.version), update waits"
+        elif .state != "started" then "\(.version), \(.state)"
+        elif .name == "" and ($first | not) then "\(.version), updates this account"
+        else .version end) as $what
+     | "  \($dot) \($label | cut(18) | fill(18)) " + ($what | plain | cut($width - 23))),
+    (if $first and $ha == "there" then
+       "  + Add an account: Settings → Devices & services → Nestbox → Add service" | cut($width) | dim
+     elif $first then "  More accounts need the integration (below)." | dim
+     elif $has_first | not then
+       "  \("⚠" | yellow) " + ("Nestbox removed: no updates; see Settings → System → Repairs" | cut($width - 4))
+     else empty end)),
 
   ([$se.sessions[]? | select(.state == "active")]
    | sort_by({waiting: 0, turn: 1, background: 2}[.activity] // 3)

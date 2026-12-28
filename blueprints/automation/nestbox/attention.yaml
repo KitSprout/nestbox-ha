@@ -51,11 +51,14 @@ triggers:
 
 actions:
   - variables:
+      # The app's device: "Nestbox", or "Nestbox (user)" for a further account.
+      app: >-
+        {{ device_attr(trigger.entity_id, 'name_by_user') or device_attr(trigger.entity_id, 'name') or 'Nestbox' }}
       folder: "{{ trigger.to_state.attributes.folder }}"
       settled: "{{ trigger.to_state.attributes.event_type == 'closed' }}"
   - action: !input notify_action
     data:
-      title: "Nestbox: {{ 'settled' if settled else 'needs you' }}{{ ' (' ~ folder ~ ')' if folder }}"
+      title: "{{ app }}: {{ 'settled' if settled else 'needs you' }}{{ ' (' ~ folder ~ ')' if folder }}"
       message: >-
         {{ 'No longer the case: ' if settled }}{{ trigger.to_state.attributes.what }}
         {{ '' if settled else trigger.to_state.attributes.todo }}

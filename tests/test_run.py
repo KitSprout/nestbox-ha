@@ -35,6 +35,7 @@ from custom_components.nestbox.runs import ANSWER_LIMIT
 from .common import (
     SLUG,
     ListeningApp,
+    app_of,
     folders,
     load_payload,
     make_entry,
@@ -500,7 +501,7 @@ async def test_the_menu_of_folders(
     assert limits.items() <= before["fields"]["timeout"]["selector"]["number"].items()
     assert after["fields"]["prompt"]["required"]
 
-    second = {"app": {"slug": "local_nestbox", "version": "0.4.1"}}
+    second = {"app": app_of("local_nestbox")}
     one = folders(("entry", "entry"), ("lab", "lab")) | second
     assert await post(client, one) == 200
     assert await selector(hass, "run") == menu("docs", "entry", "lab")

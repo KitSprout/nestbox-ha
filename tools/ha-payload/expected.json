@@ -1,10 +1,11 @@
 {
   "protocol": 1,
-  "min_integration": "0.4.1",
+  "min_integration": "0.4.1.2",
   "placed_integration": null,
   "app": {
     "slug": "44225ccf_nestbox",
-    "version": "0.4.1"
+    "version": "0.4.1",
+    "account": ""
   },
   "interval": 30,
   "installed": true,
@@ -236,6 +237,26 @@
     "queued": 0
   },
   "actions": [],
+  "accounts": {
+    "can_add": true,
+    "copies": [
+      {
+        "name": "user",
+        "slug": "nestbox-user",
+        "folder": "/addons/nestbox-user",
+        "files": "unchanged",
+        "version": "0.4.1"
+      }
+    ]
+  },
+  "requests_done": [
+    {
+      "id": "r1",
+      "status": "ok",
+      "message": "placed",
+      "slug": "nestbox-user"
+    }
+  ],
   "entities": [
     {
       "entity_id": "sensor.nestbox_status",
