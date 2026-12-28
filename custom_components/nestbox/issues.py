@@ -55,7 +55,7 @@ BY_SUPERVISOR = (APP_STOPPED, APP_MISSING, APP_OUTDATED)
 
 # The repairs that make something work again, rather than tell what is left to do.
 ERRORS = (LOGIN_INVALID, LOGIN_REFUSED, PROTOCOL_DIFFERS, APP_STOPPED, APP_MISSING)
-FIXABLE = (APP_STOPPED, APP_MISSING)
+FIXABLE = (APP_STOPPED, APP_MISSING, APP_TOO_OLD, RESTART_NEEDED)
 
 # The short name of Nestbox's own folder, which is always there.
 ENTRY_FOLDER = "entry"

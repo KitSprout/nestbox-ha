@@ -280,11 +280,12 @@ Problems you can solve are in **Settings → System → Repairs**, and close by 
 | Claude refuses Remote Control to Nestbox | sign in again from a device you trust, or ask the administrator of your organization |
 | Nestbox ended with an error | start the app from the repair, which appears once this state has lasted 10 minutes; an app you stopped yourself gives no repair |
 | Nestbox sends no data | its log can say why; update the app if there is an update |
-| Nestbox, or the integration, needs an update or is too old for the other | update the one it names |
-| Restart Home Assistant for the new Nestbox integration | restart it when it suits you; until then the earlier one goes on |
+| Nestbox needs an update | select **Update** in the repair; the sessions that are open end |
+| The integration needs an update, or one is too old for the other | update the one it names |
+| Restart Home Assistant for the new Nestbox integration | select **Restart** in the repair when it suits you; until then the earlier one goes on |
 | Nestbox is not installed any more | install the app again with the steps the repair shows, or remove the entry |
 | Another Nestbox app runs without an entry | set it up from the repair, or ignore it |
-| An account's app was not updated | the repair gives the reason, and what helps |
+| An account's app was not updated | the repair gives the reason; select **Try again** once it is gone, or wait: it is tried again within the hour. If files were changed by hand, undo the changes |
 | Nestbox was removed; other accounts remain | choose whether to remove the accounts too, or **Keep** them, without updates |
 
 - **An action fails:** its error says what to do.

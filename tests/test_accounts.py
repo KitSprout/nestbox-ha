@@ -32,7 +32,7 @@ from pytest_homeassistant.components.repairs import (
 from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.nestbox import accounts, config_flow
-from custom_components.nestbox.accounts import ACCOUNTS_LEFT, NOT_UPDATED
+from custom_components.nestbox.accounts import ACCOUNTS_LEFT, CHANGED, NOT_UPDATED
 from custom_components.nestbox.app import account_title
 from custom_components.nestbox.const import (
     CONF_SESSION_TITLES,
@@ -515,35 +515,138 @@ async def test_an_account_follows_the_first_app(
             "update", "hassio", f"{USER}_version_latest"
         )
         read = async_mock_service(hass, "homeassistant", "update_entity")
+        assert await async_setup_component(hass, "repairs", {})
         # Files changed by hand are left alone, and a repair says so.
         await updated(hass, client, fake, user_files(OLDER, files="changed"))
         fake.update.assert_not_awaited()
         issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
         assert issue is not None
         assert issue.translation_placeholders is not None
-        assert issue.translation_placeholders["new"] == APP_VERSION
-        assert USER_FILES in issue.translation_placeholders["reason"]
+        assert issue.translation_key == CHANGED
+        assert not issue.is_fixable
+        shown = read_texts()["issues"][CHANGED]["description"].format(
+            **issue.translation_placeholders
+        )
+        assert APP_VERSION in shown
+        assert USER_FILES in shown
         fake.update.side_effect = SupervisorError(why)
         await updated(hass, client, fake, user_files())
         fake.update.assert_awaited_once()
         issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
         assert issue is not None
-        texts = read_texts()["issues"][NOT_UPDATED]
-        shown = texts["description"].format(**issue.translation_placeholders)
+        assert issue.translation_key == NOT_UPDATED
+        assert issue.is_fixable
+        flow = await start_repair_fix_flow(client, DOMAIN, issue_id)
+        shown = text(flow, repair=NOT_UPDATED)
         assert OLDER in shown
         assert why in shown
-        assert accounts.RETRIED in shown
         # The same files again within the hour: not tried again.
         await updated(hass, client, fake, user_files())
         assert fake.update.await_count == 1
+        # Try again, and it fails again: the repair stays, with the reason of now.
+        fake.update.side_effect = SupervisorError("another reason")
+        flow = await tried_again(hass, client, flow["flow_id"])
+        assert flow["type"] == "abort"
+        assert "another reason" in text(flow, repair=NOT_UPDATED)
+        assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
         fake.update.side_effect = fake._update
-        # An hour later (the test's own sign-in would not last that long).
+        # An hour later (the test's own login would not last that long).
         with patch.object(accounts, "FOLLOW_EVERY", 0):
             await updated(hass, client, fake, user_files())
         assert fake.versions[USER] == APP_VERSION
         # Home Assistant reads the version at once, so the update is offered no more.
         assert [call.data["entity_id"] for call in read] == [[offered.entity_id]]
         assert not ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+
+
+async def tried_again(
+    hass: HomeAssistant, client: TestClient, flow_id: str
+) -> dict[str, Any]:
+    """Select Try again; return what the dialog shows at the end."""
+    flow = await process_repair_fix_flow(client, flow_id, {})
+    assert flow["type"] == "progress"
+    assert text(flow, repair=NOT_UPDATED)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    response = await client.get(f"/api/repairs/issues/fix/{flow_id}")
+    result: dict[str, Any] = await response.json()
+    return result
+
+
+async def test_an_account_is_updated_from_its_repair(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Try again updates the app at once; it needs the first app's entry."""
+    issue_id = f"{NOT_UPDATED}_{USER}"
+    with supervisor(FIRST, running(USER, "user")) as fake:
+        fake.versions[USER] = OLDER
+        client = await start(hass, hass_client, config_entry)
+        assert await async_setup_component(hass, "repairs", {})
+        fake.update.side_effect = SupervisorError("no space")
+        await updated(hass, client, fake, user_files())
+        late = await start_repair_fix_flow(client, DOMAIN, issue_id)
+        flow = await start_repair_fix_flow(client, DOMAIN, issue_id)
+        fake.update.side_effect = fake._update
+        flow = await tried_again(hass, client, flow["flow_id"])
+        assert flow["type"] == "create_entry"
+        assert text(flow, repair=NOT_UPDATED)
+        assert fake.versions[USER] == APP_VERSION
+        assert not ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+        # The page read again begins nothing.
+        response = await client.get(f"/api/repairs/issues/fix/{late['flow_id']}")
+        assert (await response.json())["type"] == "form"
+        assert await hass.config_entries.async_unload(config_entry.entry_id)
+        flow = await process_repair_fix_flow(client, late["flow_id"], {})
+        assert flow["reason"] == "not_loaded"
+        assert text(flow, repair=NOT_UPDATED)
+
+
+@pytest.mark.parametrize("meanwhile", ["reloaded", "reloaded before", "silent"])
+async def test_try_again_is_not_told_as_done(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+    meanwhile: str,
+) -> None:
+    """An entry reloaded before or meanwhile, or a silent Supervisor, is no update."""
+    issue_id = f"{NOT_UPDATED}_{USER}"
+    begun = asyncio.Event()
+
+    async def update(_slug: str, _options: Any) -> None:
+        begun.set()
+        await asyncio.Event().wait()
+
+    with supervisor(FIRST, running(USER, "user")) as fake:
+        fake.versions[USER] = OLDER
+        client = await start(hass, hass_client, config_entry)
+        assert await async_setup_component(hass, "repairs", {})
+        fake.update.side_effect = SupervisorError("no space")
+        await updated(hass, client, fake, user_files())
+        flow = await start_repair_fix_flow(client, DOMAIN, issue_id)
+        if meanwhile == "silent":
+            fake.client.addons.list.side_effect = SupervisorError("down")
+            flow = await tried_again(hass, client, flow["flow_id"])
+            assert flow["reason"] == "update_failed"
+            assert "did not answer" in text(flow, repair=NOT_UPDATED)
+            assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+            return
+        fake.update.side_effect = update
+        if meanwhile == "reloaded before":
+            # The app has sent nothing since, so there are no files to compare.
+            assert await hass.config_entries.async_reload(config_entry.entry_id)
+            flow = await tried_again(hass, client, flow["flow_id"])
+            assert flow["reason"] == "not_loaded"
+            assert fake.versions[USER] == OLDER
+            return
+        flow = await process_repair_fix_flow(client, flow["flow_id"], {})
+        await begun.wait()
+        assert await hass.config_entries.async_reload(config_entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        response = await client.get(f"/api/repairs/issues/fix/{flow['flow_id']}")
+        flow = await response.json()
+        assert flow["reason"] == "not_loaded"
+        assert fake.versions[USER] == OLDER
 
 
 async def test_accounts_left_without_the_first_app(

@@ -13,6 +13,7 @@ from urllib.parse import quote
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.hassio import is_hassio
 from homeassistant.util.hass_dict import HassKey
 
@@ -75,6 +76,10 @@ class StartFailedError(HomeAssistantError):
     """The installed app does not run; the message says why."""
 
 
+class UpdateFailedError(HomeAssistantError):
+    """The app was not updated; the message says why."""
+
+
 @dataclass(frozen=True)
 class FoundApp:
     """An installed Nestbox app."""
@@ -88,6 +93,8 @@ class FoundApp:
 # The start of each app that is being started, by its slug. It belongs to no setup page,
 # so it goes on when the page is closed, and the next page finds it here.
 DATA_WORK: HassKey[dict[str, asyncio.Task[FoundApp]]] = HassKey(f"{DOMAIN}_work")
+# The same for the update of an app.
+DATA_UPDATES: HassKey[dict[str, asyncio.Task[None]]] = HassKey(f"{DOMAIN}_updates")
 
 
 async def find_apps(hass: HomeAssistant) -> list[FoundApp]:
@@ -158,6 +165,28 @@ def async_start(hass: HomeAssistant, slug: str) -> asyncio.Task[FoundApp]:
     return task
 
 
+@callback
+def async_update(hass: HomeAssistant, slug: str) -> asyncio.Task[None]:
+    """Return the work that updates an installed app, begun if need be."""
+    tasks = hass.data.setdefault(DATA_UPDATES, {})
+    if work := tasks.get(slug):
+        return work
+    task = hass.async_create_background_task(
+        _update(hass, slug), f"{DOMAIN}: update of {slug}"
+    )
+
+    @callback
+    def ended(task: asyncio.Task[None]) -> None:
+        """Forget the work, and log a failure: there may be no page to show it."""
+        del tasks[slug]
+        if not task.cancelled() and (err := task.exception()):
+            LOGGER.warning("The app %s was not updated: %s", slug, err)
+
+    tasks[slug] = task
+    task.add_done_callback(ended)
+    return task
+
+
 async def async_wait_for(work: asyncio.Task[Any]) -> None:
     """Wait for the end of the work, which goes on when this wait is cancelled.
 
@@ -183,3 +212,41 @@ async def _start(hass: HomeAssistant, slug: str) -> FoundApp:
     if app is None or app.state != STATE_STARTED:
         raise StartFailedError(str(failure or (app and app.state))) from failure
     return app
+
+
+async def _update(hass: HomeAssistant, slug: str) -> None:
+    """Update an installed app to the newest version the Supervisor finds."""
+    from aiohasupervisor import SupervisorError  # noqa: PLC0415
+    from aiohasupervisor.models import StoreAddonUpdate  # noqa: PLC0415
+    from homeassistant.components.hassio import (  # noqa: PLC0415
+        get_supervisor_client,
+    )
+
+    store = get_supervisor_client(hass).store
+    try:
+        await store.reload()
+        await store.update_addon(slug, StoreAddonUpdate(backup=False))
+    except SupervisorError as err:
+        raise UpdateFailedError(str(err)) from err
+    await async_read_versions(hass, [slug])
+
+
+async def async_read_versions(hass: HomeAssistant, slugs: list[str]) -> None:
+    """Have Home Assistant read the versions of updated apps at once.
+
+    It does so every 15 minutes, and would offer an update that is made until then.
+    """
+    registry = er.async_get(hass)
+    entities = [
+        entity_id
+        for slug in slugs
+        if (
+            entity_id := registry.async_get_entity_id(
+                "update", "hassio", f"{slug}_version_latest"
+            )
+        )
+    ]
+    if entities:
+        await hass.services.async_call(
+            "homeassistant", "update_entity", {"entity_id": entities}
+        )

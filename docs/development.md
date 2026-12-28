@@ -195,7 +195,8 @@ There is no newest version: which later ones do is not known at a release, and t
 only, so that nothing is made twice. The integration installs, updates or removes an app only after the user's explicit
 step in its setup or a repair: the app of a further account ("Add an account", whose files the first app places, as only
 it can write `/addons`), its updates after the first app, and its removal once the first app is gone. The first app
-itself is installed by the user, in the app store. The app installs the integration only when the user asks for it in the panel, and restarts Home Assistant never. It marks its
+itself is installed by the user, in the app store. The app installs the integration only when the user asks for it in the panel, and restarts Home Assistant never; the integration restarts it, or updates an app that is too old, only when the user
+selects that in a repair. It marks its
 copy with a list of the files and their sums (`.from-the-app`), and renews only a copy that fits its list. The data name the
 version of that copy (`placed_integration`); while it is newer than the integration that runs, a repair asks for the
 restart. Nothing of the app runs when it is uninstalled, so the integration stays until the user removes it.
