@@ -43,8 +43,8 @@ Home Assistant:
 ## What you can do with it
 
 - **Work in your folders from your phone**, in the Claude app, Home Assistant's configuration included if you list it.
-- **Use Claude Code in the browser**: each window of the panel runs it in tmux and keeps running when the page is
-  closed.
+- **Use Claude Code in the browser**: each window of the panel keeps running when the page is closed. Open, switch and
+  split windows, add folders and see how Nestbox is with the mouse or a finger; there is nothing to know of tmux.
 - **Be told when you are needed**: a session waits for you, the sign-in has ended, a folder is down. The integration
   brings blueprints for this.
 - **Let automations ask Claude Code**: a prompt in one of your folders, and the answer in a variable. With the
@@ -60,13 +60,13 @@ the integration if you use automations.
 
 [![Open this app in your Home Assistant instance.](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
 
-1. Confirm adding this repository, then select **Install** and **Start**. The app is built on your host, which takes
+1. Select **Open link**, confirm adding this repository, then select **Install** and **Start**. The app is built on your host, which takes
    several minutes.
 2. Select **Open Web UI** on the app's page. Sign in to Claude with the link the panel shows, and paste the code back
    into the panel. To have the panel in the sidebar too, turn on **Show in sidebar** on the app's page.
 3. In the Claude app under **Code → Devices**, choose your Home Assistant host and `nestbox-entry`, Nestbox's own
    folder, and write the first message. To work in another folder, such as `/config`, Home Assistant's configuration,
-   ask there to add it, and approve that.
+   ask there to add it, and approve that. Or add it in the panel: click the line at the top, then **+ Add a folder**.
 
 ### The integration, for automations
 
@@ -84,7 +84,7 @@ differ; a repair says when one is too old for the other.
 
 [![Open this repository in the Marketplace of your Home Assistant instance.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&repository=nestbox-ha&category=integration)
 
-1. Confirm adding the repository, then select **Install**. If Home Assistant asks you to connect a GitHub account first,
+1. Select **Open link**, confirm adding the repository, then select **Install**. If Home Assistant asks you to connect a GitHub account first,
    do so and select the button again.
 2. The setup opens and takes the app you installed; its entities keep their entity ids and their history. If the app is
    stopped, the setup asks before it starts it; with several apps, choose one under **App**. Without an app it shows how
@@ -104,8 +104,8 @@ differ; a repair says when one is too old for the other.
   [![Add the integration to your Home Assistant instance.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nestbox)
 
   With several Nestbox apps installed, add the integration once for each.
-- **A folder without the Claude app:** press `Ctrl+C` twice in the panel for a shell and run `nestbox add /config`;
-  `/share`, `/media` and `/addons` are there too.
+- **A folder without the Claude app:** click the line at the top of the panel, then **+ Add a folder**, and type its path,
+  such as `/config`; `/share`, `/media` and `/addons` are there too.
 
 </details>
 

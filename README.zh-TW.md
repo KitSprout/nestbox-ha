@@ -38,7 +38,7 @@
 ## 用途
 
 - **從手機在你的資料夾中工作**：使用 Claude app；列入清單的話，也包括 Home Assistant 的設定資料夾。
-- **在瀏覽器使用 Claude Code**：面板的每個視窗都在 tmux 中執行 Claude Code，關閉網頁後繼續執行。
+- **在瀏覽器使用 Claude Code**：關閉網頁後，面板的每個視窗仍繼續執行。用滑鼠或手指就能開啟、切換與分割視窗、加入資料夾及查看 Nestbox 的狀態，不需要會用 tmux。
 - **需要你處理時收到通知**：session 等你回覆、登入已失效、資料夾未運作。整合提供現成的藍圖。
 - **讓自動化詢問 Claude Code**：在你的某個資料夾執行提示詞，答案存入變數。有整合時是一個操作；沒有整合時，需先加入一段腳本。
 - **在儀表板查看用量上限**，並保留歷史紀錄。
@@ -51,9 +51,9 @@
 
 [![在你的 Home Assistant 開啟這個 app。](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
 
-1. 確認加入這個儲存庫，再按「安裝」與「啟動」。App 會在你的主機上建置，需要數分鐘。
+1. 按 **Open link**，確認加入這個儲存庫，再按「安裝」與「啟動」。App 會在你的主機上建置，需要數分鐘。
 2. 在 app 的頁面按「開啟 Web UI」。用面板顯示的連結登入 Claude，並將代碼貼回面板。如果也要在側邊欄顯示面板，請在 app 的頁面開啟「於側邊欄顯示」。
-3. 在 Claude app 的「Code → Devices」選擇你的 Home Assistant 主機，再選擇 Nestbox 自己的資料夾 `nestbox-entry`，輸入第一則訊息。要在其他資料夾工作時，請它加入該資料夾並核准，例如 Home Assistant 的設定資料夾 `/config`。
+3. 在 Claude app 的「Code → Devices」選擇你的 Home Assistant 主機，再選擇 Nestbox 自己的資料夾 `nestbox-entry`，輸入第一則訊息。要在其他資料夾工作時，請它加入該資料夾並核准，例如 Home Assistant 的設定資料夾 `/config`。也可以在面板加入：點最上面那一行，再按 **+ Add a folder**。
 
 ### 整合：讓自動化更容易使用
 
@@ -68,7 +68,7 @@
 
 [![在你的 Home Assistant 的 Marketplace 開啟這個儲存庫。](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&repository=nestbox-ha&category=integration)
 
-1. 確認加入儲存庫，再按「安裝」。如果 Home Assistant 要求先連接 GitHub 帳號，請連接後再按一次按鈕。
+1. 按 **Open link**，確認加入儲存庫，再按「安裝」。如果 Home Assistant 要求先連接 GitHub 帳號，請連接後再按一次按鈕。
 2. 設定視窗會開啟，並使用你已安裝的 app；實體會保留原本的 entity ID 與歷史紀錄。如果 app 已停止，會先詢問再啟動；有多個 app 時，請在「App」選擇一個。如果沒有安裝 app，會顯示安裝步驟。
 
 <details>
@@ -81,7 +81,7 @@
   [![在你的 Home Assistant 加入這個整合。](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nestbox)
 
   安裝了多個 Nestbox app 時，每個 app 各新增一次整合。
-- **不透過 Claude app 加入資料夾**：在面板按兩次 `Ctrl+C` 進入命令列，再執行 `nestbox add /config`；也可以加入 `/share`、`/media` 與 `/addons` 裡的資料夾。
+- **不透過 Claude app 加入資料夾**：點面板最上面那一行，再按 **+ Add a folder**，輸入路徑，例如 `/config`；也可以加入 `/share`、`/media` 與 `/addons` 裡的資料夾。
 
 </details>
 

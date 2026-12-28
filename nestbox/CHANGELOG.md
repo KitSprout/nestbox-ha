@@ -20,14 +20,15 @@ before end and stay under the old one; read "Changed" first if you have sessions
     again. The Alpine packages one needs go into the option `apk_packages`.
   - A menu of Nestbox's settings: `nestbox settings set` without a key.
   - `nestbox login` shows which account is in use, and `nestbox inbox` what happens next with each message that waits.
-- A menu, **≡**, in the panel's status line: open, switch, rename, split or close a window with the mouse, without knowing
+- A menu, **≡**, in the panel's status line: switch, rename, split or close a window with the mouse, without knowing
   tmux. It shows the key of each, and takes the place of the hints in the status line. An **x** beside the name of the
   window in front closes it at once.
 - **RC** beside **+**, and the menu, open a window with `nestbox claude` in a folder of Nestbox that you choose. The menu
-  also adds folders to Nestbox's list, restarts, disables and removes them. **$** goes to a shell and back.
+  also restarts, disables and removes the folders on Nestbox's list. **$** goes to a shell and back.
 - A line at the top of the panel says how many folders are online, how many sessions wait for you and when the usage is
   high. A click on it shows an overview: the folders, the open sessions, what waits for your answer, the usage and the
-  sign-in. A folder in it can be clicked, to manage it.
+  sign-in. A folder in it can be clicked, to manage it, and one
+  can be added.
 - The panel brings the symbols of Claude Code that phones lack and showed as empty boxes.
 - The app and the integration `nestbox`, which is installed separately, each name the oldest version of the other they
   need. Home Assistant shows a repair when one is older.

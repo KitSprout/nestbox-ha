@@ -14,39 +14,52 @@ easier to use in automations: an action, events, blueprints, repairs and more se
 
    [![Open this app in your Home Assistant instance.](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
 
-2. Select **Install**, then **Start**.
+2. Select **Open link** on the page that comes between, confirm adding the repository, then select **Install** and
+   **Start**.
 3. Select **Open Web UI** on the app's page. To have the panel in the sidebar too, turn on **Show in sidebar** there.
 4. The panel sets Nestbox up: it downloads and verifies Claude Code, then shows a sign-in link. Open it, sign in with
    a Claude account that can use Remote Control, and paste the code back into the panel.
 5. In the Claude app, under Code, Devices, your Home Assistant host, choose `nestbox-entry`, Nestbox's own folder, and
-   ask it to add folders, such as `/config`, and approve that. Or press `Ctrl+C` twice in the panel for a shell and
-   run `nestbox add <path>`.
+   ask it to add folders, such as `/config`, and approve that. Or add one in the panel: click the line at the top, then
+   **+ Add a folder**.
 
 ## The panel
 
-- **Windows.** Each window runs Claude Code in the terminal folder, in the panel only: **RC**, or `/rc` in it, has it in the
-  Claude app as well. Click **+** in the status line for a new window and a window's name to switch to it.
-  Windows keep running when the page is closed.
+Everything in the panel can be done with the mouse or a finger. No knowledge of tmux, the program that keeps the windows,
+is needed.
+
+| Where | What | What it does |
+|---|---|---|
+| Top line | the whole line | shows how Nestbox is; a click opens the overview |
+| Status line, left | a window's name | switches to that window |
+| | **x**, beside the name of the window in front | closes it at once, without a question, and ends what runs in it, Claude too |
+| Status line, right | **+** | opens a window with Claude Code in the terminal folder, in the panel only |
+| | **RC** (Remote Control) | lists Nestbox's folders and opens a window with `nestbox claude` in the one you choose: that Claude Code is in the Claude app too, and `nestbox sessions` lists it |
+| | **$** | goes to a window with a shell, always the same one, and from there back to the one before |
+| | **≡** | opens the menu |
+
+- **Windows** keep running when the page is closed.
 - **Top line.** Nestbox's version, and how it is, read anew every 30 seconds: how many folders are online, and only
   when there is something to say, `⏸` with the number of sessions that wait for your answer, the usage from 80 % on,
-  and a sign-in that has ended or ends within a week. Click the line for an overview on one page: the folders, the
-  open sessions with their model and context, changes that wait for your answer and messages left unread, the plan
-  with its usage, of five hours too where the plan has that limit, and the sign-in. A click on a folder shows what can be
-  done with it, and **+ Add a folder** adds one; a click anywhere else or `q` closes the page.
-  `nestbox events` in a shell says what else needs you.
+  and a sign-in that has ended or ends within a week.
+- **Overview.** The folders, the open sessions with their model and context, changes that wait for your answer and
+  messages left unread, the plan with its usage, of five hours too where the plan has that limit, and the sign-in.
+  A click anywhere but on a folder, or `q`, closes it. `nestbox events` in a shell says what else needs you.
   - A folder is `●` online, `◌` starting, `○` disabled, `⚠` waiting for something only you can do, or `✖` down or missing.
-    A session is `⏵` working `⏸` waiting for you, or `○` idle.
-- **Menu.** Click **≡** at the right end of the status line for everything else a window can do. No knowledge of tmux,
-  the program that keeps the windows, is needed. Beside each entry stands its key: press `Ctrl+B`, let go, then the key,
-  and it works without the menu. `c` opens a window, as **+** does.
+    A session is `⏵` working, `⏸` waiting for you, or `○` idle.
+- **Folders.** Click one in the overview to open `nestbox claude` in it, or to restart, disable, enable or remove it;
+  removing takes it off the list and leaves its files. **+ Add a folder** asks for the path, which Tab completes, makes the
+  folder if it is not there, and runs `nestbox add`, which asks before it does anything.
+- **Menu.** Beside each entry stands its key: press `Ctrl+B`, let go, then the key, and it works without the menu. `c`
+  opens a window, as **+** does. Where the page is too low for the menu, as it can be on a phone with its keyboard open, it does not
+  open: close the keyboard, or use the key.
 
   | Entry | Key | What it does |
   |---|---|---|
-  | **New nestbox claude window** | `a` | lists the folders of Nestbox and opens a window with `nestbox claude` in the one you choose, as **RC** (Remote Control) in the status line does: that Claude Code is in the Claude app too, and `nestbox sessions` lists it. On a page too low for all of them the last entry opens the overview |
-  | **Shell, and back** | `b` | goes to a window with a shell, always the same one, as **$** does, and from there back to the one before |
-  | **Overview and folders** | `S` | shows the overview, as a click on the top line does |
-  | **Add a folder to Nestbox** | `A` | asks for the path, which Tab completes, makes the folder if it is not there, and runs `nestbox add`, which asks before it does anything |
-  | **Manage the folders** | `F` | lists the folders; the one you choose can be restarted, disabled, enabled or removed from the list, which leaves its files |
+  | **New nestbox claude window** | `a` | as **RC**. On a page too low for all folders the last entry opens the overview |
+  | **Shell, and back** | `b` | as **$** |
+  | **Overview and folders** | `S` | as a click on the top line |
+  | **Manage the folders** | `F` | lists the folders, the disabled ones too, each with what can be done with it |
   | **Switch window** | `w` | lists the windows: choose with the arrow keys and Enter; `q` leaves the list |
   | **Rename window** | `,` | names the window in the status line; `/rename` in Claude names it in the Claude app |
   | **Scroll back** | `[` | shows earlier output, `q` goes back; in the menu only on a narrow screen, such as a phone |
@@ -55,15 +68,11 @@ easier to use in automations: an action, events, blueprints, repairs and more se
   | **Close this pane** | `x` | asks, then closes one part of a split window |
   | **Close window** | `&` | asks, then closes the window and ends what runs in it |
 
-- **Closing.** The **x** beside the name of the window in front closes it at once, without a question, and ends what runs
-  in it, Claude too.
 - **Two devices.** Every open page shows the same windows, in the size of the page used last. After the panel was used
   on a phone it is small on the computer too, with blanks around it: click in it or press a key there.
 - **Split windows.** Click a part to type in it, and drag the line between two to change their size.
 - **Leaving Claude.** Press `Ctrl+C` twice: the same window becomes a shell. Type `claude` for a new conversation,
   `claude -c` to continue the last one, and `/rc` inside Claude to show it in the Claude app.
-- **Status line.** The windows are at the left; at the right are **+**, **RC**, for a window with `nestbox claude`,
-  **$**, for a shell and back, and **≡**, the menu.
 - **Mouse and clipboard.** The mouse is on, so hold `Shift` to select text. A right click opens the browser's menu,
   with **Paste**; `Ctrl+V` pastes too. Claude Code can copy to the clipboard; programs in the panel cannot read it.
 - **Your own tmux settings** go in `/data/home/.tmux.local.conf`.

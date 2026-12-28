@@ -1,6 +1,6 @@
 #!/bin/bash
 # A window that changes Nestbox's list of folders. Nestbox itself says what it does and asks before it does it.
-#   panel-do.bash add                                              asks for the folder (tmux.conf)
+#   panel-do.bash add                                              asks for the folder (panel-show.bash)
 #   panel-do.bash restart|enable|disable|remove <name as base64>   (panel-folders.bash)
 . /opt/nestbox/env.sh
 cd / || exit 1
