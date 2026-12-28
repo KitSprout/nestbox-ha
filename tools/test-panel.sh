@@ -4,7 +4,7 @@
 #
 # The scripts name places of the app's container. They run here as copies in a temporary folder in which every such place
 # is one in that folder, so nothing of the machine, or of an app this runs in, is read or changed; a place that is left is
-# an error. nestbox, claude, bash, clear, sleep and s6-svc are stand-ins; nestbox and s6-svc note what they are asked to do.
+# an error. nestbox, claude, bash, clear, sleep (which only moves the time on) and s6-svc are stand-ins; nestbox and s6-svc note what they are asked to do.
 set -eu
 src=$(cd "$(dirname "$0")/../nestbox/rootfs/opt/nestbox" && pwd)
 answers=$(cd "$(dirname "$0")/ha-payload" && pwd)
@@ -14,9 +14,10 @@ bad=0
 app=$t/opt/nestbox
 state=$t/data/addon
 
-mkdir -p "$app/bin" "$t/usr/local/bin"
+mkdir -p "$app/bin" "$t/usr/local/bin" "$t/proc"
+echo "100.00 0.00" > "$t/proc/uptime"
 for f in env.sh update.sh window.sh; do
-  sed -E "s#(^|[^A-Za-z0-9_.*-])/(opt|data|run|share|usr/local/bin/nestbox)(/|\$|[^A-Za-z0-9_-])#\\1$t/\\2\\3#g" "$src/$f" > "$app/$f"
+  sed -E "s#(^|[^A-Za-z0-9_.*-])/(opt|data|run|share|proc|usr/local/bin/nestbox)(/|\$|[^A-Za-z0-9_-])#\\1$t/\\2\\3#g" "$src/$f" > "$app/$f"
   if sed 's/#.*//' "$app/$f" | grep -v '^export PATH=' | sed "s#$t##g; s#^\\. ##" | grep -E '(^|[" =])/(etc|home|root|config|addons)/'; then
     echo "test-panel: $f names a place that is not in the temporary folder"; exit 1
   fi
@@ -24,13 +25,20 @@ done
 [ "$(grep -c "$t/data" "$app/env.sh")" -ge 5 ] || { echo "test-panel: the places in env.sh were not replaced"; exit 1; }
 echo "$new" > "$app/VERSION"
 
-# The answers are files in $t/say: status, login, the version that runs, and the exit codes install, renew. An install
+# The answers are files in $t/say: status, login, the version that runs, and the exit codes install, renew; while starting
+# holds a number, that many answers of status have the first folder not up, unknown at first and starting in the last, and
+# are noted. An install
 # that places the program and does not fail restarts the keeper, as Nestbox's own does; one that finds it placed does not.
 cat > "$app/bin/nestbox" <<STANDIN
 #!/bin/sh
 say=$t/say
 case "\$*" in
-  "status --json") jq --arg v "\$(cat "\$say/running")" 'if .host then .host.nestbox_version = \$v else . end' "\$say/status" ;;
+  "status --json")
+    n=\$(cat "\$say/starting" 2>/dev/null || echo 0)
+    case \$n in 0) as= ;; 1) as=starting ;; *) as=unknown ;; esac
+    [ "\$n" = 0 ] || { echo \$((n - 1)) > "\$say/starting"; echo "\$as" >> "$t/calls"; }
+    jq --arg v "\$(cat "\$say/running")" --arg as "\$as" 'if .host then .host.nestbox_version = \$v else . end
+      | if \$as != "" then .folders[0].state = \$as else . end' "\$say/status" ;;
   "login --json") cat "\$say/login" ;;
   "login renew")
     echo "renew" >> "$t/calls"
@@ -55,7 +63,10 @@ cp "$app/bin/nestbox" "$t/usr/local/bin/nestbox"
 printf '#!/bin/sh\necho claude >> "%s/calls"\n' "$t" > "$app/bin/claude"
 printf '#!/bin/sh\necho shell >> "%s/calls"\n' "$t" > "$app/bin/bash"
 printf '#!/bin/sh\n' > "$app/bin/clear"
-printf '#!/bin/sh\n' > "$app/bin/sleep"
+cat > "$app/bin/sleep" <<STANDIN
+#!/bin/sh
+echo "\$((\$(cut -d. -f1 "$t/proc/uptime") + 1)).00 0.00" > "$t/proc/uptime"
+STANDIN
 cat > "$app/bin/s6-svc" <<STANDIN
 #!/bin/sh
 echo "s6-svc \$*" | sed "s#$t##" >> "$t/calls"
@@ -116,6 +127,22 @@ check "an update" says "[nestbox] updating Nestbox 1.0.0 -> $new"
 check "an update" says "[nestbox] install: a line of the install"
 check "an update" says "[nestbox] now on Nestbox $new"
 check "an update" finished
+begin 1.0.0; echo 3 > "$t/say/starting"; update
+check "an update while a folder starts" called "unknown unknown starting install"
+check "an update while a folder starts" silent_on "not up yet"
+check "an update while a folder starts" finished
+begin 1.0.0; echo 1000 > "$t/say/starting"; update
+check "an update while a folder does not come up" says "the folders are not up yet; updating all the same"
+check "an update while a folder does not come up" says "[nestbox] now on Nestbox $new"
+check "an update while a folder does not come up" finished
+check "an update while a folder does not come up" [ "$(grep -c unknown "$t/calls")" = 91 ]
+begin 1.0.0; jq '.folders = [.folders[0] + ({state: ("needs_action", "down", "disabled", "missing", "online")})]' \
+  "$answers/status.json" > "$t/say/status"; echo 0 > "$t/say/starting"; update
+check "an update with folders that are off" called "install"
+check "an update with folders that are off" silent_on "not up yet"
+begin 1.0.0; echo '{"error":{"code":"not_running"}}' > "$t/say/status"; update
+check "an update while Nestbox does not answer" says "the folders are not up yet; updating all the same"
+check "an update while Nestbox does not answer" called "install"
 begin 1.0.0; echo 1 > "$t/say/install"; update
 check "an update that fails" says "the update did not finish"
 check "an update that fails" silent_on "now on Nestbox"

@@ -326,10 +326,11 @@ with a default, such as `r.result | default('')`. `status` is one of:
 
 - The app version is the Nestbox version it ships; a fourth number is a change of the app only. Nestbox never updates
   itself in this app, so it changes only when you update the app.
-- After an app update, the app runs the new Nestbox's install by itself and Nestbox restarts on it; the log then says
-  `now on Nestbox <version>`. If it says `the update did not finish`, open the panel: a new window signs you in again if
-  needed and finishes the update. `nestbox status` shows the version in use, and whether the folders are online.
-- Open the panel once after an update. If it asks you to, sign in to Claude; until then the folders are offline and
+- After an app update, the app starts with the Nestbox it had, waits until the folders are up, 90 seconds or so at
+  most, then runs the new Nestbox's install by itself and Nestbox restarts on it; the log then says `now on Nestbox
+  <version>`. If it says `the update did not finish`, open the panel: a new window signs you in again if needed and
+  finishes the update. `nestbox status` shows the version in use, and whether the folders are online.
+- Open the panel once after an update, when the log says one of these. If it asks you to, sign in to Claude; until then the folders are offline and
   runs from automations end with `error`.
 - There is no way back to an earlier version: Home Assistant offers only newer ones, and restoring a backup of the app
   needs a sign-in too (see [Folders and backups](#folders-and-backups)).

@@ -11,7 +11,7 @@ if [ -z "$(nb_applied claude_channel)" ] && ! jq -e 'has("autoUpdatesChannel")' 
 fi
 v=$(nb_installed_version)
 if [ -n "$v" ] && [ "$v" != "$NB_IMAGE_VERSION" ]; then
-  echo "[nestbox] this app brings Nestbox $NB_IMAGE_VERSION; $v is installed: updating once the keeper runs"
+  echo "[nestbox] this app brings Nestbox $NB_IMAGE_VERSION; $v is installed: updating once the folders are up"
 fi
 if nb_installed; then
   for k in claude_updates claude_channel; do

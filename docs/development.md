@@ -79,9 +79,10 @@ fixed answers in `tools/ha-entities/`; after a deliberate change, `--write` rewr
 Home Assistant, and `tools/test-ha-link.sh` who writes the entities after each of Home Assistant's answers, and which
 actions Nestbox allows. The integration's tests compare what it shows for these data with what the app writes.
 
-`tools/test-panel.sh` runs copies of `update.sh` and `window.sh` in a temporary folder with a stand-in for `nestbox`: what
-the log says of an install that fails, who finishes the update, and in which order a new panel window signs in, finishes
-the update and asks about a refusal of Remote Control.
+`tools/test-panel.sh` runs copies of `update.sh` and `window.sh` in a temporary folder with a stand-in for `nestbox`:
+that the install waits for folders that are starting, but not for good, what the log says of an install that fails,
+who finishes the update, and in which order a new panel window signs in, finishes the update and asks about a refusal
+of Remote Control.
 
 `tools/test-ha-bridge.sh` builds the image and runs the service `ha-bridge` in it against `tools/fake-ha.py`, a stand-in
 for Home Assistant, with fixed answers of Nestbox: once for each answer an integration can give, for none in time, for
@@ -156,7 +157,8 @@ through a new app version, made with these steps.
    - `go/internal/sysservice/s6.go` and `service.go`: the longrun `/run/service/nestbox` and the keeper file's
      contents (`NESTBOX_KEEPER_EXE`).
    - `go/internal/setup/`: install's steps; that install still needs no terminal while the sign-in is valid
-     (`update.sh` runs the image's `nestbox install </dev/null` after an app update, the panel runs it for the first
+     (`update.sh` runs the image's `nestbox install </dev/null` after an app update, once `nestbox status --json` of the
+     version before has no folder `starting` or `unknown`, the panel runs it for the first
      setup and as the fallback); `restartIfChanged` (the keeper restarts on the new program); `host.go` (the host
      name taken from the hostname at the first setup, which the app gives from Home Assistant through `host_uts`,
      and kept in `host.toml`).

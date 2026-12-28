@@ -4,8 +4,8 @@ The app version is the Nestbox version it ships; a fourth number is a change of 
 
 ## 0.4.1
 
-**After the update, open the Nestbox panel once.** If it asks you to, sign in to Claude again; until then your folders are
-offline and runs from automations end with `error`. There is no way back to an earlier version, and a restored backup
+**After the update, open the Nestbox panel once,** about two minutes after the app has started. If it asks you to, sign in
+to Claude again; until then your folders are offline and runs from automations end with `error`. There is no way back to an earlier version, and a restored backup
 needs a sign-in too.
 
 With this update the entry and each folder become a new entry under Devices in the Claude app, once. Sessions opened
@@ -39,6 +39,8 @@ before end and stay under the old one; read "Changed" first if you have sessions
 
 - An update whose install failed was logged as `now on Nestbox <version>`, and nothing finished it. The log now says that
   it did not finish, and the next panel window, or else the next start of the app, finishes it.
+- An update could end Claude Code while it was renewing the sign-in, which could sign you out. The app now waits until the
+  folders are up before it moves to the new Nestbox, so an update takes up to about 90 seconds longer.
 - From Nestbox: a usage reading stands under the account it was read from, also right after a change of login, an event
   that ended or was acknowledged no longer counts as needing you, and most open events no longer stay open for good after
   the host was renamed.
