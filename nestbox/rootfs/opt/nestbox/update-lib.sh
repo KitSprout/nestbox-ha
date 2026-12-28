@@ -27,9 +27,12 @@ restart_left_behind() {
     looks=$((looks + 1)); [ "$looks" -le 20 ] || return 0
     sleep 1
   done
+  # A disabled folder does not run: it takes the new settings when it is enabled, and a restart would start it.
+  disabled=$(timeout 5 nestbox status --json 2>/dev/null | jq -r '.folders[]? | select(.state == "disabled") | .short')
   for next in "$NB_DATA/run/nests/"*/settings.next.json; do
     [ -e "$next" ] || continue
     name=$(basename "$(dirname "$next")")
+    printf '%s\n' "$disabled" | grep -qxF -- "$name" && continue
     TMUX='' tmux -L nestbox-update -f /dev/null new-session -d nestbox restart "$name" --now 2>/dev/null
     tries=0
     while [ -e "$next" ] && [ "$tries" -lt 30 ]; do tries=$((tries + 1)); sleep 1; done
