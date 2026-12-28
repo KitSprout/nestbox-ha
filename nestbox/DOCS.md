@@ -25,11 +25,29 @@ easier to use in automations: an action, events, blueprints, repairs and more se
 ## The panel
 
 - **Windows.** Each window runs Claude Code in the terminal folder; with **Remote Control for panel sessions** on, it
-  is in the Claude app as well. Click **+** in the status line or press `Ctrl+B` `C` for a new window; click a
-  window's name or press `Ctrl+B` `N` / `P` to switch. Windows keep running when the page is closed.
+  is in the Claude app as well. Click **+** in the status line for a new window and a window's name to switch to it.
+  Windows keep running when the page is closed.
+- **Menu.** Click **Menu** at the right end of the status line for everything else a window can do. No knowledge of tmux,
+  the program that keeps the windows, is needed. Beside each entry stands its key: press `Ctrl+B`, let go, then the key,
+  and it works without the menu.
+
+  | Entry | Key | What it does |
+  |---|---|---|
+  | **New window** | `c` | opens a window, as **+** does |
+  | **Switch window** | `w` | lists the windows: choose with the arrow keys and Enter; `q` leaves the list |
+  | **Rename window** | `,` | names the window in the status line; `/rename` in Claude names it in the Claude app |
+  | **Scroll back** | `[` | shows earlier output, `q` goes back; in the menu only on a narrow screen, such as a phone |
+  | **Split left and right**, **Split top and bottom** | `%`, `"` | opens a shell beside or below, in the same folder |
+  | **Zoom this pane**, **Show all panes** | `z` | gives one part of a split window the whole window, and back |
+  | **Close this pane** | `x` | asks, then closes one part of a split window |
+  | **Close window** | `&` | asks, then closes the window and ends what runs in it |
+
+- **Closing.** The **x** beside the name of the window in front closes it at once, without a question, and ends what runs
+  in it, Claude too.
+- **Split windows.** Click a part to type in it, and drag the line between two to change their size.
 - **Leaving Claude.** Press `Ctrl+C` twice: the same window becomes a shell. Type `claude` for a new conversation,
   `claude -c` to continue the last one, and `/rc` inside Claude to show it in the Claude app.
-- **Status line.** Nestbox's version is at the left, the windows next to it.
+- **Status line.** Nestbox's version is at the left, the windows next to it, **+** and **Menu** at the right.
 - **Mouse and clipboard.** The mouse is on, so hold `Shift` to select text. A right click opens the browser's menu,
   with **Paste**; `Ctrl+V` pastes too. Claude Code can copy to the clipboard; programs in the panel cannot read it.
 - **Your own tmux settings** go in `/data/home/.tmux.local.conf`.

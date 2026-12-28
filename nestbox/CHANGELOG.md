@@ -19,6 +19,9 @@ before end and stay under the old one; read "Changed" first if you have sessions
     again. The Alpine packages one needs go into the option `apk_packages`.
   - A menu of Nestbox's settings: `nestbox settings set` without a key.
   - `nestbox login` shows which account is in use, and `nestbox inbox` what happens next with each message that waits.
+- **Menu** in the panel's status line: open, switch, rename, split or close a window with the mouse, without knowing
+  tmux. It shows the key of each, and takes the place of the hints in the status line. An **x** beside the name of the
+  window in front closes it at once.
 
 ### Changed
 
@@ -32,6 +35,7 @@ before end and stay under the old one; read "Changed" first if you have sessions
 - Claude Code in a panel window no longer appears in the Claude app by itself: the option `remote_control` is off by
   default. This also holds after an update, unless you have saved the app's options before. Type `/rc` in Claude Code to
   have one session there, or turn the option on.
+- `Ctrl+B` `%` and `Ctrl+B` `"` open a shell beside or below what is in front, not a second Claude Code.
 - When Claude refuses Remote Control to a sign-in that is valid, a new panel window says so and asks once whether to sign
   in again.
 
