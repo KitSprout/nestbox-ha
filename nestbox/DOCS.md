@@ -26,7 +26,7 @@ easier to use in automations: an action, events, blueprints, repairs and more se
 ## The panel
 
 Everything in the panel can be done with the mouse or a finger. No knowledge of tmux, the program that keeps the windows,
-is needed.
+is needed. You can try it in the [demo](https://kitsprout.github.io/nestbox-ha/), beside a phone.
 
 | Where | What | What it does |
 |---|---|---|

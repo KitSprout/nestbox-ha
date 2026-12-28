@@ -1,0 +1,43 @@
+# Publishes the demo (site/) to GitHub Pages when it, or the app's version it shows, changes on main; or by hand from
+# main. It needs the repository's setting Pages, Source: GitHub Actions.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'brand/**', nestbox/config.yaml, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the site
+        run: python3 site/build.py --output "$RUNNER_TEMP/site"
+      - uses: actions/configure-pages@v6
+      # Each attempt has an artifact of its own: the deployment refuses two of one name.
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

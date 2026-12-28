@@ -18,7 +18,9 @@ Nestbox release. For using them, see the [README](../README.md) and the app's [D
 | `blueprints/automation/nestbox/` | Automations that Home Assistant can import by their address: a notification for an event that needs the user, for a session that waits or has finished, and for a usage limit that passes a threshold. They use the integration's entities |
 | `hacs.json` | The integration for HACS: its name and the oldest Home Assistant release it runs on |
 | `tests/`, `pyproject.toml`, `requirements_test.txt` | The tests of the integration and the blueprints, the settings of pytest, ruff and mypy, and the packages they need (see [Checks](#checks)) |
+| `site/` | The demo at <https://kitsprout.github.io/nestbox-ha/>: `index.html` and `assets/demo.js` with the English texts, `zh-TW.json` with the Chinese for each, `build.py`, which puts them together with the app's version (see [The demo](#the-demo)) |
 | `tools/check-public.sh` | Guards the public text, as in Nestbox |
+| `tools/test-site.py` | Clicks through the demo in a browser (see [The demo](#the-demo)) |
 | `tools/test-ha-entities.sh`, `tools/ha-entities/` | Checks `ha-entities.jq` against fixed answers (see [Checks](#checks)) |
 | `tools/test-ha-payload.sh`, `tools/ha-payload/` | Checks `ha-payload.jq` against fixed answers (see [Checks](#checks)) |
 | `tools/test-ha-link.sh` | Checks who writes the entities, by Home Assistant's answer, and which actions Nestbox allows (see [Checks](#checks)) |
@@ -120,6 +122,19 @@ No file but `nestbox/config.yaml` may be called `config.yaml`, `config.yml` or `
 for an app. GitHub Actions checks it with this command, which must print only that file:
 
     find . -path ./.git -prune -o \( -name config.yaml -o -name config.yml -o -name config.json \) -print
+
+## The demo
+
+`site/` is a page of its own, without anything from outside: it copies how the panel looks and what its buttons do, and
+none of the app's code runs in it. A change of the panel that can be seen there is made there too. `python3 site/build.py
+--output <new folder>` builds it in both languages, and fails when a text has no Chinese; open the folder's `index.html`.
+
+GitHub Actions clicks through it on each pull request, with `tools/test-site.py` in Chrome: it follows the marks through
+the tour, from the begin and from each step, and tries the menu, the keys, and the page at the width of a phone. The
+pictures it takes are kept with the run for a week. By hand, on a pushed branch: `-f job=site`.
+
+The workflow Pages publishes the demo when it, or the app's version, changes on `main`, so that it shows the panel that
+users get.
 
 ## Versions
 

@@ -30,6 +30,7 @@ Home Assistant:
   repairs. You can add it to the app at any time.
 
 <p align="center">
+  ▶️ <a href="https://kitsprout.github.io/nestbox-ha/">Try the demo</a> ·
   📖 <a href="nestbox/DOCS.md">App documentation</a> ·
   📝 <a href="nestbox/CHANGELOG.md">App changelog</a> ·
   🛠️ <a href="docs/development.md">Development</a> ·

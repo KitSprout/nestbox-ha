@@ -22,6 +22,8 @@ change to Nestbox itself belongs in [KitSprout/nestbox](https://github.com/KitSp
     for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish tools/smoke-test.sh tools/test-ha-entities.sh tools/test-ha-payload.sh tools/test-ha-link.sh tools/test-panel.sh; do sh -n "$f"; done
     for f in nestbox/rootfs/opt/nestbox/*.bash; do bash -n "$f"; done
     node --check nestbox/rootfs/opt/nestbox/web/panel.js
+    node --check site/assets/demo.js
+    python3 site/build.py --output <new folder>        # the demo; fails when a text lacks its Chinese
     bash -n tools/check-public.sh
     bash -n tools/test-ha-supervisor.sh
     bash -n tools/test-ha-bridge.sh
@@ -59,13 +61,14 @@ Assistant with its Supervisor. A change of the app is also tried on a Home Assis
 - **`README.md` and `README.zh-TW.md`** when the installation, an entity, event or action of the integration, a repair
   or a limit changes; both together, at the same place, with the same steps, options and paths. If you cannot write
   Chinese, change the English and say so in the pull request.
+- **`site/`** when the panel changes what the demo shows, its text in both languages.
 - **`docs/development.md`** when the layout, the services or the release steps change.
 
 ## Public text
 
 Everything in this repository is public, the commit messages included.
 
-- **English**, but for the Chinese README and the integration's `zh-Hant.json`. What the app prints is English.
+- **English**, but for the Chinese README, the integration's `zh-Hant.json` and the demo's `site/zh-TW.json`. What the app prints is English.
 - **The current state only**, but for the changelog. No roadmap; the READMEs name no version but the oldest ones
   the integration needs.
 - **Names.** "Nestbox" is the product, `nestbox` the command; options, keys and paths stay in code format.

@@ -25,6 +25,7 @@
 - **整合**讓自動化更容易使用 Nestbox：提供操作、事件、現成的通知與修復提示。安裝 app 後，隨時都能加入。
 
 <p align="center">
+  ▶️ <a href="https://kitsprout.github.io/nestbox-ha/zh-TW/">操作示範</a> ·
   📖 <a href="nestbox/DOCS.md">App 說明文件（英文）</a> ·
   📝 <a href="nestbox/CHANGELOG.md">App 變更紀錄（英文）</a> ·
   🛠️ <a href="docs/development.md">開發（英文）</a> ·
