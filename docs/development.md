@@ -148,7 +148,7 @@ shows the panel that users get.
 
 The app and the integration are released apart, and share one row of numbers.
 
-**The app.** The app version, in `nestbox/config.yaml`, is the Nestbox version it ships, `X.Y.Z`; a change of the app
+**The app.** The app version, in `nestbox/config.yaml`, is the Nestbox version it ships, `X.Y.Z`, but for 0.4.1.1, which ships 0.2.3; a change of the app
 only adds a fourth number, `X.Y.Z.N`. The Supervisor orders `0.2.1` before `0.2.1.1` and `0.2.1.1` before `0.2.2`; a
 suffix such as `0.2.1-1` would not count as newer. Each version is gathered on its own branch `feat/<version>` and goes
 into `main` by one pull request; a version on `main` is what Home Assistant offers. The app gets no tag and no GitHub

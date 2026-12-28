@@ -396,7 +396,7 @@ with a default, such as `r.result | default('')`. `status` is one of:
 
 ## Updates
 
-- The app version is the Nestbox version it ships; a fourth number is a change of the app only. Nestbox never updates
+- The app version is the Nestbox version it ships (0.4.1.1 ships 0.2.3); a fourth number is a change of the app only. Nestbox never updates
   itself in this app, so it changes only when you update the app.
 - After an app update, the app starts with the Nestbox it had, waits until the folders are up, 90 seconds or so at
   most, then runs the new Nestbox's install by itself and Nestbox restarts on it; the log then says `now on Nestbox

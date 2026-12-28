@@ -1,6 +1,16 @@
 # Changelog
 
-The app version is the Nestbox version it ships; a fourth number is a change of the app only.
+The app version is the Nestbox version it ships, but for 0.4.1.1, which ships Nestbox 0.2.3; a fourth number is a change of the app only.
+
+## 0.4.1.1
+
+### Changed
+
+- Nestbox 0.2.3 again instead of 0.4.1, for everyone who takes this version, as the update to 0.4.1 did not succeed on
+  every host. The panel and the link to the integration stay as in 0.4.1. Open the panel once after the update; it asks you
+  to sign in if that is needed.
+- The entry and each folder start with one session of their own again, and are another computer in the Claude app once more.
+- Extensions do not run, and the settings `entry.create_session` and `folder.create_session` have no effect.
 
 ## 0.4.1
 

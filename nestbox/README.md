@@ -9,6 +9,6 @@ lost network or a restart.
 - Nestbox's status, login, folders, events that need you, sessions waiting and usage as Home Assistant entities,
   and a script for automations to run Claude Code with a prompt in a folder. The integration `nestbox`, which
   the panel can install, makes automations easier: an action, events, blueprints and repairs.
-- The app version is the Nestbox version it ships; Nestbox never updates itself here.
+- The app version is the Nestbox version it ships (0.4.1.1 ships 0.2.3); Nestbox never updates itself here.
 
 See the **Documentation** tab, and [Nestbox](https://github.com/KitSprout/nestbox) for Nestbox itself.
