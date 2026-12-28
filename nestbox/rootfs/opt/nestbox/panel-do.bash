@@ -1,8 +1,13 @@
 #!/bin/bash
-# A window that puts a folder on Nestbox's list (tmux.conf). `nestbox add` says what it does and asks before it does it.
+# A window that changes Nestbox's list of folders. Nestbox itself says what it does and asks before it does it.
+#   panel-do.bash add                                              asks for the folder (tmux.conf)
+#   panel-do.bash restart|enable|disable|remove <name as base64>   (panel-folders.bash)
 . /opt/nestbox/env.sh
 cd / || exit 1
 finish() { printf '\n%s' "Press Enter to close this window."; read -r _; exit; }
+case $1 in
+  restart|enable|disable|remove) nestbox "$1" "$(printf '%s' "$2" | base64 -d)"; finish ;;
+esac
 printf '\033[1m%s\033[0m\n\n%s\n%s\n\n' "Add a folder to Nestbox" \
   "Type its path, such as /config or /share/my-project. Tab completes it." \
   "Nothing and Enter leaves without a change."

@@ -44,6 +44,8 @@ easier to use in automations: an action, events, blueprints, repairs and more se
   | **New window** | `c` | opens a window, as **+** does |
   | **New nestbox claude window** | `a` | lists the folders of Nestbox and opens a window with `nestbox claude` in the one you choose, as **RC** (Remote Control) in the status line does: that Claude Code is in the Claude app too, and `nestbox sessions` lists it |
   | **Add a folder to Nestbox** | `A` | asks for the path, which Tab completes, makes the folder if it is not there, and runs `nestbox add`, which asks before it does anything |
+  | **Manage the folders** | `F` | lists the folders; the one you choose can be restarted, disabled, enabled or removed from the list, which leaves its files |
+  | **Shell, and back** | `b` | goes to a window with a shell, as **>_** does, and from there back to the one before |
   | **Switch window** | `w` | lists the windows: choose with the arrow keys and Enter; `q` leaves the list |
   | **Rename window** | `,` | names the window in the status line; `/rename` in Claude names it in the Claude app |
   | **Scroll back** | `[` | shows earlier output, `q` goes back; in the menu only on a narrow screen, such as a phone |
@@ -60,8 +62,8 @@ easier to use in automations: an action, events, blueprints, repairs and more se
 - **Split windows.** Click a part to type in it, and drag the line between two to change their size.
 - **Leaving Claude.** Press `Ctrl+C` twice: the same window becomes a shell. Type `claude` for a new conversation,
   `claude -c` to continue the last one, and `/rc` inside Claude to show it in the Claude app.
-- **Status line.** The windows are at the left; at the right are **+**, **RC**, for a window with `nestbox claude`, and
-  **≡**, the menu.
+- **Status line.** The windows are at the left; at the right are **+**, **RC**, for a window with `nestbox claude`,
+  **>_**, for a shell and back, and **≡**, the menu.
 - **Mouse and clipboard.** The mouse is on, so hold `Shift` to select text. A right click opens the browser's menu,
   with **Paste**; `Ctrl+V` pastes too. Claude Code can copy to the clipboard; programs in the panel cannot read it.
 - **Your own tmux settings** go in `/data/home/.tmux.local.conf`.
