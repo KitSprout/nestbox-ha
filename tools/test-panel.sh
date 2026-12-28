@@ -26,7 +26,7 @@ done
 echo "$new" > "$app/VERSION"
 
 # The answers are files in $t/say: status, login, the version that runs, and the exit codes install, renew; while starting
-# holds a number, that many answers of status have the first folder not up, unknown at first and starting in the last, and
+# holds a number, that many answers of status have the first folder not up, unknown at first and starting in the last two, and
 # are noted. An install
 # that places the program and does not fail restarts the keeper, as Nestbox's own does; one that finds it placed does not.
 cat > "$app/bin/nestbox" <<STANDIN
@@ -35,7 +35,7 @@ say=$t/say
 case "\$*" in
   "status --json")
     n=\$(cat "\$say/starting" 2>/dev/null || echo 0)
-    case \$n in 0) as= ;; 1) as=starting ;; *) as=unknown ;; esac
+    case \$n in 0) as= ;; 1|2) as=starting ;; *) as=unknown ;; esac
     [ "\$n" = 0 ] || { echo \$((n - 1)) > "\$say/starting"; echo "\$as" >> "$t/calls"; }
     jq --arg v "\$(cat "\$say/running")" --arg as "\$as" 'if .host then .host.nestbox_version = \$v else . end
       | if \$as != "" then .folders[0].state = \$as else . end' "\$say/status" ;;
@@ -128,14 +128,14 @@ check "an update" says "[nestbox] install: a line of the install"
 check "an update" says "[nestbox] now on Nestbox $new"
 check "an update" finished
 begin 1.0.0; echo 3 > "$t/say/starting"; update
-check "an update while a folder starts" called "unknown unknown starting install"
+check "an update while a folder starts" called "unknown starting starting install"
 check "an update while a folder starts" silent_on "not up yet"
 check "an update while a folder starts" finished
 begin 1.0.0; echo 1000 > "$t/say/starting"; update
 check "an update while a folder does not come up" says "the folders are not up yet; updating all the same"
 check "an update while a folder does not come up" says "[nestbox] now on Nestbox $new"
 check "an update while a folder does not come up" finished
-check "an update while a folder does not come up" [ "$(grep -c unknown "$t/calls")" = 91 ]
+check "an update while a folder does not come up" [ "$(grep -cE "unknown|starting" "$t/calls")" = 91 ]
 begin 1.0.0; jq '.folders = [.folders[0] + ({state: ("needs_action", "down", "disabled", "missing", "online")})]' \
   "$answers/status.json" > "$t/say/status"; echo 0 > "$t/say/starting"; update
 check "an update with folders that are off" called "install"
