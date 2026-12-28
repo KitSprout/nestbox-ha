@@ -253,7 +253,7 @@ They need the integration. Each sends a notification through the action you choo
 ## How the data are updated
 
 The app looks at Nestbox every 30 seconds and sends what it sees to the integration, inside your host; the integration
-does not ask. The entities become unavailable when the app stops, or after 180 seconds without data. Usage comes from
+asks only once, when it is loaded. The entities become unavailable when the app stops, or after 180 seconds without data. Usage comes from
 Nestbox's newest recorded reading (its setting `usage.interval`, 10 minutes by default).
 
 ## Limits
