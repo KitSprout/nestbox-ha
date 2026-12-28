@@ -450,7 +450,7 @@
     },
     "integration_too_old": {
       "title": "Nestbox 整合需要更新",
-      "description": "Nestbox 整合的版本是 {version}，{app} app 需要 {needed} 以上。請到 Marketplace 更新整合，再重新啟動 Home Assistant。"
+      "description": "Nestbox 整合的版本是 {version}，{app} app 需要 {needed} 以上。從 Marketplace 安裝的整合，請在那裡更新，再重新啟動 Home Assistant。如果整合是由 app 安裝的，[app 頁面]({page})上的日誌會說明沒有更新的原因。"
     },
     "restart_needed": {
       "title": "重新啟動 Home Assistant 以使用新版的 Nestbox 整合",

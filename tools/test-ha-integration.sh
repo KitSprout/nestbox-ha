@@ -79,7 +79,9 @@ check "Home Assistant is too old, the installation" state_is none
 
 begin; do_it install; echo "# mine" >> "$there/const.py"; brings 2.0.0; do_it renew
 check "a file was changed" has 1.0.0
-check "a file was changed" quiet
+check "a file was changed" says "were changed or added"
+begin; do_it install; echo '{}' > "$there/translations/de.json"; brings 2.0.0; do_it renew
+check "a file was added" has 1.0.0
 begin; mkdir -p "${there%/*}"; cp -R "$app/integration/custom_components/nestbox" "$there"; brings 2.0.0; do_it renew
 check "one from elsewhere" has 1.0.0
 do_it install
@@ -87,7 +89,18 @@ check "one from elsewhere" [ "$code" = 1 ]
 begin; do_it install; rm -r "$there"; brings 2.0.0; do_it renew
 check "the user removed it" state_is none
 
-# Its place cannot be written: what was there stays.
+# When it does not work, what was there stays.
+begin; do_it install; brings 2.0.0; mkdir "$t/bin"
+cat > "$t/bin/mv" <<STANDIN
+#!/bin/sh
+case "\$1" in *.new) exit 1 ;; esac
+PATH=$PATH exec mv "\$@"
+STANDIN
+chmod 755 "$t/bin/mv"; cp "$app/env.sh" "$t/env.kept"; echo "export PATH=$t/bin:\$PATH" >> "$app/env.sh"
+do_it renew; cp "$t/env.kept" "$app/env.sh"
+check "the new one cannot be put there" has 1.0.0
+check "the new one cannot be put there" says "could not be updated"
+check "the new one cannot be put there" nothing_left
 begin; do_it install; brings 2.0.0; rm -r "$app/integration/custom_components/nestbox"; do_it renew
 check "the image has none" has 1.0.0
 cp -R "$src/integration/custom_components/nestbox" "$app/integration/custom_components/"

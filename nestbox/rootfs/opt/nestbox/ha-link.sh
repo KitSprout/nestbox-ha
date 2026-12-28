@@ -22,13 +22,14 @@ ha_push() {
 announced=
 ha_announce() {
   if [ "$1" = 404 ] && [ -e "$HA_MANIFEST" ]; then
-    [ -z "$announced" ] || return 0
+    [ -z "$announced" ] || [ -e "$HA_NOT_LOADED" ] || return 0
     # An integration whose files came after Home Assistant's start is unknown to it: the message would only be an error
     # in its log.
     known=$(ha_api GET /config/config_entries/flow_handlers 2>/dev/null | jq 'index("nestbox") != null' 2>/dev/null)
     [ "$known" != false ] || touch "$HA_NOT_LOADED"
     [ "$known" = true ] || return 0
     rm -f "$HA_NOT_LOADED"
+    [ -z "$announced" ] || return 0
     c=$(jq -c '{service: "nestbox", config: {slug}}' "$NB_SELF" \
       | curl -sS --max-time 5 --unix-socket "$HA_SOCK" -X POST -H 'Content-Type: application/json' --data-binary @- \
           -o "$HA_DIR/offer.body" -w '%{http_code}' http://supervisor/discovery 2>/dev/null) || return 0

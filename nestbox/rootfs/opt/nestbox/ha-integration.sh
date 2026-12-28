@@ -18,7 +18,11 @@ is_newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | ta
 needed=$(jq -r '.homeassistant // empty' "$brought/hacs.json" 2>/dev/null)
 runs=$(cat /config/.HA_VERSION 2>/dev/null)
 fits() { [ -z "$runs" ] || ! is_newer "$needed" "$runs"; }
-from_the_app() { [ -f "$HA_MARK" ] && ( cd "$to" && sha256sum -c "${HA_MARK##*/}" ) >/dev/null 2>&1; }
+# unchanged: whether a copy from the app has the files of its list and no others; what Python writes there does not count.
+unchanged() {
+  ( cd "$to" && sha256sum -c "${HA_MARK##*/}" ) >/dev/null 2>&1 || return 1
+  [ "$(cd "$to" && find . -type f ! -path '*/__pycache__/*' ! -name "${HA_MARK##*/}" | wc -l)" -eq "$(wc -l < "$HA_MARK")" ]
+}
 # put: the whole copy is made beside its place first, so that there is never a half one.
 put() {
   new=/config/.$name.new old=/config/.$name.old
@@ -47,10 +51,12 @@ case $1 in
     touch "$HA_NOT_LOADED"
     echo "The integration $(version_in "$to") is installed in $to." ;;
   renew)
-    from_the_app || exit 0
+    [ -f "$HA_MARK" ] || exit 0
     was=$(version_in "$to") now=$(version_in "$from")
     is_newer "$now" "$was" || exit 0
-    if ! fits; then
+    if ! unchanged; then
+      echo "[nestbox] the integration stays at $was, not $now: files in $to were changed or added"
+    elif ! fits; then
       echo "[nestbox] the integration stays at $was: $now needs Home Assistant $needed or later"
     elif put; then
       echo "[nestbox] the integration is updated from $was to $now: Home Assistant uses it after its next restart"

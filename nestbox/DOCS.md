@@ -232,22 +232,6 @@ Where the integration `nestbox` is set up, these entities are the integration's,
 is installed but not set up, the app has Home Assistant offer its setup under **Settings → Devices & services**. Nothing
 is set up until you confirm it there.
 
-### The integration
-
-The app brings the integration and installs it when you ask for it:
-
-1. Click the line at the top of the panel, then **+ Install the integration**, and confirm. The app copies it to
-   `/config/custom_components/nestbox`. It needs Home Assistant 2026.12.0 or later.
-2. Restart Home Assistant when it suits you: **Settings → System**, the power button at the top right, **Restart Home
-   Assistant**. The app never restarts it by itself.
-3. About a minute later select **Add** on the Nestbox card under **Settings → Devices & services**.
-
-An update of the app that brings a newer integration updates this copy too, and a repair then asks for a restart of Home
-Assistant; until then the earlier one goes on. A copy from the
-[Marketplace](https://github.com/KitSprout/nestbox-ha#the-integration-for-automations) or made by hand, or one whose files
-you have changed, is left alone.
-
-
 | Entity | State | Attributes |
 | --- | --- | --- |
 | `sensor.nestbox_status` | the worst folder state, such as `online` or `down`; `not_set_up` before the first setup; `not_running` while Nestbox does not answer | `reason`, `nestbox_version`, `claude_code_version`, `schema_supported` (false when Nestbox answers in a form this app does not know) |
@@ -292,6 +276,21 @@ actions:
         Sessions waiting: {{ states('sensor.nestbox_sessions_waiting') }}.
         {{ (state_attr('sensor.nestbox_events_open', 'briefs') or []) | join('; ') }}
 ```
+
+### The integration
+
+The app brings the integration and installs it when you ask for it:
+
+1. Click the line at the top of the panel, then **+ Install the integration**, and confirm. The app copies it to
+   `/config/custom_components/nestbox`. It needs Home Assistant 2026.12.0 or later.
+2. Restart Home Assistant when it suits you: **Settings → System**, the power button at the top right, **Restart Home
+   Assistant**. The app never restarts it by itself.
+3. About a minute later select **Add** on the Nestbox card under **Settings → Devices & services**.
+
+An update of the app that brings a newer integration updates this copy too, and a repair then asks for a restart of Home
+Assistant; until then the earlier one goes on. A copy from the
+[Marketplace](https://github.com/KitSprout/nestbox-ha#the-integration-for-automations) or made by hand, or one whose files
+you have changed or added to, is left alone.
 
 ## Runs from automations
 
