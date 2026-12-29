@@ -17,11 +17,13 @@ blueprints, repairs and more sensors. Nestbox itself is described at
 
 2. Select **Open link** on the page that comes between, confirm adding the repository, then select **Install** and
    **Start**.
-3. Select **Open Web UI** on the app's page. To have the panel in the sidebar too, turn on **Show in sidebar** there.
+3. Select **Open Web UI** on the app's page. The page that opens is the **panel**: Nestbox inside Home Assistant, which
+   looks like a terminal. To have it in the sidebar too, turn on **Show in sidebar** on the app's page.
 4. The panel sets Nestbox up: it downloads and verifies Claude Code, then shows a sign-in link. Open it, sign in with
-   a Claude account that can use Remote Control, and paste the code back into the panel.
-5. Add your first folder: click the line at the top of the panel, then **+ Add a folder**, and type a path such as
-   `/config`. Nestbox asks before it adds it, as this trusts the folder.
+   a Claude account that can use Remote Control, paste the code back into the panel and press Enter. It is done when the
+   panel's top line, which begins with **Nestbox**, shows a green dot.
+5. Add your first folder: click the panel's top line, then **+ Add a folder**. Type a path such as `/config` and press
+   Enter; then type `y` and press Enter. This trusts the folder.
 6. In the Claude app, under Code, Devices, your Home Assistant host, choose the folder and write the first message.
    Nestbox's own folder is there too, as `nestbox-entry`: ask there to add or change folders from your phone.
 
@@ -283,16 +285,17 @@ actions:
 
 The app brings the integration and installs it when you ask for it:
 
-1. Click the line at the top of the panel, then **+ Install the integration**, and confirm. The app copies it to
-   `/config/custom_components/nestbox`. It needs Home Assistant 2026.12.0 or later.
+1. Click the panel's top line, then **+ Install the integration** at the bottom of the list. Type `y` and press Enter.
+   The app copies it to `/config/custom_components/nestbox`. It needs Home Assistant 2026.12.0 or later.
 2. Restart Home Assistant when it suits you: **Settings → System**, the power button at the top right, **Restart Home
    Assistant**. The app never restarts it by itself.
-3. About a minute later select **Add** on the Nestbox card under **Settings → Devices & services**.
+3. About a minute later go to **Settings → Devices & services**, select **Add** on the Nestbox card, then **Submit**.
 
 An update of the app that brings a newer integration updates this copy too, and a repair then asks for a restart of Home
 Assistant; until then the earlier one goes on. A copy from the
 [Marketplace](https://github.com/KitSprout/nestbox-ha#the-integration-for-automations) or made by hand, or one whose files
-you have changed or added to, is left alone.
+you have changed or added to, is left alone. So do not install it from the Marketplace as well: that replaces the app's
+copy, and the app then no longer updates it.
 
 ### Several accounts
 

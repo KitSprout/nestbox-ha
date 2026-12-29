@@ -63,10 +63,15 @@ the integration if you use automations.
 
 1. Select **Open link**, confirm adding this repository, then select **Install** and **Start**. The app is built on your host, which takes
    several minutes.
-2. Select **Open Web UI** on the app's page. Sign in to Claude with the link the panel shows, and paste the code back
-   into the panel. To have the panel in the sidebar too, turn on **Show in sidebar** on the app's page.
-3. Add your first folder: click the line at the top of the panel, then **+ Add a folder**, and type a path such as
-   `/config`, Home Assistant's configuration. Nestbox asks before it adds it, as this trusts the folder.
+2. Select **Open Web UI** on the app's page. The page that opens is the **panel**: Nestbox inside Home Assistant, which
+   looks like a terminal. Sign in to Claude with the link it shows, paste the code back into the panel and press Enter.
+   It is done when the panel's top line, which begins with **Nestbox**, shows a green dot. To have the panel in the
+   sidebar too, turn on **Show in sidebar** on the app's page.
+3. Add your first folder: click the panel's top line (1 in the picture), then **+ Add a folder** (2). Type a path such as
+   `/config`, Home Assistant's configuration, and press Enter; then type `y` and press Enter. This trusts the folder.
+
+   <img alt="The panel with its overview open. 1: the top line, which begins with Nestbox. 2: + Add a folder, under Folders. 3: + Install the integration, the last line" src="docs/images/panel-steps.png" width="620">
+
 4. In the Claude app under **Code → Devices**, choose your Home Assistant host and the folder, and write the first message.
    Nestbox's own folder is there too, as `nestbox-entry`: ask there to add or change folders from your phone.
 
@@ -83,22 +88,28 @@ With the integration you also get:
 
 It needs Home Assistant 2026.12.0 or later and the app 0.4.1.2 or later.
 
-**From the panel**, which brings it:
+There are two ways to install it. **Choose one and stay with it.**
 
-1. Click the line at the top of the panel, then **+ Install the integration**, and confirm.
+**From the panel (recommended)**: it needs no other account, and is updated together with the app.
+
+1. Click the panel's top line (1 in the picture above), then **+ Install the integration** at the bottom of the list (3).
+   Type `y` and press Enter.
 2. Restart Home Assistant when it suits you: **Settings → System**, the power button at the top right, **Restart Home
    Assistant**.
-3. About a minute later select **Add** on the Nestbox card under **Settings → Devices & services**. The app's entities keep
-   their entity ids and their history.
+3. About a minute later go to **Settings → Devices & services**, select **Add** on the Nestbox card, then **Submit**. The
+   app's entities keep their entity ids and their history.
 
-**Or from the Marketplace**, if you want to update it apart from the app. The two versions can then differ; a repair says
-when one is too old for the other. The app does not change a copy that it has not installed.
+**Or from the Marketplace**: it needs a GitHub account that stays connected, and no restart at the first installation. The
+integration and the app are then updated apart; a repair says when one is too old for the other. If you installed the
+integration from the panel, do not install it from the Marketplace too: that replaces it, and the app then no longer
+updates it.
 
 [![Open this repository in the Marketplace of your Home Assistant instance.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&repository=nestbox-ha&category=integration)
 
-1. Select **Open link**, confirm adding the repository, then select **Install**. If Home Assistant asks you to connect a GitHub account first,
-   do so and select the button again.
-2. The setup opens and takes the app you installed; its entities keep their entity ids and their history. If the app is
+1. Select **Open link**. If Home Assistant asks for it, accept the Marketplace's warning and connect your GitHub account,
+   then select **Retry**.
+2. Select **Add** to add the repository, then **Install**, and **Install** again to confirm.
+3. The setup opens and takes the app you installed; its entities keep their entity ids and their history. If the app is
    stopped, the setup asks before it starts it; with several apps, choose one under **App**. Without an app it shows how
    to install it.
 
@@ -110,7 +121,7 @@ when one is too old for the other. The app does not change a copy that it has no
 - **The integration from the panel:** the line **+ Install the integration** is there only while the integration is not
   installed. After the installation the overview says so while Home Assistant still has to be restarted.
 - **The integration from the Marketplace:** go to **Settings → Marketplace → Add from link** and enter
-  `https://github.com/KitSprout/nestbox-ha`. Without the Marketplace, copy the folder `custom_components/nestbox` of this
+  `https://github.com/KitSprout/nestbox-ha`; this needs the GitHub account too. Without the Marketplace, copy the folder `custom_components/nestbox` of this
   repository into `custom_components` in Home Assistant's configuration folder, and restart Home Assistant.
 - **The setup:** select **Add** on the Nestbox card under **Settings → Devices & services**, which is there while the app
   runs, or go to **Add integration → Nestbox** there, or select:

@@ -52,8 +52,11 @@
 [![在你的 Home Assistant 開啟這個 app。](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha)
 
 1. 按 **Open link**，確認加入這個儲存庫，再按「安裝」與「啟動」。App 會在你的主機上建置，需要數分鐘。
-2. 在 app 的頁面按「開啟 Web UI」。用面板顯示的連結登入 Claude，並將代碼貼回面板。如果也要在側邊欄顯示面板，請在 app 的頁面開啟「於側邊欄顯示」。
-3. 加入第一個資料夾：點面板最上面那一行，再點 **+ Add a folder**，輸入路徑，例如 Home Assistant 的設定資料夾 `/config`。加入即表示信任該資料夾，因此 Nestbox 會先詢問。
+2. 在 app 的頁面按「開啟 Web UI」。打開的頁面就是**面板**：Home Assistant 裡的 Nestbox，看起來像終端機。用面板顯示的連結登入 Claude，將代碼貼回面板，再按 Enter。面板最上面那一行（開頭是 **Nestbox**）出現綠點，就完成了。如果也要在側邊欄顯示面板，請在 app 的頁面開啟「於側邊欄顯示」。
+3. 加入第一個資料夾：點面板最上面那一行（圖中 1），再點 **+ Add a folder**（2）。輸入路徑，例如 Home Assistant 的設定資料夾 `/config`，按 Enter；再輸入 `y`，按 Enter。加入即表示信任該資料夾。
+
+   <img alt="打開總覽的面板。1：最上面那一行，開頭是 Nestbox。2：Folders 下面的 + Add a folder。3：最後一行 + Install the integration" src="docs/images/panel-steps.png" width="620">
+
 4. 在 Claude app 的「Code → Devices」選擇你的 Home Assistant 主機與該資料夾，輸入第一則訊息。Nestbox 自己的資料夾也在這裡，名稱是 `nestbox-entry`：可以從手機請它加入或變更資料夾。
 
 ### 整合：讓自動化更容易使用
@@ -67,25 +70,28 @@
 
 需要 Home Assistant 2026.12.0 以上，以及 app 0.4.1.2 以上。
 
-**從面板安裝**（app 內含這個整合）：
+有兩種安裝方式，**請選一種，之後都用同一種**。
 
-1. 點面板最上面那一行，再點 **+ Install the integration**，並確認安裝。
+**從面板安裝（建議）**：不需要其他帳號，之後會隨 app 一起更新。
+
+1. 點面板最上面那一行（上圖 1），再點清單最下面的 **+ Install the integration**（3）。輸入 `y`，再按 Enter。
 2. 在方便的時候重新啟動 Home Assistant：「設定 → 系統」，按右上角的電源按鈕，再選「重新啟動 Home Assistant」。
-3. 約一分鐘後，在「設定 → 裝置與服務」的 Nestbox 卡片按「增加」。App 原有的實體會保留 entity ID 與歷史紀錄。
+3. 約一分鐘後，到「設定 → 裝置與服務」，在 Nestbox 卡片按「增加」，再按「傳送」。App 原有的實體會保留 entity ID 與歷史紀錄。
 
-**或從 Marketplace 安裝**，適合想將整合與 app 分開更新的情況。此時兩者的版本號可以不同；其中一個對另一個來說太舊時，會有修復提示。App 不會變更不是由它安裝的整合。
+**或從 Marketplace 安裝**：需要 GitHub 帳號並保持連接；第一次安裝不用重新啟動。之後整合與 app 分開更新；其中一個對另一個來說太舊時，會有修復提示。如果已經從面板安裝，請不要再從 Marketplace 安裝：它會取代原本的整合，app 之後就不再更新它。
 
 [![在你的 Home Assistant 的 Marketplace 開啟這個儲存庫。](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=KitSprout&repository=nestbox-ha&category=integration)
 
-1. 按 **Open link**，確認加入儲存庫，再按「安裝」。如果 Home Assistant 要求先連接 GitHub 帳號，請連接後再按一次按鈕。
-2. 設定視窗會開啟，並使用你已安裝的 app；實體會保留原本的 entity ID 與歷史紀錄。如果 app 已停止，會先詢問再啟動；有多個 app 時，請在「App」選擇一個。如果沒有安裝 app，會顯示安裝步驟。
+1. 按 **Open link**。如果 Home Assistant 要求，請先同意 Marketplace 的警告並連接 GitHub 帳號，再按「重試」。
+2. 按「增加」加入儲存庫，再按「安裝」，並在確認視窗再按一次「安裝」。
+3. 設定視窗會開啟，並使用你已安裝的 app；實體會保留原本的 entity ID 與歷史紀錄。如果 app 已停止，會先詢問再啟動；有多個 app 時，請在「App」選擇一個。如果沒有安裝 app，會顯示安裝步驟。
 
 <details>
 <summary>按鈕無法使用，或設定視窗沒有開啟</summary>
 
 - **App**：進入「設定 → 應用程式 → 安裝應用程式 → ⋮ → 管理存放庫」，加入 `https://github.com/KitSprout/nestbox-ha`，再到商店開啟 **Nestbox**。
 - **從面板安裝整合**：尚未安裝整合時，總覽才會有 **+ Install the integration** 這一行。安裝後如果還沒有重新啟動 Home Assistant，總覽會提示。
-- **從 Marketplace 安裝整合**：進入「設定 → Marketplace → 從連結新增」，輸入 `https://github.com/KitSprout/nestbox-ha`。不使用 Marketplace 時，將這個儲存庫的 `custom_components/nestbox` 資料夾複製到 Home Assistant 設定資料夾的 `custom_components` 中，再重新啟動 Home Assistant。
+- **從 Marketplace 安裝整合**：進入「設定 → Marketplace → 從連結新增」，輸入 `https://github.com/KitSprout/nestbox-ha`；這也需要 GitHub 帳號。不使用 Marketplace 時，將這個儲存庫的 `custom_components/nestbox` 資料夾複製到 Home Assistant 設定資料夾的 `custom_components` 中，再重新啟動 Home Assistant。
 - **設定**：進入「設定 → 裝置與服務」，在 Nestbox 卡片按「增加」（app 執行時才會出現），或在同一頁選擇「增加整合 → Nestbox」，或按：
 
   [![在你的 Home Assistant 加入這個整合。](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nestbox)
