@@ -1,8 +1,8 @@
 "use strict";
 /* The demo: one state (S) for the panel and the phone, drawn anew after each click. What a page's language changes is the
    first argument of _(): its Chinese is in zh-TW.json, by the English text. What the panel, Claude and the phone say stays English. */
-var MARK = document.documentElement.getAttribute("data-assets") + "mark-on-dark.svg";
-var VERSION = document.documentElement.getAttribute("data-version");
+var MARK = esc(document.documentElement.getAttribute("data-assets") + "mark-on-dark.svg");
+var VERSION = esc(document.documentElement.getAttribute("data-version"));
 function _(text, name) { return ((window.DEMO_TEXT || {})[text] || text).replace("{name}", name); }
 var $ = function (id) { return document.getElementById(id); };
 var T = "\uFE0E"; // the text form of a symbol, not the emoji
