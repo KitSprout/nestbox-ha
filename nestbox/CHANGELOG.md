@@ -2,6 +2,19 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
+## 0.4.1.4
+
+Nestbox 0.4.1, as before. The integration stays at 0.4.1.3.
+
+### Added
+
+- **The dashboard in the panel.** With the extension `dashboard` added (`nestbox extensions add dashboard`), **Dashboard**
+  stands at the right end of the panel's top line. A click starts the dashboard and opens its page here, behind Home
+  Assistant's sign-in and without a port; **‹ Terminal** leads back and closes it. See "Dashboard" under
+  [The panel](https://github.com/KitSprout/nestbox-ha/blob/main/nestbox/DOCS.md#the-panel).
+- The app brings `python3`, which extensions such as `dashboard` need: before, they could not be added without installing
+  it or `uv` first.
+
 ## 0.4.1.3
 
 Nestbox 0.4.1, as before. The app brings the integration 0.4.1.3.

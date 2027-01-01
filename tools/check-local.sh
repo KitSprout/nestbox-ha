@@ -41,7 +41,7 @@ step "one app configuration" one_app_configuration
 step "the app's copy of the integration" tools/copy-integration.sh --check
 step "shell syntax" shell_syntax
 if command -v node >/dev/null; then
-  step "script syntax" sh -c 'node --check nestbox/rootfs/opt/nestbox/web/panel.js && node --check site/assets/demo.js'
+  step "script syntax" sh -c 'node --check nestbox/rootfs/opt/nestbox/web/panel.js && node --check nestbox/rootfs/opt/nestbox/web/dashboard-links.js && node --check site/assets/demo.js'
 else
   skip "script syntax" "no node"
 fi

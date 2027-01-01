@@ -73,6 +73,63 @@ docker exec "$name" sh -c '. /opt/nestbox/env.sh
 docker exec "$name" sh -c 'nginx -t -c /etc/nginx/nestbox.conf 2>&1 | grep -q successful && [ -s /opt/nestbox/web/nestbox-symbols.woff2 ] && [ -s /opt/nestbox/web/panel.js ]' \
   || fail "the panel's font or script is missing"
 
+# The button Dashboard: opens one window behind the one in front, closes only that one, and shows what went wrong. With a
+# stand-in for nestbox, first in the PATH of env.sh.
+docker exec -i "$name" sh -s <<'EOF' || fail "the button for the dashboard does not start and close it"
+set -e
+stand_in=/opt/nestbox/bin/nestbox
+printf '#!/bin/sh\necho "$*" > /tmp/asked\nexec sleep 60\n' > "$stand_in"; chmod 755 "$stand_in"
+. /opt/nestbox/env.sh
+t() { tmux -f /etc/nestbox/tmux.conf -L dashboard "$@"; }
+windows() { t list-windows -F '#{window_name}#{?window_active,*,}#{@nb_dashboard}' | tr '\n' ' '; }
+t new-session -d -n work 'sleep 60'; t new-window -d -n dashboard 'sleep 60'
+t list-keys -T root | grep -q 'User90.*panel-dashboard.sh start'
+# Two pages at once, and once more.
+t run-shell -b '/opt/nestbox/panel-dashboard.sh start'; t run-shell '/opt/nestbox/panel-dashboard.sh start'; sleep 1
+t run-shell '/opt/nestbox/panel-dashboard.sh start'
+[ "$(windows)" = 'work* dashboard dashboard1 ' ]
+[ "$(cat /tmp/asked)" = 'dashboard open --port 8420' ]
+t run-shell '/opt/nestbox/panel-dashboard.sh stop'; sleep 1
+[ "$(windows)" = 'work* dashboard ' ]
+printf '#!/bin/sh\nexit 3\n' > "$stand_in"
+for i in 1 2; do t run-shell '/opt/nestbox/panel-dashboard.sh start'; sleep 2; done
+[ "$(windows)" = 'work dashboard dashboard*failed ' ]
+t kill-server
+rm "$stand_in"
+EOF
+
+# The dashboard's page through the ingress front: a page in its place while it does not run, and with a stand-in for it on
+# its port the page with the way back, the script for links and a policy that lets the panel's frame show it. A second
+# nginx with the same configuration, which answers this container too.
+docker exec -i "$name" sh -s <<'EOF' || fail "the dashboard's page does not come through the ingress front"
+set -e
+d=$(mktemp -d)
+sed -e 's/listen 8099/listen 127.0.0.1:18099/' -e 's/allow 172.30.32.2/allow 127.0.0.1/' \
+  -e "s#/run/nginx-nestbox.pid#$d/pid#" /etc/nginx/nestbox.conf > "$d/conf"
+nginx -c "$d/conf"
+at=http://127.0.0.1:18099/ext/dashboard/
+[ "$(curl -s -o "$d/off" -w '%{http_code}' "$at")" = 503 ]
+grep -q 'The dashboard is not running' "$d/off"
+cat > "$d/stand-in.py" <<'PY'
+from http.server import BaseHTTPRequestHandler, HTTPServer
+class Page(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/html')
+        self.send_header('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'")
+        self.end_headers()
+        self.wfile.write(b'<html><head></head><body>' + self.path.encode() + b'</body></html>')
+HTTPServer(('127.0.0.1', 8420), Page).serve_forever()
+PY
+python3 "$d/stand-in.py" 2>/dev/null & stand_in=$!
+for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8420/ && break; sleep 0.5; done
+curl -s -D "$d/head" -o "$d/on" "$at"
+kill "$stand_in" "$(cat "$d/pid")"
+tr -d '\r' < "$d/head" | grep -qx "Content-Security-Policy: default-src 'self'; frame-ancestors 'self'"
+grep -q 'panel-links.js' "$d/on"
+grep -q 'Terminal</a>/</body>' "$d/on"
+EOF
+
 # The panel's shell after Claude exits is a login shell (window.sh); it must still find the launchers.
 docker exec "$name" bash -lc 'command -v claude' | grep -qx /opt/nestbox/bin/claude \
   || fail "the panel's login shell does not find claude"

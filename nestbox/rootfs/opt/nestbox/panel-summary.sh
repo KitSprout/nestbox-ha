@@ -12,3 +12,11 @@ fi
 long=$(printf '%s\n' "$text" | head -n 1) short=$(printf '%s\n' "$text" | tail -n 1)
 # Setting an option draws every page again, so only a change is set.
 [ "$(tmux show -gqv @nb_summary)" = "$long" ] || tmux set -g @nb_summary "$long" \; set -g @nb_summary_short "$short"
+# Whether the page has the button Dashboard (web/panel.js): while the extension is installed. No answer changes nothing.
+if nb_installed && extensions=$(nb_ask 10 extensions); then
+  if printf '%s' "$extensions" | jq -e 'any(.extensions[]?; .name == "dashboard")' >/dev/null; then
+    : > /run/nestbox/dashboard
+  else
+    rm -f /run/nestbox/dashboard
+  fi
+fi
