@@ -35,6 +35,7 @@ is needed. You can try it in the [demo](https://kitsprout.github.io/nestbox-ha/)
 | Where | What | What it does |
 |---|---|---|
 | Top line | the whole line | shows how Nestbox is; a click opens the overview |
+| | **Dashboard**, at the right end | starts the extension `dashboard` and opens its page; there while that extension is installed |
 | Status line, left | a window's name | switches to that window |
 | | **x**, beside the name of the window in front | closes it at once, without a question, and ends what runs in it, Claude too |
 | Status line, right | **+** | opens a window with Claude Code in the terminal folder, in the panel only |
@@ -59,6 +60,13 @@ is needed. You can try it in the [demo](https://kitsprout.github.io/nestbox-ha/)
   Claude app: open it with **RC**, or type `/rc` in Claude Code. Then go on with it in the Claude app on your phone or your
   computer, or at [claude.ai/code](https://claude.ai/code), and attach the file there. What is written on one side is on
   the others. More is in Claude Code's [documentation](https://code.claude.com/docs/en/remote-control).
+- **Dashboard.** The extension `dashboard` shows usage, sessions, messages and records as a page. Add it once, in a shell
+  (**$**), with `nestbox extensions add dashboard`; within a minute **Dashboard** stands at the right end of the top line.
+  A click starts it in a window of its own, `dashboard`, and opens its page; **‹ Terminal** leads back and closes it. Left in
+  another way, it runs on until you open the panel in the same browser tab again, or close its window. One you start
+  yourself, with `nestbox dashboard open`, is opened by the button too and not closed. The address that command prints is the
+  container's own and does not open on your device; the panel shows the page on port 8420 only. The dashboard keeps its daily
+  totals only when it runs, so open it at least once in 30 days to have them without gaps.
 - **Integration.** While Home Assistant does not have the integration `nestbox`, the overview ends with **+ Install the
   integration**: see [The integration](#the-integration).
 - **Menu.** Beside each entry stands its key: press `Ctrl+B`, let go, then the key, and it works without the menu. `c`
@@ -476,7 +484,7 @@ Entities the app wrote itself are `unavailable` until the next restart of Home A
   installing it.
 - Managed settings deny Claude Code's file tools on Home Assistant's secrets and credentials; shell commands are not
   covered by them.
-- The panel is for administrators only.
+- The panel is for administrators only, the dashboard in it too.
 - With `ha_runs` on, whoever can start the script or fire the event `nestbox_run` can have Claude Code work in a folder
   Nestbox lists: Home Assistant administrators by the event or the integration's action; every Home Assistant user, and
   voice assistants, through the script; and other apps that may use Home Assistant's API. In `-p` your confirmations do

@@ -26,6 +26,7 @@ or one by one:
     for f in nestbox/rootfs/opt/nestbox/*.sh nestbox/rootfs/opt/nestbox/bin/* nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/run nestbox/rootfs/etc/s6-overlay/s6-rc.d/*/finish tools/smoke-test.sh tools/copy-integration.sh tools/test-ha-integration.sh tools/test-ha-entities.sh tools/test-ha-payload.sh tools/test-ha-link.sh tools/test-panel.sh tools/test-copies.sh; do sh -n "$f"; done
     for f in nestbox/rootfs/opt/nestbox/*.bash; do bash -n "$f"; done
     node --check nestbox/rootfs/opt/nestbox/web/panel.js
+    node --check nestbox/rootfs/opt/nestbox/web/dashboard-links.js
     node --check site/assets/demo.js
     python3 site/build.py --output <new folder>        # the demo; fails when a text lacks its Chinese
     bash -n tools/check-public.sh

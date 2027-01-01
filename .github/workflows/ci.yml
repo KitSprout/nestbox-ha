@@ -63,6 +63,7 @@ jobs:
           done
           for f in nestbox/rootfs/opt/nestbox/*.bash; do bash -n "$f"; done
           node --check nestbox/rootfs/opt/nestbox/web/panel.js
+          node --check nestbox/rootfs/opt/nestbox/web/dashboard-links.js
           node --check site/assets/demo.js
           bash -n tools/check-public.sh
           bash -n tools/test-ha-supervisor.sh
