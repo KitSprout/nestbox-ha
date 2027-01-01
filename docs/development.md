@@ -145,13 +145,15 @@ for an app. GitHub Actions checks it with this command, which must print only th
 ## The demo
 
 `site/` is a page of its own, without anything from outside: it copies how the panel looks and what its buttons do, and
-none of the app's code runs in it. A change of the panel that can be seen there is made there too. The table
-of the options is made from `nestbox/config.yaml`, `nestbox/translations/en.yaml` and `site/options.zh-TW.yaml`. `python3 site/build.py --output <new
-folder>` builds it in both languages, and fails when a text has no Chinese; open the folder's `index.html`.
+none of the app's code runs in it. A change of the panel that can be seen there is made there too, and one of the top line
+or the overview also in the READMEs' pictures, `docs/images/`. The buttons **Show me in the demo** in the installation's
+steps begin the demo where the place a step speaks of is marked. The table of the options is made from `nestbox/config.yaml`,
+`nestbox/translations/en.yaml` and `site/options.zh-TW.yaml`. `python3 site/build.py --output <new folder>` builds it in
+both languages, and fails when a text has no Chinese; open the folder's `index.html`.
 
 GitHub Actions clicks through it on each pull request, with `tools/test-site.py` in Chrome: it follows the marks through
-the tour, from the beginning and from each step, and tries the menu, the keys, and the page at the width of a phone. The
-pictures it takes are kept with the run for a week. By hand, on a pushed branch: `-f job=site`.
+the tour, from the beginning and from each step, goes there from the installation's steps, and
+tries the menu, the keys, and the page at the width of a phone. The pictures it takes are kept with the run for a week. By hand, on a pushed branch: `-f job=site`.
 
 The workflow Pages publishes the demo when it, the app's version, the texts of the options or the panel's font change on `main`, so that it
 shows the panel that users get.
@@ -195,7 +197,8 @@ There is no newest version: which later ones do is not known at a release, and t
 only, so that nothing is made twice. The integration installs, updates or removes an app only after the user's explicit
 step in its setup or a repair: the app of a further account ("Add an account", whose files the first app places, as only
 it can write `/addons`), its updates after the first app, and its removal once the first app is gone. The first app
-itself is installed by the user, in the app store. The app installs the integration only when the user asks for it in the panel, and restarts Home Assistant never. It marks its
+itself is installed by the user, in the app store. The app installs the integration only when the user asks for it in the panel, and restarts Home Assistant never; the integration restarts it, or updates an app that is too old, only when the user
+selects that in a repair. It marks its
 copy with a list of the files and their sums (`.from-the-app`), and renews only a copy that fits its list. The data name the
 version of that copy (`placed_integration`); while it is newer than the integration that runs, a repair asks for the
 restart. Nothing of the app runs when it is uninstalled, so the integration stays until the user removes it.

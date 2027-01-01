@@ -4,8 +4,9 @@
     python3 tools/test-site.py <the built site> <folder for pictures>
 
 In both languages: the tour from its beginning and from each of its steps, by clicking what is marked until every step is
-done; that what is written on one side is on the other; the panel's menu, keys and folders; that nothing is wider than
-the page on a computer and on a phone; and that no script fails. Needs selenium, Chrome and its driver.
+done; that what is written on one side is on the other; the panel's menu, keys and folders; that a question of the panel
+wants a y; that the installation's steps lead to the place they speak of; that nothing is wider than the page on a
+computer and on a phone; and that no script fails. Needs selenium, Chrome and its driver.
 """
 
 from functools import partial
@@ -73,6 +74,10 @@ class Visitor:
         for key in keys:
             self.browser.switch_to.active_element.send_keys(key)
 
+    def answer(self, text: str) -> None:
+        """Type into the panel's open question."""
+        self.browser.find_element(By.ID, "field").send_keys(text)
+
     def until(self, what: str, true: object, seconds: float = 6) -> None:
         """Wait until this holds."""
         end = time.time() + seconds
@@ -110,6 +115,9 @@ class Visitor:
             assert len(self.all(".hot")) == 1, f"marked: {self.all('.hot')}"
             self.until("what is marked can be seen and clicked", self.in_view)
             try:
+                if self.all("input.hot"):
+                    self.answer("y")
+                    self.until("Enter is marked", lambda: self.all(".row .hot"))
                 self.click(".hot")
             except StaleElementReferenceException:
                 continue  # Drawn anew just then, as Claude had answered.
@@ -141,6 +149,31 @@ class Visitor:
             if line["level"] == "SEVERE"
         ]
         assert not failed, "\n".join(failed)
+
+
+def check_steps(visitor: Visitor, name: str) -> None:
+    """Go from the installation's steps to the places they speak of.
+
+    Each is marked there, and Enter alone answers a question with no.
+    """
+    visitor.click('[data-a="show:add"]')
+    visitor.until("the panel's top line is marked", lambda: visitor.all(".line.hot"))
+    folders = visitor.all("#app .list")
+    visitor.until("it can be seen", visitor.in_view)
+    visitor.click(".hot")
+    visitor.click(".hot")
+    visitor.answer(Keys.ENTER)
+    visitor.picture(f"{name}-question")
+    visitor.answer(Keys.ENTER)
+    assert visitor.all("#app .list") == folders
+    visitor.follow()
+    visitor.click('[data-a="show:integration"]')
+    visitor.until("the panel's top line is marked", lambda: visitor.all(".line.hot"))
+    visitor.until("it can be seen", visitor.in_view)
+    visitor.picture(f"{name}-show")
+    visitor.follow()
+    visitor.click('[data-a="top"]')
+    assert "restart it to load the integration" in " ".join(visitor.all(".ov div"))
 
 
 def check(visitor: Visitor, page: str, name: str) -> None:
@@ -186,7 +219,10 @@ def check(visitor: Visitor, page: str, name: str) -> None:
     visitor.click('[data-a="top"]')
     visitor.click('.ov [data-a="asking"]')
     visitor.picture(f"{name}-integration")
-    visitor.click('.box [data-a="install"]')
+    visitor.answer(Keys.ENTER)
+    visitor.click('[data-a="top"]')
+    visitor.click('.ov [data-a="asking"]')
+    visitor.answer("y" + Keys.ENTER)
     visitor.click('[data-a="top"]')
     assert "restart it to load the integration" in " ".join(visitor.all(".ov div"))
     visitor.keys(Keys.ESCAPE)
@@ -211,6 +247,8 @@ def check(visitor: Visitor, page: str, name: str) -> None:
     visitor.click(".bar .x")
     visitor.click(".bar .x")
     assert len(visitor.all(".wins > *")) == 1
+
+    check_steps(visitor, name)
 
     for width in (900, 390):
         visitor.open(page, width)

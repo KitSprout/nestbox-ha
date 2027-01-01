@@ -13,11 +13,11 @@ from typing import TYPE_CHECKING
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util.hass_dict import HassKey
 
-from .app import FoundApp, account_of, find_apps, is_first
+from .app import FoundApp, account_of, async_read_versions, find_apps, is_first
 from .const import ACCOUNT_NAME, CONF_SLUG, DOMAIN, LOGGER, RESERVED_NAMES
 from .models import Copy, Payload, is_older
 
@@ -31,14 +31,10 @@ FOLLOW_EVERY = 3600
 # How often the Supervisor is asked whether the first app is gone.
 WATCH_EVERY = timedelta(minutes=5)
 
-# What follows the Supervisor's reason for an update that failed.
-RETRIED = (
-    "It is tried again within an hour. The Supervisor needs a healthy system, internet "
-    "and free space for it."
-)
-
 ACCOUNTS_LEFT = "accounts_left"
 NOT_UPDATED = "account_not_updated"
+# The same, but for files changed by hand: trying again does not help.
+CHANGED = "account_changed"
 
 # The accounts that are being added, by name.
 DATA_ADDING: HassKey[dict[str, asyncio.Task[str]]] = HassKey(f"{DOMAIN}_adding")
@@ -130,41 +126,50 @@ class AccountUpdates:
         self.hass = hass
         self.entry = entry
         self._seen: tuple[Copy, ...] | None = None
+        self._first = ""
         self._last = 0.0
-        self._busy = False
+        self._round: asyncio.Task[dict[str, str]] | None = None
 
     @callback
     def async_take(self, payload: Payload) -> None:
         """Compare the versions when the files changed or an hour has gone by."""
         copies = payload.accounts.copies
         now = time.monotonic()
-        if self._busy or (copies == self._seen and now - self._last < FOLLOW_EVERY):
+        self._first = payload.app.version
+        if self._goes_on() or (
+            copies == self._seen and now - self._last < FOLLOW_EVERY
+        ):
             return
-        self._seen, self._last, self._busy = copies, now, True
-        self.entry.async_create_background_task(
-            self.hass,
-            self._async_round(copies, payload.app.version),
-            f"{DOMAIN}: update of accounts",
-        )
+        self._seen, self._last = copies, now
+        self.async_try()
 
-    async def _async_round(self, copies: tuple[Copy, ...], first: str) -> None:
-        try:
-            await self._async_update(copies, first)
-        finally:
-            self._busy = False
+    def _goes_on(self) -> bool:
+        """Return whether the versions are being compared now."""
+        return self._round is not None and not self._round.done()
 
-    async def _async_update(self, copies: tuple[Copy, ...], first: str) -> None:
+    @callback
+    def async_try(self) -> asyncio.Task[dict[str, str]]:
+        """Return the work that updates what is due, begun if need be.
+
+        It ends with why, for each account's app that was compared and is not up to
+        date; the reason is empty for one that is.
+        """
+        if self._round is None or self._round.done():
+            self._round = self.entry.async_create_background_task(
+                self.hass,
+                self._async_update(self._seen or (), self._first),
+                f"{DOMAIN}: update of accounts",
+            )
+        return self._round
+
+    async def _async_update(
+        self, copies: tuple[Copy, ...], first: str
+    ) -> dict[str, str]:
         """Update the apps whose files are newer; `first` is the first app's version."""
-        from aiohasupervisor import SupervisorError  # noqa: PLC0415
-        from aiohasupervisor.models import StoreAddonUpdate  # noqa: PLC0415
-        from homeassistant.components.hassio import (  # noqa: PLC0415
-            get_supervisor_client,
-        )
-
         try:
             installed = {app.slug: app for app in await find_apps(self.hass)}
         except HomeAssistantError:
-            return
+            return {copy.slug: "The Supervisor did not answer." for copy in copies}
         due = [
             (copy, app)
             for copy in copies
@@ -173,88 +178,85 @@ class AccountUpdates:
             and is_older(app.version, copy.version)
         ]
         # Files changed by hand are not renewed, so nothing else would tell of it.
-        failed = {
-            copy.slug: "Its files in "
-            f"/addons/{copy.slug.removeprefix('local_')} were changed by hand. "
-            "Undo the changes, and the update follows within the hour."
+        changed = {
+            copy.slug: "Its files were changed by hand."
             for copy in copies
             if copy.files == "changed"
             and (app := installed.get(copy.slug))
             and is_older(app.version, first)
         }
-        done: list[str] = []
-        if due:
-            client = get_supervisor_client(self.hass)
-            try:
-                await client.store.reload()
-            except SupervisorError as err:
-                failed |= {copy.slug: f"{err}\n\n{RETRIED}" for copy, _ in due}
-            for copy, app in due:
-                if copy.slug in failed:
-                    continue
-                try:
-                    await client.store.update_addon(
-                        copy.slug, StoreAddonUpdate(backup=False)
-                    )
-                except SupervisorError as err:
-                    failed[copy.slug] = f"{err}\n\n{RETRIED}"
-                else:
-                    done.append(copy.slug)
-                    LOGGER.info("%s was updated to %s", app.name, copy.version)
-        await _async_read_versions(self.hass, done)
+        failed = await self._async_install(due) if due else {}
         for copy in copies:
             app = installed.get(copy.slug)
-            self._async_set(
-                copy, app, first, failed.get(copy.slug) if app is not None else None
-            )
+            if app is not None and copy.slug in changed:
+                self._async_open(CHANGED, copy, app, first, changed[copy.slug])
+            elif app is not None and copy.slug in failed:
+                self._async_open(NOT_UPDATED, copy, app, first, failed[copy.slug])
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, not_updated_id(copy.slug))
+        # Only what was compared: after a reload no files are known yet.
+        compared = {copy.slug: "" for copy in copies if copy.slug in installed}
+        return compared | changed | failed
+
+    async def _async_install(self, due: list[tuple[Copy, FoundApp]]) -> dict[str, str]:
+        """Have the Supervisor update these apps; return why, for each it did not."""
+        from aiohasupervisor import SupervisorError  # noqa: PLC0415
+        from aiohasupervisor.models import StoreAddonUpdate  # noqa: PLC0415
+        from homeassistant.components.hassio import (  # noqa: PLC0415
+            get_supervisor_client,
+        )
+
+        store = get_supervisor_client(self.hass).store
+        try:
+            await store.reload()
+        except SupervisorError as err:
+            return {copy.slug: str(err) for copy, _ in due}
+        failed: dict[str, str] = {}
+        for copy, app in due:
+            try:
+                await store.update_addon(copy.slug, StoreAddonUpdate(backup=False))
+            except SupervisorError as err:
+                failed[copy.slug] = str(err)
+            else:
+                LOGGER.info("%s was updated to %s", app.name, copy.version)
+        await async_read_versions(
+            self.hass, [copy.slug for copy, _ in due if copy.slug not in failed]
+        )
+        return failed
 
     @callback
-    def _async_set(
-        self, copy: Copy, app: FoundApp | None, new: str, why: str | None
+    def _async_open(
+        self, repair: str, copy: Copy, app: FoundApp, new: str, why: str
     ) -> None:
-        """Open the repair of an account's app that was not updated, or close it."""
-        issue_id = f"{NOT_UPDATED}_{copy.slug}"
-        if why is None or app is None:
-            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
-            return
+        """Open the repair of an account's app that was not updated."""
         LOGGER.warning("%s was not updated to %s: %s", app.name, new, why)
         ir.async_create_issue(
             self.hass,
             DOMAIN,
-            issue_id,
+            not_updated_id(copy.slug),
             config_entry_id=self.entry.entry_id,
-            is_fixable=False,
+            data={
+                "entry_id": self.entry.entry_id,
+                "repair": repair,
+                "slug": copy.slug,
+            },
+            is_fixable=repair == NOT_UPDATED,
             severity=ir.IssueSeverity.WARNING,
-            translation_key=NOT_UPDATED,
+            translation_key=repair,
             translation_placeholders={
                 "app": app.name,
                 "version": app.version,
                 "new": new,
                 "reason": why,
+                "folder": f"/addons/{copy.slug.removeprefix('local_')}",
                 "page": f"/config/app/{copy.slug}/info",
             },
         )
 
 
-async def _async_read_versions(hass: HomeAssistant, slugs: list[str]) -> None:
-    """Have Home Assistant read the versions of updated apps at once.
-
-    It does so every 15 minutes, and would offer an update that is made until then.
-    """
-    registry = er.async_get(hass)
-    entities = [
-        entity_id
-        for slug in slugs
-        if (
-            entity_id := registry.async_get_entity_id(
-                "update", "hassio", f"{slug}_version_latest"
-            )
-        )
-    ]
-    if entities:
-        await hass.services.async_call(
-            "homeassistant", "update_entity", {"entity_id": entities}
-        )
+def not_updated_id(slug: str) -> str:
+    """Return the id of the repair of an account's app that was not updated."""
+    return f"{NOT_UPDATED}_{slug}"
 
 
 async def async_first_comes(hass: HomeAssistant) -> bool:

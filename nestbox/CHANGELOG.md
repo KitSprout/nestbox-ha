@@ -2,6 +2,17 @@
 
 The app version is the Nestbox version it ships; a fourth number is a change of the app only.
 
+## 0.4.1.3
+
+Nestbox 0.4.1, as before. The app brings the integration 0.4.1.3.
+
+### Changed
+
+- Three repairs of the integration can be done where they are shown: **Restart** for a restart of Home Assistant that a
+  new version of the integration waits for, **Update** for an app that is too old for it, and **Try again** for an
+  account's app that was not updated. Before, they only said what to do. The repair for the restart is shown by the
+  integration that runs until then, so it has its button from the update after this one.
+
 ## 0.4.1.2
 
 Nestbox 0.4.1, as before. It needs the integration `nestbox` 0.4.1.2 or later for what is new here, and the integration

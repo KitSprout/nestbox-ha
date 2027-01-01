@@ -487,7 +487,24 @@
     },
     "app_too_old": {
       "title": "{app} needs an update",
-      "description": "The app {app} has version {version}; the integration Nestbox needs {needed} or later. Update the app on [its page]({page})."
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Update {app}",
+            "description": "The app {app} has version {version}; the integration Nestbox needs {needed} or later.\n\n**Update** installs the newest version, which takes some minutes. The app restarts with it, and the sessions that are open end. No backup is made; to have one, update the app on [its page]({page}) instead.",
+            "submit": "Update"
+          }
+        },
+        "progress": {
+          "update": "The app {app} is being updated. This takes some minutes; you may close this page, and the update goes on."
+        },
+        "create_entry": {
+          "updated": "The app {app} was updated."
+        },
+        "abort": {
+          "update_failed": "The app {app} was not updated. The reason:\n\n{reason}\n\nIts page: [{app}]({page})."
+        }
+      }
     },
     "integration_too_old": {
       "title": "The integration Nestbox needs an update",
@@ -495,11 +512,48 @@
     },
     "restart_needed": {
       "title": "Restart Home Assistant for the new Nestbox integration",
-      "description": "The app {app} has updated the integration Nestbox from version {version} to {placed}. Home Assistant goes on with the earlier one until it restarts: go to **Settings > System**, select the power button at the top right, then **Restart Home Assistant**."
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Restart Home Assistant",
+            "description": "The app {app} has updated the integration Nestbox from version {version} to {placed}. Home Assistant goes on with the earlier one until it restarts.\n\n**Restart** restarts Home Assistant now, which takes about a minute. Automations do not run meanwhile; the sessions in the app go on.",
+            "submit": "Restart"
+          }
+        },
+        "create_entry": {
+          "restarting": "Home Assistant restarts now."
+        },
+        "abort": {
+          "database_upgrade": "Home Assistant was not restarted, as it is upgrading its database. Try again when that is done; its log tells of it.",
+          "config_invalid": "Home Assistant was not restarted, as its configuration has errors:\n\n{reason}\n\nCorrect them, then try again."
+        }
+      }
     },
     "account_not_updated": {
       "title": "{app} was not updated",
-      "description": "{app} stays at {version} and was not updated to {new}:\n\n{reason}\n\nThe app's page: [{app}]({page})."
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Update {app}",
+            "description": "{app} stays at {version} and was not updated to {new}:\n\n{reason}\n\nThe Supervisor needs a healthy system, internet and free space for it. It is tried again within an hour by itself. **Try again** does so now; the sessions that are open in {app} end with the update.",
+            "submit": "Try again"
+          }
+        },
+        "progress": {
+          "update": "{app} is being updated. This takes some minutes; you may close this page, and the update goes on."
+        },
+        "create_entry": {
+          "updated": "{app} was updated."
+        },
+        "abort": {
+          "update_failed": "{app} was not updated. The reason:\n\n{reason}\n\nIts page: [{app}]({page}).",
+          "not_loaded": "The entry of the first Nestbox app, which makes the update, was reloaded meanwhile or is not loaded. Try again in a minute. If it is disabled, enable it under Settings > Devices & services > Nestbox."
+        }
+      }
+    },
+    "account_changed": {
+      "title": "{app} was not updated",
+      "description": "{app} stays at {version} and was not updated to {new}: its files in {folder} were changed by hand. Undo the changes, and the update follows within the hour.\n\nThe app's page: [{app}]({page})."
     },
     "accounts_left": {
       "title": "Nestbox was removed; other accounts remain",

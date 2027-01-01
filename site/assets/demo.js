@@ -1,8 +1,8 @@
 "use strict";
 /* The demo: one state (S) for the panel and the phone, drawn anew after each click. What a page's language changes is the
    first argument of _(): its Chinese is in zh-TW.json, by the English text. What the panel, Claude and the phone say stays English. */
-var MARK = document.documentElement.getAttribute("data-assets") + "mark-on-dark.svg";
-var VERSION = document.documentElement.getAttribute("data-version");
+var MARK = esc(document.documentElement.getAttribute("data-assets") + "mark-on-dark.svg");
+var VERSION = esc(document.documentElement.getAttribute("data-version"));
 function _(text, name) { return ((window.DEMO_TEXT || {})[text] || text).replace("{name}", name); }
 var $ = function (id) { return document.getElementById(id); };
 var T = "\uFE0E"; // the text form of a symbol, not the emoji
@@ -37,10 +37,12 @@ var ENTRY_PATH = "/data/nestbox-entry";
 var STEPS = [
   ["ask", _("Ask from the phone"), _("Tap <b>terminal</b> under Devices, then the message at the bottom.")],
   ["yes", _("Answer Claude"), _("Send the second message. Claude asks first, and the panel’s top line says that a session waits.")],
-  ["add", _("Add a folder"), _("Tap ‹ on the phone, to see its list. Then click the panel’s top line and <b>+ Add a folder</b>: it appears on the phone.")],
+  ["add", _("Add a folder"), _("Click the panel’s top line and <b>+ Add a folder</b>: it appears on the phone.")],
   ["rc", _("Press RC in the panel"), _("Choose the marked folder. A new session appears on the phone.")],
   ["sync", _("Write on either side"), _("Tap the new session on the phone. Send a message in the panel, then one on the phone: both show every message.")]
 ];
+
+var INSTALL = ["integration", _("Install the integration"), _("Click the panel’s top line, then <b>+ Install the integration</b>. Type <b>y</b> and press Enter.")];
 
 var S, ids = 0, prefix = false;
 function start() {
@@ -50,6 +52,7 @@ function start() {
       { n: "entry", p: ENTRY_PATH, on: true }, { n: "terminal", p: "/share/nestbox/terminal", on: true }],
     chats: [], wins: [], phone: { v: "home" }, push: null, fresh: null,
     ha: "none", // Home Assistant's integration: none, or restart once it is installed
+    install: false, // whether the integration's installation is shown
     sync: null, sent: {} // the session of the step "sync", and the sides it was written to from
   };
   openClaude("claude", "terminal", false);
@@ -95,12 +98,18 @@ function closeWin() {
   if (!S.wins.length) { openClaude("claude", "terminal", false); say(_("That was the last window, so a new one begins.")); }
   else { S.cur = Math.max(0, S.cur - 1); S.last = 0; say(claude ? _("The window is closed, and the Claude Code in it has ended. The folders on the phone are not affected.") : _("The window is closed.")); }
 }
-function addFolder(path) {
+/* Whether this path can be added. */
+function free(path) {
   var p = path.trim().replace(/\/+$/, "");
   if (p.charAt(0) !== "/" || p.length < 2) { say(_("A path begins with a slash, such as /share/recipes.")); return false; }
   var n = p.split("/").pop().toLowerCase();
   if (S.folders.some(function (f) { return f.p === p; })) { say(_("{name} is on the list already.", n)); return false; }
   if (S.folders.length > 7) { say(_("The demo stops at eight folders.")); return false; }
+  return true;
+}
+function addFolder(path) {
+  if (!free(path)) return false;
+  var p = path.trim().replace(/\/+$/, ""), n = p.split("/").pop().toLowerCase();
   // As Nestbox does with a second folder of the same name.
   for (var base = n, i = 2; folder(n); i++) n = base + "-" + i;
   S.folders.push({ n: n, p: p, on: true });
@@ -109,6 +118,9 @@ function addFolder(path) {
   return true;
 }
 function done(k) { S.done[k] = true; }
+/* Whether a question of the panel, which ends in [y/N], was answered with yes. */
+function yes(o) { return /^y/i.test(o.v); }
+function calm() { return matchMedia("(prefers-reduced-motion:reduce)").matches; }
 /* Nestbox lists the sessions of its folders and those opened with RC, and of the latter it knows no activity. */
 function listed(c) { return c.service || c.listed; }
 function activity(c) { return c.service ? c.st : "idle"; }
@@ -190,16 +202,33 @@ function goTo(step) {
 /* --- what is clicked */
 var ACT = {
   go: function (step) { goTo(+step); },
+  // From the installation's steps below the demo: goes up to it, to where the place to click is the next one.
+  show: function (what) {
+    goTo(what === "add" ? 2 : 3);
+    S.phone = { v: "home" }; S.install = what === "integration";
+    say(_("Click the marked line at the top of the panel."));
+    $("now").parentNode.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" });
+    $("term").focus({ preventScroll: true });
+  },
   top: function () { S.over = S.over && S.over.k === "overview" ? null : { k: "overview" }; say(_("The overview: folders, sessions, usage and the sign-in. Click a folder, or anywhere else to close it.")); },
   menu: function () { S.over = S.over && S.over.k === "menu" ? null : { k: "menu" }; },
   rc: function () { S.over = { k: "rc" }; say(_("Choose a folder. Claude Code starts there, on the phone too.")); },
   manage: function () { S.over = { k: "manage" }; },
   list: function () { S.over = { k: "list" }; },
   one: function (n) { S.over = { k: "one", n: n }; },
-  adding: function () { S.over = { k: "add", v: !folder("config") ? "/config" : !folder("website") ? "/share/website" : "/share/recipes" }; say(_("The path is filled in. Press Add this folder, or Enter.")); },
-  add: function () { if (addFolder(S.over.v)) { done("add"); S.over = null; } },
-  asking: function () { S.over = { k: "integration" }; },
-  install: function () { S.ha = "restart"; S.over = null; say(_("The integration is in Home Assistant now. Restart it when it suits you; then a card there offers the setup.")); },
+  adding: function () { S.over = { k: "add", v: !folder("config") ? "/config" : !folder("website") ? "/share/website" : "/share/recipes" }; say(_("The path is filled in. Press Enter.")); },
+  add: function () { if (free(S.over.v)) { S.over = { k: "sure", p: S.over.v, v: "" }; say(_("Type y, then press Enter.")); } },
+  sure: function () {
+    var o = S.over; S.over = null;
+    if (!yes(o)) say(_("Nothing was changed. In the panel, only y and Enter goes on."));
+    else if (addFolder(o.p)) done("add");
+  },
+  asking: function () { S.over = { k: "integration", v: "" }; say(_("Type y, then press Enter.")); },
+  integration: function () {
+    var o = S.over; S.over = null;
+    if (!yes(o)) { say(_("Nothing was changed. In the panel, only y and Enter goes on.")); return; }
+    S.ha = "restart"; S.install = false; say(_("The integration is in Home Assistant now. Restart it when it suits you; then a card there offers the setup."));
+  },
   renaming: function () { S.over = { k: "rename", v: S.wins[S.cur].n }; },
   rename: function () { S.wins[S.cur].n = S.over.v.trim().slice(0, 16) || S.wins[S.cur].n; S.over = null; say(_("The window has its new name.")); },
   closing: function () { S.over = { k: "close" }; },
@@ -294,7 +323,7 @@ var CLAUDE = '<svg viewBox="0 0 62 46" aria-hidden="true"><path fill-rule="eveno
 function topLine() {
   var on = S.folders.filter(function (f) { return f.on; }), n = waiting();
   return btn("top", '<img src="' + MARK + '" alt=""><span><b>Nestbox</b> ' + VERSION + '</span><span><span class="g">\u25cf</span> ' + on.length + "/" + on.length + '<i class="long"> folders online</i></span>' +
-    (n ? '<span class="y">\u23f8' + T + " " + n + '<i class="long"> waiting</i></span>' : ""), "line" + (hint() === "add" && !away() && !S.over ? " hot" : ""));
+    (n ? '<span class="y">\u23f8' + T + " " + n + '<i class="long"> waiting</i></span>' : ""), "line" + ((S.install || (hint() === "add" && !away())) && !S.over ? " hot" : ""));
 }
 function claudePane(p) {
   var c = chat(p.c);
@@ -349,7 +378,16 @@ function overview() {
     return row("  " + what + "  " + esc(x.title)) + row(dim("    " + esc(x.f) + ", opus-5-5, context " + (4 + 3 * x.log.length) + " %"));
   }).join("");
   return '<div class="over"><div class="box ov">' + h + head("Usage", "  Claude Max") + bar("5 hours", 34, 3) + bar("week", 61, 97) + head("Sign-in") + row("  valid, until " + when(600, true)) + head("Home Assistant") +
-    (S.ha === "none" ? row(dim("  + Install the integration"), "asking") : row('  <span class="y">\u26a0' + T + "</span> restart it to load the integration")) + "</div></div>";
+    (S.ha === "none" ? row(dim("  + Install the integration"), "asking", S.install ? "hot" : "") : row('  <span class="y">\u26a0' + T + "</span> restart it to load the integration")) + "</div></div>";
+}
+/* As in the panel, a question is answered by typing. What is marked: the field, then Enter once there is a y (mark). */
+function question(text, o, marked) {
+  return '<label for="field" style="padding:4px 10px 0;display:block">' + text + '</label><input id="field" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(o.v) + '"' + (marked ? ' class="' + (yes(o) ? "" : "hot") + '" data-marked' : "") + '><div class="row">' +
+    btn(o.k, "Enter", marked && yes(o) ? "hot" : "") + "</div>";
+}
+function mark(field) {
+  field.classList.toggle("hot", !yes(S.over));
+  field.parentNode.querySelector(".row button").classList.toggle("hot", yes(S.over));
 }
 function overlay() {
   var o = S.over, w = S.wins[S.cur], h = "", cap = "", cls = "box";
@@ -377,10 +415,13 @@ function overlay() {
     h = S.wins.map(function (x, i) { return entry("win:" + i, i + 1 + ": " + esc(x.n), i === S.cur ? "*" : ""); }).join("");
   } else if (o.k === "add" || o.k === "rename") {
     cap = o.k === "add" ? "Add a folder to Nestbox" : "Rename window";
-    h = '<label for="field" style="padding:4px 10px 0;display:block">' + (o.k === "add" ? "Folder:" : "New name:") + '</label><input id="field" autocomplete="off" spellcheck="false" value="' + esc(o.v) + '">' + (o.k === "add" ? "<p>This trusts the folder and everything under it.</p>" : "") + '<div class="row">' + btn(o.k, o.k === "add" ? "Add this folder" : "Rename", o.k === "add" && hint() === "add" && !away() ? "hot" : "") + btn("none", "Cancel") + "</div>";
+    h = '<label for="field" style="padding:4px 10px 0;display:block">' + (o.k === "add" ? "Folder:" : "New name:") + '</label><input id="field" autocomplete="off" spellcheck="false" value="' + esc(o.v) + '">' + '<div class="row">' + btn(o.k, o.k === "add" ? "Enter" : "Rename", o.k === "add" && hint() === "add" && !away() ? "hot" : "") + btn("none", "Cancel") + "</div>";
   } else if (o.k === "integration") {
     cap = "Install the integration for Home Assistant";
-    h = '<p>It makes Nestbox easier to use in automations. Home Assistant loads it at its next restart, which is left to you.</p><div class="row">' + keyed(btn("install", "Yes, install it"), "y") + keyed(btn("none", "No"), "n") + "</div>";
+    h = "<p>It makes Nestbox easier to use in automations. Home Assistant loads it at its next restart, which is left to you.</p>" + question("Install it? [y/N]", o, S.install);
+  } else if (o.k === "sure") {
+    cap = "Add a folder to Nestbox";
+    h = "<p>Add " + esc(o.p) + " and start its service; this trusts the folder and everything under it.</p>" + question("Continue? [y/N]", o, hint() === "add" && !away());
   } else if (o.k === "close" || o.k === "pane") {
     cap = o.k === "close" ? "Close this window?" : "Close this pane?";
     h = '<div class="row">' + keyed(btn(o.k === "close" ? "x" : "closePane", "Yes, close it"), "y") + keyed(btn("none", "No"), "n") + "</div>";
@@ -428,7 +469,7 @@ function phone() {
     (!live(c) ? "<p>This folder is not online.</p>" : c.st === "idle" && t ? btn("psend:" + c.id, esc(t.q) + " \u2191", hint() === "ask" || (hint() === "yes" && !away()) || turnOf("phone", c) ? "hot" : "", "Send: " + t.q) : "<p>" + (c.st === "idle" ? "The demo has no more to ask here." : c.st === "waiting" ? "Claude waits for your answer." : "Claude is working.") + "</p>") + "</div>";
   return h;
 }
-function hint() { var s = STEPS.find(function (x) { return !S.done[x[0]]; }); return s ? s[0] : ""; }
+function hint() { if (S.install) return "integration"; var s = STEPS.find(function (x) { return !S.done[x[0]]; }); return s ? s[0] : ""; }
 /* Whether RC is next: in its step, or when the session of the last step was closed. */
 function needsRc() { return hint() === "rc" || (hint() === "sync" && !S.sync); }
 /* The steps "add" and "rc" show something on the phone's list, so the phone goes back to it first. */
@@ -458,8 +499,8 @@ function draw() {
     var is = S.done[x[0]];
     return "<li>" + btn("go:" + i, is ? "\u2713" : i + 1, is ? "done" : step === x[0] ? "now" : "", (i + 1) + ": " + x[1]).replace("<button", '<button title="' + x[1] + '"' + (step === x[0] ? ' aria-current="step"' : "")) + "</li>";
   }).join("");
-  var at0 = STEPS.find(function (x) { return x[0] === step; });
-  $("now").innerHTML = at0 ? "<h2>" + at0[1] + "</h2><p>" + at0[2] + "</p>" : "<h2>" + _("That was the tour") + "</h2><p>" + _("Go on as you like: <b>≡</b> has the rest, such as splitting a window, and <b>$</b> is a shell.") + "</p>";
+  var at0 = S.install ? INSTALL : STEPS.find(function (x) { return x[0] === step; });
+  $("now").innerHTML = at0 ? "<h2>" + at0[1] + "</h2><p>" + (step === "add" && away() ? _("Tap ‹ on the phone, to see its list.") + " " : "") + at0[2] + "</p>" : "<h2>" + _("That was the tour") + "</h2><p>" + _("Go on as you like: <b>≡</b> has the rest, such as splitting a window, and <b>$</b> is a shell.") + "</p>";
   Array.prototype.forEach.call(document.querySelectorAll(".out,#talk"), function (e) { e.scrollTop = e.scrollHeight; });
   var f = $("field"), next = null;
   if (f) { f.focus(); if (field) f.setSelectionRange(pos, pos); else f.select(); return; }
@@ -487,7 +528,7 @@ function lead() {
   var key = to === fresh && fresh ? "new" + S.fresh : hot ? hot.getAttribute("data-a") : "";
   if (!to || key === led) return;
   led = key;
-  to.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  to.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
   if (to === fresh) { shown = S.fresh; setTimeout(lead, 1800); }
 }
 
@@ -499,7 +540,11 @@ document.addEventListener("click", function (e) {
   if (S.over && e.target.closest("#term") && (!e.target.closest(".box") || e.target.closest(".ov"))) { act("none"); return; }
   if (p && S.wins[S.cur].at !== +p.getAttribute("data-p")) act("pane:" + p.getAttribute("data-p"));
 });
-document.addEventListener("input", function (e) { if (e.target.id === "field" && S.over) S.over.v = e.target.value; });
+document.addEventListener("input", function (e) {
+  if (e.target.id !== "field" || !S.over) return;
+  S.over.v = e.target.value;
+  if (e.target.hasAttribute("data-marked")) mark(e.target);
+});
 var KEYS = { c: "plus", a: "rc", b: "shell", S: "top", F: "manage", w: "list", ",": "renaming", "%": "split:c", '"': "split:r", z: "zoom", x: "askPane", "&": "closing" };
 document.addEventListener("keydown", function (e) {
   if (!e.target.closest("#browser")) return;

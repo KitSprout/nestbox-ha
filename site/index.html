@@ -32,10 +32,23 @@
 <section class="sec inst" id="install"><div class="w">
 <div><h2>[[Install it]]</h2><p>[[You need Home Assistant OS on amd64 or aarch64, and a Claude account that can use Remote Control. After step 3 everything on this page works.]]</p></div>
 <div class="steps">
-<div class="step"><h3><i>1</i>[[Install the app]]</h3><a class="go" href="https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&amp;repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha">[[Open the app in Home Assistant]]</a><p>[[Select <b>Open link</b>, confirm adding the repository, then select <b>Install</b> and <b>Start</b>. The app is built on your host, which takes several minutes.]]</p></div>
-<div class="step"><h3><i>2</i>[[Sign in to Claude]]</h3><p>[[Select <b>Open Web UI</b> on the app’s page. Open the link the panel shows, sign in, and paste the code back into the panel.]]</p></div>
-<div class="step"><h3><i>3</i>[[Add your first folder]]</h3><p>[[Click the panel’s top line, then <b>+ Add a folder</b>, and type a path such as <code>/config</code>. The folder is then in the Claude app, under Code → Devices.]]</p></div>
-<div class="step"><h3><i>4</i>[[Add the integration, for automations]]<small>[[optional]]</small></h3><p>[[It gives automations an action with the answer in a variable, events, ready-made notifications, and repairs that say what is wrong. Click the panel’s top line, then <b>+ Install the integration</b>. Restart Home Assistant, and select <b>Add</b> on the Nestbox card under <b>Settings → Devices &amp; services</b>.]] <a href="https://github.com/KitSprout/nestbox-ha/blob/main/{{readme}}#{{install}}">[[All steps, and the way by the Marketplace]]</a></p></div>
+<div class="step"><h3><i>1</i>[[Install the app]]</h3><!-- Home Assistant’s own button: assets/LICENSE-my-home-assistant.txt --><a class="my" href="https://my.home-assistant.io/redirect/supervisor_addon/?addon=44225ccf_nestbox&amp;repository_url=https%3A%2F%2Fgithub.com%2FKitSprout%2Fnestbox-ha"><img src="{{root}}assets/my-home-assistant-app.svg" alt="[[Open the app in Home Assistant]]" width="190" height="40"></a><p>[[Select <b>Open link</b>, confirm adding the repository, then select <b>Install</b> and <b>Start</b>. The app is built on your host, which takes several minutes.]]</p></div>
+<div class="step"><h3><i>2</i>[[Sign in to Claude]]</h3><p>[[Select <b>Open Web UI</b> on the app’s page. The page that opens is the <b>panel</b>: Nestbox inside Home Assistant, which looks like a terminal. Open the link it shows, sign in, paste the code back into the panel and press Enter. It is done when the panel’s top line, which begins with <b>Nestbox</b>, shows a green dot.]]</p></div>
+<div class="step"><h3><i>3</i>[[Add your first folder]]</h3>
+<ol>
+<li>[[Click the panel’s top line, which begins with <b>Nestbox</b>. A list opens.]]</li>
+<li>[[Click <b>+ Add a folder</b>, type a path such as <code>/config</code> and press Enter.]]</li>
+<li>[[Type <b>y</b> and press Enter. The folder is then in the Claude app, under Code → Devices.]]</li>
+</ol>
+<button type="button" class="show" data-a="show:add">[[Show me in the demo]]</button></div>
+<div class="step"><h3><i>4</i>[[Use Claude in automations]]<small>[[optional]]</small></h3><p>[[This takes the Nestbox integration, which the app brings, and Home Assistant 2026.12 or later.]]</p>
+<ol>
+<li>[[Click the panel’s top line, then <b>+ Install the integration</b> at the bottom of the list. Type <b>y</b> and press Enter.]]</li>
+<li>[[Restart Home Assistant: <b>Settings → System</b>, the power button at the top right, <b>Restart Home Assistant</b>.]]</li>
+<li>[[About a minute later, go to <b>Settings → Devices &amp; services</b>, select <b>Add</b> on the Nestbox card, then <b>Submit</b>.]]</li>
+</ol>
+<button type="button" class="show" data-a="show:integration">[[Show me in the demo]]</button>
+<p><a href="https://github.com/KitSprout/nestbox-ha/blob/main/{{readme}}#{{integration}}">[[With a GitHub account you can use the Marketplace instead, without a restart]]</a></p></div>
 </div></div></section>
 
 <section class="sec band"><div class="w">

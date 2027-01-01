@@ -1,6 +1,8 @@
 """Tests of the repairs: when each opens and closes, and what its fix does."""
 
+import asyncio
 from typing import Any
+from unittest.mock import patch
 
 from aiohasupervisor import SupervisorBadRequestError, SupervisorError
 from aiohasupervisor.models import IssueType
@@ -8,16 +10,17 @@ from aiohttp.test_utils import TestClient
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_mock_service
 from pytest_homeassistant.components.repairs import (
     process_repair_fix_flow,
     start_repair_fix_flow,
 )
 from pytest_homeassistant.typing import ClientSessionGenerator
 
+from custom_components.nestbox import repairs as repairs_module
 from custom_components.nestbox.const import CONF_SLUG, DOMAIN
 
 from .common import (
@@ -578,6 +581,106 @@ async def test_fix_of_a_stopped_app(
     assert repairs(hass) == left
 
 
+@pytest.mark.parametrize(
+    ("errors", "upgrades"),
+    [(None, False), ("Invalid config for 'light'", False), (None, True)],
+)
+async def test_restart_from_the_repair(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+    errors: str | None,
+    upgrades: bool,
+) -> None:
+    """Restart asks, then restarts; not where Home Assistant would refuse it."""
+    client = await start(hass, hass_client, config_entry)
+    assert await async_setup_component(hass, "repairs", {})
+    restarts = async_mock_service(hass, "homeassistant", "restart")
+    assert await post(client, of(SLUG, placed_integration=NEWER)) == 200
+    flow = await start_repair_fix_flow(client, DOMAIN, issue_id(hass))
+    assert flow["type"] == "form"
+    shown = text(flow, repair="restart_needed")
+    assert INTEGRATION_VERSION in shown
+    assert NEWER in shown
+    # The page read again restarts nothing.
+    response = await client.get(f"/api/repairs/issues/fix/{flow['flow_id']}")
+    assert (await response.json())["type"] == "form"
+    assert restarts == []
+    with (
+        patch.object(repairs_module, "async_check_ha_config_file", return_value=errors),
+        patch.object(
+            repairs_module, "async_migration_in_progress", return_value=upgrades
+        ),
+    ):
+        flow = await process_repair_fix_flow(client, flow["flow_id"], {})
+    await hass.async_block_till_done()
+    ending = text(flow, repair="restart_needed")
+    if errors or upgrades:
+        assert flow["type"] == "abort"
+        assert (errors or "database") in ending
+        assert restarts == []
+        assert set(repairs(hass)) == {"restart_needed"}
+    else:
+        assert flow["type"] == "create_entry"
+        assert len(restarts) == 1
+
+
+@pytest.mark.parametrize("error", [None, "no space left"])
+async def test_update_from_the_repair(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: MockConfigEntry,
+    error: str | None,
+) -> None:
+    """Update installs the newest version, also when the dialog is closed meanwhile."""
+    goes_on = asyncio.Event()
+
+    async def update(slug: str, _options: Any) -> None:
+        await goes_on.wait()
+        if error:
+            raise SupervisorError(error)
+        await fake._update(slug)
+
+    with supervisor((SLUG, "Nestbox", "started")) as fake:
+        fake.versions[SLUG] = OLDER
+        fake.local[SLUG] = ("Nestbox", APP_VERSION)
+        client = await start(hass, hass_client, config_entry)
+        assert await async_setup_component(hass, "repairs", {})
+        read = async_mock_service(hass, "homeassistant", "update_entity")
+        offered = er.async_get(hass).async_get_or_create(
+            "update", "hassio", f"{SLUG}_version_latest"
+        )
+        old = {**load_payload(), "app": {"slug": SLUG, "version": OLDER}}
+        assert await post(client, old) == 200
+        closed = await start_repair_fix_flow(client, DOMAIN, issue_id(hass))
+        flow = await start_repair_fix_flow(client, DOMAIN, issue_id(hass))
+        shown = text(flow, repair="app_too_old")
+        assert OLDER in shown
+        assert APP_VERSION in shown
+        fake.update.assert_not_awaited()
+        fake.update.side_effect = update
+        # Two dialogs share the work, and one is closed.
+        closed = await process_repair_fix_flow(client, closed["flow_id"], {})
+        assert closed["type"] == "progress"
+        flow = await process_repair_fix_flow(client, flow["flow_id"], {})
+        assert text(flow, repair="app_too_old")
+        await client.delete(f"/api/repairs/issues/fix/{closed['flow_id']}")
+        goes_on.set()
+        flow = await end_of_work(hass, client, flow["flow_id"])
+        fake.update.assert_awaited_once()
+    ending = text(flow, repair="app_too_old")
+    if error:
+        assert flow["type"] == "abort"
+        assert error in ending
+        assert read == []
+        assert set(repairs(hass)) == {"app_too_old"}
+    else:
+        assert flow["type"] == "create_entry"
+        assert fake.versions[SLUG] == APP_VERSION
+        assert [call.data["entity_id"] for call in read] == [[offered.entity_id]]
+        assert repairs(hass) == {}
+
+
 async def test_how_to_install_the_app_again(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
@@ -766,7 +869,11 @@ async def test_texts(
     for language in ("en",):
         texts = read_texts(language)["issues"]
         # The repairs of further accounts are seen in test_accounts.py.
-        assert set(texts) == set(seen) | {"account_not_updated", "accounts_left"}
+        assert set(texts) == set(seen) | {
+            "account_changed",
+            "account_not_updated",
+            "accounts_left",
+        }
         for key, issue in seen.items():
             names = issue.translation_placeholders or {}
             assert texts[key]["title"].format(**names)
